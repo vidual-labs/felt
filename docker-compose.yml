@@ -1,0 +1,76 @@
+# felt: app (web UI + API), worker (queued jobs), scheduler, PostgreSQL, Redis.
+# Usage: cp .env.example .env, set APP_KEY, DB_PASSWORD and FELT_ADMIN_*, then `docker compose up --build`.
+
+x-felt: &felt
+  build: .
+  image: vidual-labs/felt:0.1
+  env_file: .env
+  environment:
+    DB_CONNECTION: pgsql
+    DB_HOST: db
+    DB_PORT: 5432
+    REDIS_HOST: redis
+    QUEUE_CONNECTION: redis
+    CACHE_STORE: redis
+    SESSION_DRIVER: redis
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  volumes:
+    - storage:/var/www/felt/storage/app
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *felt
+    command: ["web"]
+    ports:
+      - "${FELT_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/up') === false ? 1 : 0);"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  worker:
+    <<: *felt
+    command: ["worker"]
+
+  scheduler:
+    <<: *felt
+    command: ["scheduler"]
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-felt}
+      POSTGRES_USER: ${DB_USERNAME:-felt}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  storage:

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Research signals",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "signals"
+  ],
+  "properties": {
+    "signals": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "title",
+          "content",
+          "source_url",
+          "weight"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "offer",
+              "audience",
+              "pain_point",
+              "motivation",
+              "objection",
+              "keyword",
+              "competitor_ad",
+              "review",
+              "demographic",
+              "channel",
+              "trend"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 200
+          },
+          "content": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 1500
+          },
+          "source_url": {
+            "type": "string",
+            "minLength": 8
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    }
+  }
+}

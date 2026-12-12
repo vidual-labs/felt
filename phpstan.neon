@@ -1,0 +1,21 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 8
+    paths:
+        - app
+        - config
+        - database
+        - routes
+        - tests
+    tmpDir: storage/framework/cache/phpstan
+    checkMissingCallableSignature: true
+    treatPhpDocTypesAsCertain: false
+    ignoreErrors:
+        # Continuing a paused server-tool turn sends the response content blocks back unchanged, as the
+        # Anthropic SDK documents; its parameter types only describe request-side block shapes.
+        -
+            identifier: argument.type
+            path: app/Llm/Clients/CloudLlm.php
+            count: 1
