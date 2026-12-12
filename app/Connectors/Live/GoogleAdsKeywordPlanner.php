@@ -8,6 +8,7 @@ use App\Connectors\Contracts\KeywordPlanner;
 use App\Connectors\Data\KeywordIdea;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Http\Client\Factory as HttpFactory;
+use RuntimeException;
 
 /**
  * Google Ads API (REST): KeywordPlanIdeaService.
@@ -122,27 +123,50 @@ final class GoogleAdsKeywordPlanner implements KeywordPlanner
         $response = $this->http->timeout(60)
             ->withToken($this->accessToken())
             ->withHeaders($headers)
-            ->post("https://googleads.googleapis.com/{$this->apiVersion}/customers/{$this->customerId}:{$method}", $body)
-            ->throw();
+            ->post("https://googleads.googleapis.com/{$this->apiVersion}/customers/{$this->customerId}:{$method}", $body);
 
+        if ($response->status() === 401) {
+            $this->cache->forget(self::TOKEN_CACHE_KEY); // revoked or expired early: fetch a new one next time
+        }
+        $response->throw();
+
+        // Rows without keyword text are of no use and would break the mapping.
         /** @var list<array<string, mixed>> $results */
-        $results = array_values((array) $response->json('results', []));
+        $results = array_values(array_filter(
+            (array) $response->json('results', []),
+            static fn (mixed $row): bool => is_array($row) && isset($row['text']) && is_string($row['text']) && $row['text'] !== '',
+        ));
 
         return $results;
     }
 
+    private const TOKEN_CACHE_KEY = 'felt:google-ads:access-token';
+
     private function accessToken(): string
     {
-        return (string) $this->cache->remember('felt:google-ads:access-token', 3000, function (): string {
-            return (string) $this->http->asForm()->timeout(20)
-                ->post('https://oauth2.googleapis.com/token', [
-                    'grant_type' => 'refresh_token',
-                    'client_id' => $this->clientId,
-                    'client_secret' => $this->clientSecret,
-                    'refresh_token' => $this->refreshToken,
-                ])
-                ->throw()
-                ->json('access_token');
-        });
+        $cached = $this->cache->get(self::TOKEN_CACHE_KEY);
+        if (is_string($cached) && $cached !== '') {
+            return $cached;
+        }
+
+        $response = $this->http->asForm()->timeout(20)
+            ->post('https://oauth2.googleapis.com/token', [
+                'grant_type' => 'refresh_token',
+                'client_id' => $this->clientId,
+                'client_secret' => $this->clientSecret,
+                'refresh_token' => $this->refreshToken,
+            ])
+            ->throw();
+
+        $token = $response->json('access_token');
+        if (! is_string($token) || $token === '') {
+            throw new RuntimeException('Google OAuth answered without an access token.');
+        }
+
+        // Cache a little shorter than Google's lifetime so a token never expires mid-request.
+        $ttl = max(60, (int) ($response->json('expires_in') ?? 3600) - 300);
+        $this->cache->put(self::TOKEN_CACHE_KEY, $token, $ttl);
+
+        return $token;
     }
 }

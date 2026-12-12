@@ -51,7 +51,7 @@ final class GooglePlacesReviewsProvider implements ReviewsProvider
         foreach ((array) ($place['reviews'] ?? []) as $review) {
             $text = $review['text']['text'] ?? $review['originalText']['text'] ?? '';
             if (is_string($text) && trim($text) !== '') {
-                $reviews[] = new Review((int) ($review['rating'] ?? 0), trim($text), $review['publishTime'] ?? null);
+                $reviews[] = new Review((int) ($review['rating'] ?? 0), trim($text), isset($review['publishTime']) && is_string($review['publishTime']) ? $review['publishTime'] : null);
             }
         }
 

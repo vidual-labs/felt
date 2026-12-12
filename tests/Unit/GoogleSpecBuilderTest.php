@@ -9,10 +9,13 @@ use App\Models\Persona;
 use App\Models\Project;
 use App\Targeting\GoogleSpecBuilder;
 use App\Targeting\WarningBag;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 final class GoogleSpecBuilderTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_sensitive_keywords_and_segments_never_reach_the_google_block(): void
     {
         $project = Project::factory()->make(['language' => 'de']);

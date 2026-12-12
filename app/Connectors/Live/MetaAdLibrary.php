@@ -42,7 +42,7 @@ final class MetaAdLibrary implements AdLibrary
         $ads = [];
         foreach ((array) $response->json('data', []) as $row) {
             $body = trim((string) (($row['ad_creative_bodies'] ?? [])[0] ?? ''));
-            if ($body === '') {
+            if ($body === '' || ! isset($row['id'])) {
                 continue;
             }
             $ads[] = new LibraryAd(
