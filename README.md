@@ -377,6 +377,7 @@ felt is **source-available, not open source**. It is licensed under the
 
 - **Noncommercial use is free**, including personal use, research, and use by charities, educational and
   public institutions, as the license defines it.
-- **Commercial use requires a separate commercial license** from vidual labs. Get in touch.
+- **Commercial use requires a separate commercial license** from vidual labs. That includes running felt
+  for a business, agency or client work. Get in touch at [vidual.org](https://vidual.org).
 
 Required Notice: Copyright (c) 2026 vidual labs, R. Kaufmann

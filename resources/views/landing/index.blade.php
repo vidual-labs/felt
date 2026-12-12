@@ -407,6 +407,7 @@
                 <a href="{{ $vidual }}" class="btn btn-primary" target="_blank" rel="noopener noreferrer">Talk to vidual <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
                 <a href="{{ route('login') }}" class="btn btn-line">Sign in</a>
             </div>
+            <p class="license-note">Free for noncommercial use. Commercial use needs a license from <a href="{{ $vidual }}" target="_blank" rel="noopener noreferrer">vidual</a>.</p>
         </div>
     </section>
 
@@ -415,6 +416,7 @@
         <span class="grow">Outside-in audience research. Source available under the PolyForm Noncommercial License.</span>
         <a href="{{ $github }}" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="{{ $vidual }}" target="_blank" rel="noopener noreferrer">vidual labs</a>
+        <a href="{{ $vidual }}" target="_blank" rel="noopener noreferrer">Commercial license</a>
         <a href="{{ route('login') }}">Sign in</a>
     </footer>
 </main>

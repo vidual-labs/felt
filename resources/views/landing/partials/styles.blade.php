@@ -371,6 +371,9 @@
     .cta h2 { font-size: clamp(34px, 5vw, 56px); line-height: 1.06; }
     .cta .lede { margin: 18px auto 0; }
     .cta .hero-cta { justify-content: center; }
+    .license-note { margin-top: 26px; font-size: 14px; color: var(--soft); }
+    .license-note a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
+    .license-note a:hover { text-decoration-color: currentColor; }
     .foot { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; padding: 26px 56px; font-size: 13px; color: var(--faint); }
     .foot a:hover { color: var(--ink); }
     .foot .grow { flex: 1; }

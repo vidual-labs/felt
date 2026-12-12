@@ -29,6 +29,14 @@ final class LandingTest extends TestCase
             ->assertSee('href="'.config('felt.brand.vidual_url').'"', false);
     }
 
+    public function test_the_landing_page_says_where_to_get_a_commercial_license(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Commercial use needs a license from')
+            ->assertSee('Commercial license');
+    }
+
     public function test_the_landing_page_does_not_reveal_the_version(): void
     {
         $this->get('/')->assertOk()->assertDontSee('felt '.config('felt.version'));
