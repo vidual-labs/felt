@@ -20,25 +20,27 @@
     <style>
         @page { margin: 22mm 18mm; }
         * { box-sizing: border-box; }
-        body { font-family: DejaVu Sans, Helvetica, Arial, sans-serif; color: #1c1b19; font-size: {{ $pdf ? '9.5pt' : '15px' }}; line-height: 1.45; margin: 0; background: {{ $pdf ? '#fff' : '#faf8f5' }}; }
+        body { font-family: {!! $pdf ? "'DejaVu Sans', Helvetica, Arial, sans-serif" : "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" !!}; color: #1c1b19; font-size: {{ $pdf ? '9.5pt' : '15px' }}; line-height: 1.45; margin: 0; background: {{ $pdf ? '#fff' : '#faf8f5' }}; }
         .page { max-width: 920px; margin: 0 auto; padding: {{ $pdf ? '0' : '32px 24px 64px' }}; }
-        h1, h2, h3 { font-family: DejaVu Serif, Georgia, serif; font-weight: bold; margin: 0; letter-spacing: -0.01em; }
+        h1, h2, h3 { font-family: {!! $pdf ? "'DejaVu Serif', Georgia, serif" : "'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif" !!}; font-weight: bold; margin: 0; letter-spacing: -0.01em; }
         h1 { font-size: {{ $pdf ? '20pt' : '32px' }}; }
         h2 { font-size: {{ $pdf ? '13pt' : '22px' }}; margin-top: {{ $pdf ? '18pt' : '40px' }}; padding-bottom: 4px; border-bottom: 1px solid #e7e2da; }
         h3 { font-size: {{ $pdf ? '11pt' : '18px' }}; margin-top: {{ $pdf ? '12pt' : '24px' }}; }
-        h4 { font-size: {{ $pdf ? '8.5pt' : '13px' }}; color: #57534c; margin: 10px 0 4px; font-weight: bold; }
+        h4 { font-size: {{ $pdf ? '9.5pt' : '15px' }}; color: #1c1b19; margin: 12px 0 4px; font-weight: bold; }
+        h2, h3, h4 { page-break-after: avoid; }
+        tr, .keep { page-break-inside: avoid; }
         p { margin: 4px 0; }
         .muted { color: #57534c; }
-        .faint { color: #8a857c; font-size: 0.85em; }
+        .faint { color: #6f6a62; font-size: 0.85em; }
         .toolbar { display: flex; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 24px; font-size: 14px; }
         .toolbar a { color: #2f5d50; text-decoration: none; }
-        .btn { display: inline-block; border: 1px solid #d4cdc2; background: #fff; border-radius: 6px; padding: 6px 12px; color: #1c1b19 !important; }
-        .card { background: #fff; border: 1px solid #e7e2da; border-radius: 8px; padding: {{ $pdf ? '8pt 10pt' : '16px 20px' }}; margin-top: 10px; page-break-inside: avoid; }
+        .btn { display: inline-block; border: 1px solid #d4cdc2; background: #fff; border-radius: 6px; padding: 8px 14px; font-weight: 500; color: #1c1b19 !important; }
+        .card { background: #fff; border: 1px solid #e7e2da; border-radius: 8px; padding: {{ $pdf ? '8pt 10pt' : '16px 20px' }}; margin-top: 10px; }
         table { width: 100%; border-collapse: collapse; margin-top: 4px; }
         th, td { text-align: left; vertical-align: top; padding: 3px 6px 3px 0; border-bottom: 1px solid #efebe4; }
         th { font-weight: bold; color: #57534c; font-size: 0.85em; }
         td.num, th.num { text-align: right; white-space: nowrap; }
-        .kv td:first-child { width: 28%; color: #8a857c; }
+        .kv td:first-child { width: 28%; color: #57534c; }
         .badge { display: inline-block; border-radius: 9px; padding: 0 6px; font-size: 0.8em; font-weight: bold; white-space: nowrap; }
         .sourced { background: #e8f2ea; color: #2f6b45; }
         .plausible { background: #fbf1de; color: #8a5a12; }
@@ -52,10 +54,16 @@
         .cols { width: 100%; }
         .cols td { width: 50%; border: 0; padding-right: 12px; }
         .break { page-break-before: always; }
+        #pdf-footer { position: fixed; bottom: -14mm; left: 0; right: 0; font-size: 7.5pt; color: #6f6a62; border-top: 1px solid #e7e2da; padding-top: 3pt; }
+        #pdf-footer .pagenum:after { content: counter(page); }
+        @media (max-width: 640px) { table { table-layout: fixed; } td, th { overflow-wrap: anywhere; } .kv td:first-child { width: 36%; } }
         @media print { .toolbar { display: none; } body { background: #fff; } }
     </style>
 </head>
 <body>
+@if ($pdf)
+    <div id="pdf-footer">{{ $project->client_name }} · audience report v{{ $spec->version }} · {{ $spec->created_at->format('Y-m-d') }}<span style="float:right">Page <span class="pagenum"></span></span></div>
+@endif
 <div class="page">
     @unless ($pdf)
         <div class="toolbar">
@@ -99,20 +107,22 @@
     @foreach ($personas as $persona)
         @php $counts = $persona->evidenceCounts(); @endphp
         <div class="card">
-            <p class="faint">{{ $persona->type->label() }}@if ($persona->isNegative()) · used for exclusions @endif</p>
-            <h3 style="margin-top:2px">{{ $persona->name }}</h3>
-            <p class="muted">{{ $persona->headline }}</p>
-            <p>{{ $persona->summary }}</p>
-            <p class="faint">{{ $counts['sourced'] }} sourced · {{ $counts['plausible'] }} plausible · {{ $counts['hypothesis'] }} hypothesis</p>
+            <div class="keep">
+                <p class="faint">{{ $persona->type->label() }}@if ($persona->isNegative()) · used for exclusions @endif</p>
+                <h3 style="margin-top:2px">{{ $persona->name }}</h3>
+                <p class="muted">{{ $persona->headline }}</p>
+                <p>{{ $persona->summary }}</p>
+                <p class="faint">{{ $counts['sourced'] }} sourced · {{ $counts['plausible'] }} plausible · {{ $counts['hypothesis'] }} hypothesis</p>
+            </div>
             <table>
                 <thead><tr><th style="width:22%">Category</th><th>Attribute</th><th class="num" style="width:16%">Evidence</th></tr></thead>
                 <tbody>
                     @foreach ($categoryLabels as $category => $label)
                         @foreach ($persona->attributesInCategory($category) as $attribute)
                             <tr>
-                                <td class="muted">{{ $label }}</td>
+                                <td class="muted">{{ $loop->first ? $label : '' }}</td>
                                 <td>
-                                    {{ $attribute->label }}: {{ $attribute->value }}
+                                    @unless (in_array(\Illuminate\Support\Str::lower($attribute->label), [\Illuminate\Support\Str::lower($label), \Illuminate\Support\Str::lower(\Illuminate\Support\Str::singular($label))], true)){{ $attribute->label }}: @endunless{{ $attribute->value }}
                                     @foreach ($attribute->signals->take(2) as $signal)
                                         <br><span class="faint">↳ {{ str_starts_with($signal->source_url, 'http') ? $signal->sourceHost() : 'confidential briefing' }}: {{ \Illuminate\Support\Str::limit($signal->title, 90) }}</span>
                                     @endforeach

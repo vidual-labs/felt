@@ -19,9 +19,11 @@
     --color-card: #ffffff;
     --color-ink: #1c1b19;
     --color-ink-soft: #57534c;
-    --color-ink-faint: #8a857c;
+    --color-ink-faint: #6f6a62;
     --color-line: #e7e2da;
     --color-line-strong: #d4cdc2;
+    /* Form control borders: 3:1 against white (WCAG 1.4.11). */
+    --color-line-input: #958d81;
 
     --color-felt-50: #eef4f1;
     --color-felt-100: #d8e6df;
@@ -54,16 +56,22 @@
     }
 
     :focus-visible {
-        @apply outline-2 outline-offset-2 outline-felt-600;
+        outline: 2px solid var(--color-felt-700);
+        outline-offset: 2px;
+    }
+
+    input[type='radio'],
+    input[type='checkbox'] {
+        accent-color: var(--color-felt-700);
     }
 }
 
 @utility btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-felt-700 disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 @utility badge {
-    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap;
+    @apply inline-flex items-center gap-1 rounded-full border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap;
 }
 
 @layer components {
@@ -100,7 +108,13 @@
     }
 
     .input {
-        @apply block w-full rounded-md border border-line-strong bg-card px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-felt-600 focus:outline-none focus:ring-2 focus:ring-felt-600/20;
+        @apply block w-full rounded-md border border-line-input bg-card px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-felt-600 focus:outline-none focus:ring-2 focus:ring-felt-600/40;
+    }
+
+    /* Fields next to a validation message get a danger border. */
+    .input[aria-invalid='true'],
+    div:has(> .field-error) > .input {
+        @apply border-danger;
     }
 
     .evidence-sourced {
@@ -112,7 +126,13 @@
     }
 
     .evidence-hypothesis {
-        @apply badge border border-dashed border-hypothesis/50 bg-hypothesis-bg text-hypothesis;
+        @apply badge border-dashed bg-hypothesis-bg text-hypothesis;
+        border-color: color-mix(in srgb, var(--color-hypothesis) 50%, transparent);
+    }
+
+    /* Sourced is the expected case: shown quietly so plausible and hypothesis stand out. */
+    .evidence-sourced-quiet {
+        @apply inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap text-sourced;
     }
 
     .section-title {

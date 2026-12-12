@@ -153,6 +153,23 @@ final class Form extends Component
         ];
     }
 
+    /**
+     * Plain-language messages for the conditional region rules (the defaults name internal fields).
+     *
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return [
+            'regions.*.label.required_unless' => 'Give this region a name, e.g. the city or area.',
+            'regions.*.latitude.required_if' => 'A radius needs a centre: enter the latitude.',
+            'regions.*.longitude.required_if' => 'A radius needs a centre: enter the longitude.',
+            'regions.*.radius_km.required_if' => 'Enter the radius in kilometres.',
+            'regions.*.postal_codes.required_if' => 'Enter at least one postal code.',
+            'offer_description.min' => 'Describe the offer in at least :min characters: it drives the research.',
+        ];
+    }
+
     public function save(): void
     {
         if ($this->project !== null) {

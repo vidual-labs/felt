@@ -77,4 +77,18 @@ final class SpecFormat
     {
         return ucfirst(strtolower(str_replace('_', ' ', $value)));
     }
+
+    /**
+     * Keyword in Google Ads match-type syntax: [exact], "phrase", broad.
+     *
+     * @param  array{text: string, match_type?: string|null}  $keyword
+     */
+    public static function googleKeyword(array $keyword): string
+    {
+        return match (strtoupper((string) ($keyword['match_type'] ?? 'BROAD'))) {
+            'EXACT' => '['.$keyword['text'].']',
+            'PHRASE' => '"'.$keyword['text'].'"',
+            default => $keyword['text'],
+        };
+    }
 }

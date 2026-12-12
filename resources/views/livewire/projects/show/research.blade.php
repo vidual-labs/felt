@@ -14,7 +14,7 @@
                         <p class="text-sm font-medium">
                             {{ $source->type->label() }}
                             @if ($source->uses_fake)
-                                <span class="badge ml-1 bg-warn-bg text-warn" title="Runs on a fake connector because API keys are missing or fakes are forced.">fake</span>
+                                <span class="ml-1 text-xs font-normal text-ink-soft" title="Runs on a fake connector because API keys are missing or fakes are forced.">· fake data</span>
                             @endif
                         </p>
                         <p class="truncate text-xs text-ink-faint">{{ $source->target }}</p>
@@ -28,11 +28,14 @@
                                 default => 'bg-info',
                             };
                         @endphp
+                        @if (! in_array($source->status, [SourceStatus::Completed, SourceStatus::Failed, SourceStatus::Skipped], true))
                         <div class="h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow="{{ $source->progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ $source->type->label() }} progress">
                             <div class="h-full {{ $barClass }} transition-all duration-500" style="width: {{ max(2, $source->progress) }}%"></div>
                         </div>
-                        <p @class(['mt-1 truncate text-xs', 'text-danger' => $source->status === SourceStatus::Failed, 'text-ink-soft' => $source->status !== SourceStatus::Failed])>
-                            {{ $source->status === SourceStatus::Failed ? ($source->error ?? 'Failed') : $source->message }}
+                        @endif
+                        <p @class(['mt-1 truncate text-xs', 'flex items-center gap-1.5' => $source->status === SourceStatus::Completed, 'text-danger' => $source->status === SourceStatus::Failed, 'text-ink-soft' => $source->status !== SourceStatus::Failed])>
+                            @if ($source->status === SourceStatus::Completed)<svg class="h-3 w-3 shrink-0 text-felt-600" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>@endif
+                            {{ $source->status === SourceStatus::Failed ? ($source->error ?? 'Failed') : ($source->message ?: $source->status->label()) }}
                         </p>
                     </div>
                     <div class="w-20 text-right text-sm tabular-nums text-ink-soft">{{ $source->signals_count }} <span class="text-xs">signals</span></div>
@@ -68,7 +71,7 @@
                         <span class="badge bg-line/60 text-ink-soft">{{ $signal->kind->label() }}</span>
                         <p class="text-sm font-medium">{{ $signal->title }}</p>
                         @if ($signal->classification === \App\Enums\DataClassification::ClientConfidential)
-                            <span class="badge bg-felt-50 text-felt-800">confidential</span>
+                            <span class="badge border-felt-700/40 bg-card text-felt-800">confidential</span>
                         @endif
                     </div>
                     <p class="mt-1 text-sm text-ink-soft">{{ \Illuminate\Support\Str::limit($signal->content, 400) }}</p>

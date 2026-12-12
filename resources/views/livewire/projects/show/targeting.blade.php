@@ -12,7 +12,7 @@
             <label for="spec-version" class="text-sm text-ink-soft">Version</label>
             <select id="spec-version" wire:model.live="version" class="input w-auto">
                 @foreach ($this->specs as $s)
-                    <option value="{{ $s->version }}" @selected($s->version === $this->spec->version)>v{{ $s->version }} · {{ $s->created_at->format('Y-m-d H:i') }}</option>
+                    <option value="{{ $s->version }}" @selected($s->version === $this->spec->version)>v{{ $s->version }} · {{ $s->created_at->format('Y-m-d H:i') }}{{ $loop->first ? ' (latest)' : '' }}</option>
                 @endforeach
             </select>
             @if (($data['provenance']['uses_fakes'] ?? false))
@@ -21,6 +21,13 @@
         </div>
         <a href="{{ route('projects.spec.download', ['project' => $project, 'version' => $this->spec->version]) }}" class="btn-secondary">Download JSON v{{ $this->spec->version }}</a>
     </div>
+
+    @if ($this->spec->version !== $this->specs->first()?->version)
+        <div class="mb-5 rounded-md border border-l-4 border-line border-l-info bg-card px-4 py-3 text-sm" role="status">
+            You are viewing <strong>v{{ $this->spec->version }}</strong>, an older version. Overview, warnings, report and downloads follow this selection.
+            <button type="button" wire:click="$set('version', 0)" class="ml-1 font-medium text-felt-700 hover:underline">Show latest (v{{ $this->specs->first()?->version }})</button>
+        </div>
+    @endif
 
     @if (($data['special_ad_categories'] ?? []) !== [])
         <div class="mb-5 rounded-md border border-danger/20 bg-danger-bg px-4 py-3 text-sm text-danger" role="note">
@@ -90,14 +97,14 @@
                             @if ($m === null)
                                 <p class="muted">Not recommended for this persona.</p>
                             @else
-                                <dl class="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-2 text-sm">
-                                    <dt class="text-ink-faint">Strategy</dt>
+                                <dl class="grid grid-cols-[6.5rem_1fr] sm:grid-cols-[8rem_1fr] gap-x-3 gap-y-2 text-sm">
+                                    <dt class="text-ink-soft">Strategy</dt>
                                     <dd><span class="font-medium">{{ F::strategy($m['audience_strategy']['recommendation'] ?? null) }}</span><br><span class="text-xs text-ink-soft">{{ $m['audience_strategy']['rationale'] ?? '' }}</span></dd>
-                                    <dt class="text-ink-faint">Age</dt>
+                                    <dt class="text-ink-soft">Age</dt>
                                     <dd>{{ $m['age_min'] }}–{{ $m['age_max'] }}{{ $m['age_max'] >= 65 ? '+' : '' }}</dd>
-                                    <dt class="text-ink-faint">Gender</dt>
+                                    <dt class="text-ink-soft">Gender</dt>
                                     <dd>{{ $m['genders'] === [] ? 'All' : implode(', ', array_map(fn ($g) => $g === 1 ? 'Men' : 'Women', $m['genders'])) }} <span class="text-xs text-ink-soft">· {{ $m['gender_rationale'] }}</span></dd>
-                                    <dt class="text-ink-faint">Locations</dt>
+                                    <dt class="text-ink-soft">Locations</dt>
                                     <dd>
                                         @foreach ($m['geo_locations']['countries'] ?? [] as $cc) <div>{{ \App\Targeting\Locale::countryName($cc) }}</div> @endforeach
                                         @foreach ($m['geo_locations']['custom_locations'] ?? [] as $loc) <div>{{ $loc['name'] ?? 'Point' }} +{{ $loc['radius'] }} km</div> @endforeach
@@ -106,23 +113,33 @@
                                         @endif
                                         @foreach ($m['geo_locations']['unresolved'] ?? [] as $u) <div class="text-xs text-warn">Set manually: {{ $u }}</div> @endforeach
                                     </dd>
-                                    <dt class="text-ink-faint">Languages</dt>
+                                    <dt class="text-ink-soft">Languages</dt>
                                     <dd>{{ collect($m['locales'])->pluck('name')->implode(', ') ?: 'All' }}</dd>
-                                    <dt class="text-ink-faint">Placements</dt>
+                                    <dt class="text-ink-soft">Placements</dt>
                                     <dd>{{ $m['placements']['mode'] === 'advantage_plus' ? 'Advantage+ placements' : 'Manual: '.implode(', ', $m['placements']['publisher_platforms']) }}</dd>
                                 </dl>
 
                                 <div>
-                                    <h4 class="text-xs font-medium text-ink-faint">Interests & behaviours <span class="font-normal">(all validated against the Meta targeting search)</span></h4>
+                                    @php
+                                        $metaOptions = array_merge($m['interests'], $m['behaviors']);
+                                        $metaCopy = collect($metaOptions)->map(fn ($o) => $o['name']."\t".$o['id'])->implode("\n");
+                                    @endphp
+                                    <div class="flex items-baseline justify-between gap-2 border-t border-line pt-4">
+                                        <h4 class="text-sm font-semibold text-ink">Interests & behaviours <span class="font-normal text-ink-soft">(validated via Meta targeting search)</span></h4>
+                                        @if ($metaOptions !== [])
+                                            <x-copy-button :text="$metaCopy" label="Copy names + IDs" class="shrink-0" />
+                                        @endif
+                                    </div>
+                                    <p class="mt-0.5 text-xs text-ink-soft">Audience sizes are Meta’s worldwide estimates per option; the reach estimate above applies your locations and age.</p>
                                     <ul class="mt-1.5 space-y-1">
-                                        @forelse (array_merge($m['interests'], $m['behaviors']) as $opt)
+                                        @forelse ($metaOptions as $opt)
                                             <li class="flex items-baseline justify-between gap-3 text-sm">
                                                 <span>
                                                     {{ $opt['name'] }}
                                                     @if (($opt['match'] ?? 'exact') === 'replaced')
                                                         <span class="text-xs text-ink-faint" title="The model suggested “{{ $opt['source_term'] }}”, which does not exist on Meta.">replaces “{{ $opt['source_term'] }}”</span>
                                                     @endif
-                                                    <span class="block text-xs text-ink-faint">{{ implode(' › ', $opt['path'] ?? []) }}</span>
+                                                    <span class="block text-xs text-ink-faint">{{ implode(' › ', $opt['path'] ?? []) }} · ID <span class="font-mono">{{ $opt['id'] }}</span></span>
                                                 </span>
                                                 <span class="shrink-0 text-xs tabular-nums text-ink-soft">{{ F::people($opt['audience_size_lower_bound'] ?? null) }}–{{ F::people($opt['audience_size_upper_bound'] ?? null) }}</span>
                                             </li>
@@ -135,7 +152,7 @@
                                 @php $ex = $m['exclusions']; @endphp
                                 @if (($ex['interests'] ?? []) !== [] || ($ex['behaviors'] ?? []) !== [] || ($ex['custom_audiences'] ?? []) !== [])
                                     <div>
-                                        <h4 class="text-xs font-medium text-ink-faint">Exclusions</h4>
+                                        <h4 class="border-t border-line pt-4 text-sm font-semibold text-ink">Exclusions</h4>
                                         <ul class="mt-1.5 space-y-0.5 text-sm">
                                             @foreach (array_merge($ex['interests'] ?? [], $ex['behaviors'] ?? []) as $opt) <li>{{ $opt['name'] }}</li> @endforeach
                                             @foreach ($ex['custom_audiences'] ?? [] as $ca) <li>{{ $ca }}</li> @endforeach
@@ -145,7 +162,7 @@
 
                                 @if (($m['custom_audience_seeds'] ?? []) !== [])
                                     <div>
-                                        <h4 class="text-xs font-medium text-ink-faint">Custom audience seeds</h4>
+                                        <h4 class="border-t border-line pt-4 text-sm font-semibold text-ink">Custom audience seeds</h4>
                                         <ul class="mt-1.5 space-y-0.5 text-sm">
                                             @foreach ($m['custom_audience_seeds'] as $seed) <li>{{ $seed['description'] }} <span class="text-xs text-ink-faint">· {{ $seed['retention_days'] }} days</span></li> @endforeach
                                         </ul>
@@ -154,7 +171,7 @@
 
                                 @if (($m['lookalikes'] ?? []) !== [])
                                     <div>
-                                        <h4 class="text-xs font-medium text-ink-faint">Lookalikes</h4>
+                                        <h4 class="border-t border-line pt-4 text-sm font-semibold text-ink">Lookalikes</h4>
                                         <ul class="mt-1.5 space-y-1.5 text-sm">
                                             @foreach ($m['lookalikes'] as $lal)
                                                 <li>
@@ -195,6 +212,13 @@
                             @if ($g === null)
                                 <p class="muted">Not recommended for this persona.</p>
                             @else
+                                @php
+                                    $keywordCopy = collect($g['keywords'])->map(fn ($k) => F::googleKeyword($k))->implode("\n");
+                                    $negativeCopy = collect($g['negative_keywords'])->map(fn ($k) => F::googleKeyword($k))->implode("\n");
+                                @endphp
+                                <div class="flex justify-end gap-1">
+                                    <x-copy-button :text="$keywordCopy" label="Copy keywords" />
+                                </div>
                                 <div class="overflow-x-auto">
                                     <table class="w-full text-left text-sm">
                                         <thead class="text-xs text-ink-faint">
@@ -208,10 +232,10 @@
                                         <tbody class="divide-y divide-line">
                                             @foreach ($g['keywords'] as $kw)
                                                 <tr>
-                                                    <td class="py-1.5 pr-2">{{ $kw['text'] }}</td>
-                                                    <td class="py-1.5 pr-2 text-xs text-ink-soft">{{ F::enumLabel($kw['match_type']) }}</td>
+                                                    <td class="py-1.5 pr-2 font-mono text-[0.8125rem]">{{ F::googleKeyword($kw) }}</td>
+                                                    <td class="py-1.5 pr-2 text-ink-soft">{{ F::enumLabel($kw['match_type']) }}</td>
                                                     <td class="py-1.5 pr-2 text-right tabular-nums">{{ $kw['avg_monthly_searches'] !== null ? number_format($kw['avg_monthly_searches']) : '–' }}</td>
-                                                    <td class="py-1.5 text-right text-xs tabular-nums text-ink-soft">
+                                                    <td class="py-1.5 text-right tabular-nums text-ink-soft">
                                                         @if ($kw['cpc_low'] !== null)
                                                             {{ number_format($kw['cpc_low'], 2) }}–{{ number_format($kw['cpc_high'], 2) }} {{ $kw['currency'] }}
                                                         @else
@@ -227,28 +251,31 @@
 
                                 @if ($g['negative_keywords'] !== [])
                                     <div>
-                                        <h4 class="text-xs font-medium text-ink-faint">Negative keywords</h4>
+                                        <div class="flex items-baseline justify-between gap-2 border-t border-line pt-4">
+                                            <h4 class="text-sm font-semibold text-ink">Negative keywords</h4>
+                                            <x-copy-button :text="$negativeCopy" label="Copy negatives" />
+                                        </div>
                                         <p class="mt-1.5">
                                             @foreach ($g['negative_keywords'] as $kw)
-                                                <span class="mr-1 mb-1 inline-block rounded bg-line/60 px-1.5 py-0.5 font-mono text-xs">{{ $kw['text'] }}</span>
+                                                <span class="mr-1 mb-1 inline-block rounded bg-line/60 px-1.5 py-0.5 font-mono text-xs">{{ F::googleKeyword($kw) }}</span>
                                             @endforeach
                                         </p>
                                     </div>
                                 @endif
 
-                                <dl class="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-2 text-sm">
-                                    <dt class="text-ink-faint">Age</dt>
+                                <dl class="grid grid-cols-[6.5rem_1fr] sm:grid-cols-[8rem_1fr] gap-x-3 gap-y-2 text-sm">
+                                    <dt class="text-ink-soft">Age</dt>
                                     <dd>{{ collect($g['demographics']['age_ranges'])->map(fn ($r) => F::ageRange($r))->implode(', ') ?: 'All' }}</dd>
-                                    <dt class="text-ink-faint">Locations</dt>
+                                    <dt class="text-ink-soft">Locations</dt>
                                     <dd>
                                         @foreach ($g['locations'] as $loc)
                                             <div>{{ $loc['name'] }}@if ($loc['type'] === 'proximity') +{{ $loc['radius_km'] }} km @endif</div>
                                         @endforeach
                                     </dd>
-                                    <dt class="text-ink-faint">Languages</dt>
+                                    <dt class="text-ink-soft">Languages</dt>
                                     <dd>{{ collect($g['languages'])->pluck('name')->implode(', ') }}</dd>
                                     @if ($g['ad_schedule'] !== [])
-                                        <dt class="text-ink-faint">Ad schedule</dt>
+                                        <dt class="text-ink-soft">Ad schedule</dt>
                                         <dd>
                                             @foreach ($g['ad_schedule'] as $slot)
                                                 <div>{{ F::enumLabel($slot['day_of_week']) }} {{ $slot['start_hour'] }}:00–{{ $slot['end_hour'] }}:00</div>
@@ -256,15 +283,22 @@
                                         </dd>
                                     @endif
                                     @if ($g['custom_segments'] !== [])
-                                        <dt class="text-ink-faint">Custom segments</dt>
+                                        <dt class="text-ink-soft">Custom segments</dt>
                                         <dd>
                                             @foreach ($g['custom_segments'] as $seg)
-                                                <div>{{ $seg['name'] }} <span class="text-xs text-ink-faint">· {{ count($seg['members']) }} terms</span></div>
+                                                <div class="mb-2">
+                                                    <div class="flex items-baseline justify-between gap-2">
+                                                        <span>{{ $seg['name'] }}</span>
+                                                        @php $segmentCopy = implode("\n", $seg['members']); @endphp
+                                                        <x-copy-button :text="$segmentCopy" label="Copy terms" class="shrink-0" />
+                                                    </div>
+                                                    <p class="mt-0.5 text-xs text-ink-soft">{{ implode(', ', $seg['members']) }}</p>
+                                                </div>
                                             @endforeach
                                         </dd>
                                     @endif
                                     @if ($g['in_market_segments'] !== [] || $g['affinity_segments'] !== [])
-                                        <dt class="text-ink-faint">Audience segments</dt>
+                                        <dt class="text-ink-soft">Audience segments</dt>
                                         <dd>
                                             @foreach ($g['in_market_segments'] as $seg) <div>In-market: {{ $seg['name'] }}</div> @endforeach
                                             @foreach ($g['affinity_segments'] as $seg) <div>Affinity: {{ $seg['name'] }}</div> @endforeach

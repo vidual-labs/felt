@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Targeting;
 
 use App\Connectors\Contracts\MetaTargeting;
+use App\Enums\CampaignGoal;
+use App\Enums\PersonaType;
 use App\Enums\Platform;
 use App\Enums\WarningCode;
 use App\Enums\WarningSeverity;
@@ -79,7 +81,7 @@ final class MetaSpecBuilder
             'exclusions' => [
                 'interests' => $excluded,
                 'behaviors' => [],
-                'custom_audiences' => ['Existing customers (when the goal is acquisition)'],
+                'custom_audiences' => $this->customAudienceExclusions($project, $persona),
             ],
             'placements' => [
                 'mode' => (string) $draft['placements']['mode'],
@@ -99,6 +101,23 @@ final class MetaSpecBuilder
             'reach_estimate' => ['lower' => null, 'upper' => null, 'status' => 'unavailable'],
             'restrictions_applied' => [],
         ];
+    }
+
+    /**
+     * Acquisition campaigns should not pay for people who already buy. Only suggested when the goal is
+     * acquisition and the persona is not itself the existing-customer audience.
+     *
+     * @return list<string>
+     */
+    private function customAudienceExclusions(Project $project, Persona $persona): array
+    {
+        $acquisition = in_array($project->campaign_goal, [CampaignGoal::Sales, CampaignGoal::Leads, CampaignGoal::AppInstalls], true);
+
+        if (! $acquisition || in_array($persona->type, [PersonaType::ExistingCustomer, PersonaType::Negative], true)) {
+            return [];
+        }
+
+        return ['Customer list of existing customers (hashed upload in Ads Manager)'];
     }
 
     /**

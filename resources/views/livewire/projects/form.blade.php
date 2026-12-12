@@ -6,26 +6,37 @@
     </div>
 
     <form wire:submit="save" class="space-y-6">
+        @if ($errors->any())
+            <div role="alert" tabindex="-1" class="rounded-md border border-l-4 border-line border-l-danger bg-card px-4 py-3 text-sm"
+                 x-data x-init="$el.focus(); $el.scrollIntoView({ block: 'center', behavior: 'smooth' })">
+                <p class="font-semibold text-danger">Please fix {{ $errors->count() === 1 ? 'one field' : $errors->count().' fields' }} before saving.</p>
+                <ul class="mt-1 list-disc pl-5 text-ink-soft">
+                    @foreach (collect($errors->all())->unique()->take(6) as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
         {{-- Client --}}
         <section class="card p-6" aria-labelledby="sec-client">
             <h2 id="sec-client" class="text-lg font-semibold">Client</h2>
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
                     <label for="client_name" class="field-label">Client name</label>
-                    <input id="client_name" type="text" wire:model="client_name" class="input" required>
-                    @error('client_name') <p class="field-error">{{ $message }}</p> @enderror
+                    <input id="client_name" type="text" wire:model="client_name" class="input" required @error('client_name') aria-invalid="true" aria-describedby="client_name-error" @enderror>
+                    @error('client_name') <p id="client_name-error" class="field-error">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label for="website" class="field-label">Website <span class="font-normal text-ink-faint">(optional)</span></label>
-                    <input id="website" type="url" wire:model="website" class="input" placeholder="https://">
+                    <input id="website" type="url" wire:model="website" class="input" placeholder="https://" @error('website') aria-invalid="true" aria-describedby="website-error" @enderror>
                     <p class="field-hint">Crawled for offer, audience and tone signals (respects robots.txt).</p>
-                    @error('website') <p class="field-error">{{ $message }}</p> @enderror
+                    @error('website') <p id="website-error" class="field-error">{{ $message }}</p> @enderror
                 </div>
                 <div class="sm:col-span-2">
                     <label for="offer" class="field-label">Offer</label>
-                    <textarea id="offer" rows="4" wire:model="offer_description" class="input" required
+                    <textarea id="offer" rows="4" wire:model="offer_description" class="input" required @error('offer_description') aria-invalid="true" aria-describedby="offer-error" @enderror
                               placeholder="What does the client sell, to whom, at what price, and what makes it different?"></textarea>
-                    @error('offer_description') <p class="field-error">{{ $message }}</p> @enderror
+                    @error('offer_description') <p id="offer-error" class="field-error">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label for="language" class="field-label">Campaign language</label>
@@ -43,15 +54,15 @@
         <section class="card p-6" aria-labelledby="sec-dimensions">
             <h2 id="sec-dimensions" class="text-lg font-semibold">Market dimensions</h2>
             <p class="muted mt-1">These five choices decide which sources felt researches, which persona types it builds and which platform it recommends.</p>
-            <div class="mt-4 grid gap-6 md:grid-cols-2">
+            <div class="mt-4 space-y-6">
                 @foreach ($dimensions as $field => [$label, $cases])
-                    <fieldset wire:key="dim-{{ $field }}" @class(['md:col-span-2' => $field === 'campaign_goal'])>
+                    <fieldset wire:key="dim-{{ $field }}">
                         <legend class="field-label">{{ $label }}</legend>
-                        <div @class(['grid gap-2', 'sm:grid-cols-2 lg:grid-cols-3' => count($cases) > 3, 'sm:grid-cols-3' => count($cases) === 3])>
+                        <div @class(['grid auto-rows-fr gap-2', 'sm:grid-cols-3' => count($cases) === 3, 'sm:grid-cols-3 lg:grid-cols-5' => count($cases) === 5, 'sm:grid-cols-2 lg:grid-cols-4' => ! in_array(count($cases), [3, 5], true)])>
                             @foreach ($cases as $case)
                                 <label wire:key="{{ $field }}-{{ $case->value }}"
-                                       class="flex cursor-pointer gap-2 rounded-md border border-line p-2.5 text-sm transition-colors has-checked:border-felt-600 has-checked:bg-felt-50 hover:border-line-strong">
-                                    <input type="radio" wire:model.live="{{ $field }}" value="{{ $case->value }}" class="mt-0.5 text-felt-700">
+                                       class="flex cursor-pointer items-start gap-2 rounded-md border border-line p-2.5 text-sm transition-colors has-checked:border-felt-600 has-checked:bg-felt-50 hover:border-line-strong">
+                                    <input type="radio" wire:model.live="{{ $field }}" value="{{ $case->value }}" class="mt-0.5 shrink-0">
                                     <span>
                                         <span class="block font-medium">{{ $case->label() }}</span>
                                         <span class="block text-xs text-ink-soft">{{ $case->description() }}</span>
@@ -110,24 +121,24 @@
                             @if (in_array($region['type'], ['radius', 'city'], true))
                                 <div class="sm:col-span-2">
                                     <label for="region-{{ $i }}-lat" class="field-label">Latitude @if ($region['type'] === 'city')<span class="font-normal text-ink-faint">(optional)</span>@endif</label>
-                                    <input id="region-{{ $i }}-lat" type="text" inputmode="decimal" wire:model="regions.{{ $i }}.latitude" class="input" placeholder="48.1374">
+                                    <input id="region-{{ $i }}-lat" type="text" inputmode="decimal" wire:model="regions.{{ $i }}.latitude" class="input" placeholder="e.g. 48.1374">
                                     @error("regions.$i.latitude") <p class="field-error">{{ $message }}</p> @enderror
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label for="region-{{ $i }}-lng" class="field-label">Longitude @if ($region['type'] === 'city')<span class="font-normal text-ink-faint">(optional)</span>@endif</label>
-                                    <input id="region-{{ $i }}-lng" type="text" inputmode="decimal" wire:model="regions.{{ $i }}.longitude" class="input" placeholder="11.5755">
+                                    <input id="region-{{ $i }}-lng" type="text" inputmode="decimal" wire:model="regions.{{ $i }}.longitude" class="input" placeholder="e.g. 11.5755">
                                     @error("regions.$i.longitude") <p class="field-error">{{ $message }}</p> @enderror
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label for="region-{{ $i }}-radius" class="field-label">Radius (km) @if ($region['type'] === 'city')<span class="font-normal text-ink-faint">(optional)</span>@endif</label>
-                                    <input id="region-{{ $i }}-radius" type="number" min="1" max="500" wire:model="regions.{{ $i }}.radius_km" class="input" placeholder="10">
+                                    <input id="region-{{ $i }}-radius" type="number" min="1" max="500" wire:model="regions.{{ $i }}.radius_km" class="input" placeholder="e.g. 10">
                                     @error("regions.$i.radius_km") <p class="field-error">{{ $message }}</p> @enderror
                                 </div>
                             @endif
                             @if ($region['type'] === 'postal_codes')
                                 <div class="sm:col-span-6">
                                     <label for="region-{{ $i }}-zips" class="field-label">Postal codes</label>
-                                    <input id="region-{{ $i }}-zips" type="text" wire:model="regions.{{ $i }}.postal_codes" class="input" placeholder="80331, 80333, 80335">
+                                    <input id="region-{{ $i }}-zips" type="text" wire:model="regions.{{ $i }}.postal_codes" class="input" placeholder="e.g. 80331, 80333">
                                     <p class="field-hint">Separate with commas or spaces.</p>
                                     @error("regions.$i.postal_codes") <p class="field-error">{{ $message }}</p> @enderror
                                 </div>
@@ -147,7 +158,7 @@
         <section class="card p-6" aria-labelledby="sec-competitors">
             <div class="flex items-center justify-between gap-4">
                 <div>
-                    <h2 id="sec-competitors" class="text-lg font-semibold">Competitors <span class="text-sm font-normal text-ink-faint">(optional, up to 5)</span></h2>
+                    <h2 id="sec-competitors" class="text-lg font-semibold">Competitors <span class="font-sans text-sm font-normal text-ink-soft">(optional, up to 5)</span></h2>
                     <p class="muted mt-1">Used for the Meta Ad Library and review research.</p>
                 </div>
                 @if (count($competitors) < 5)

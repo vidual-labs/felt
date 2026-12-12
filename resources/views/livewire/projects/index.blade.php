@@ -7,6 +7,10 @@
         <a href="{{ route('projects.create') }}" class="btn-primary" wire:navigate>New client project</a>
     </div>
 
+    @if (session('status'))
+        <div class="mb-4 rounded-md border border-felt-100 bg-felt-50 px-4 py-2.5 text-sm text-felt-800" role="status">{{ session('status') }}</div>
+    @endif
+
     @if ($this->projects->isEmpty() && $search === '')
         <div class="card flex flex-col items-center gap-3 px-6 py-16 text-center">
             <x-felt-mark class="h-10 w-10 text-felt-700/60" />
@@ -20,15 +24,15 @@
     @else
         <div class="mb-3">
             <label for="search" class="sr-only">Search clients</label>
-            <input id="search" type="search" wire:model.live.debounce.300ms="search" placeholder="Search clients…" class="input max-w-xs">
+            <input id="search" type="search" wire:model.live.debounce.300ms="search" placeholder="Search name or website…" class="input max-w-xs">
         </div>
 
-        <div class="card overflow-hidden">
+        <div class="card overflow-x-auto">
             <table class="w-full text-left text-sm">
                 <thead class="border-b border-line bg-paper text-xs text-ink-soft">
                     <tr>
                         <th scope="col" class="px-4 py-2.5 font-medium">Client</th>
-                        <th scope="col" class="px-4 py-2.5 font-medium">Market</th>
+                        <th scope="col" class="hidden px-4 py-2.5 font-medium sm:table-cell">Market</th>
                         <th scope="col" class="px-4 py-2.5 font-medium">Status</th>
                         <th scope="col" class="hidden px-4 py-2.5 text-right font-medium md:table-cell">Signals</th>
                         <th scope="col" class="hidden px-4 py-2.5 text-right font-medium md:table-cell">Personas</th>
@@ -45,7 +49,7 @@
                                     <div class="text-xs text-ink-faint">{{ parse_url($project->website, PHP_URL_HOST) ?: $project->website }}</div>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 text-ink-soft">
+                            <td class="hidden px-4 py-3 text-ink-soft sm:table-cell">
                                 {{ $project->market_relationship->label() }} · {{ $project->campaign_goal->label() }}
                                 <div class="text-xs text-ink-faint">{{ $project->reach->label() }}</div>
                             </td>
@@ -63,7 +67,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-4 py-10 text-center text-ink-soft">No client matches “{{ $search }}”.</td>
+                            <td colspan="7" class="px-4 py-10 text-center text-ink-soft">No client matches “{{ $search }}”. <button type="button" wire:click="$set('search', '')" class="font-medium text-felt-700 hover:underline">Clear search</button></td>
                         </tr>
                     @endforelse
                 </tbody>

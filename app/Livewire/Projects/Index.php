@@ -39,7 +39,7 @@ final class Index extends Component
             ->with('latestSpec:id,project_id,version,created_at')
             ->when($this->search !== '', function ($query): void {
                 $term = '%'.str_replace(['%', '_'], ['\%', '\_'], mb_strtolower($this->search)).'%';
-                $query->whereRaw('lower(client_name) like ?', [$term]);
+                $query->where(fn ($q) => $q->whereRaw('lower(client_name) like ?', [$term])->orWhereRaw("lower(coalesce(website, '')) like ?", [$term]));
             })
             ->latest('updated_at')
             ->get();

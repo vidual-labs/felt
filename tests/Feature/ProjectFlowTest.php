@@ -166,7 +166,28 @@ final class ProjectFlowTest extends TestCase
             $this->assertSame([], $entry['meta']['lookalikes']);
             $names = array_column($entry['meta']['interests'], 'name');
             $this->assertNotContains("Alzheimer's disease", $names);
+            $this->assertSame([], $entry['meta']['exclusions']['custom_audiences'], 'Recruiting is not acquisition: no customer exclusion.');
         }
+    }
+
+    public function test_existing_customers_are_excluded_only_from_acquisition_personas(): void
+    {
+        $project = Project::factory()->create(['campaign_goal' => 'sales', 'market_relationship' => 'b2c']);
+        Livewire::test(Show::class, ['project' => $project])->call('runAll');
+
+        $spec = $project->refresh()->latestSpec;
+        $this->assertNotNull($spec, (string) $project->last_error);
+
+        $checked = 0;
+        foreach ($spec->spec['personas'] as $entry) {
+            if ($entry['meta'] === null || $entry['is_negative']) {
+                continue;
+            }
+            $expected = $entry['type'] === PersonaType::ExistingCustomer->value ? 0 : 1;
+            $this->assertCount($expected, $entry['meta']['exclusions']['custom_audiences'], $entry['name']);
+            $checked++;
+        }
+        $this->assertGreaterThan(0, $checked);
     }
 
     public function test_a_rebuilt_spec_is_a_new_immutable_version(): void

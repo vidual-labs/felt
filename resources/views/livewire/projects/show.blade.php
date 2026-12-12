@@ -8,7 +8,7 @@
                     <h1 class="text-3xl font-semibold">{{ $project->client_name }}</h1>
                     <x-project-status :status="$project->status" />
                     @if ($project->hasConfidentialNotes())
-                        <span class="badge bg-felt-50 text-felt-800" title="The confidential briefing is processed by the local model only.">Confidential briefing · local only</span>
+                        <span class="badge border-felt-700/40 bg-card text-felt-800" title="The confidential briefing is processed by the local model only.">Confidential briefing · local only</span>
                     @endif
                 </div>
                 <p class="muted mt-1">
@@ -20,8 +20,8 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 @if ($this->spec)
-                    <a href="{{ route('projects.report', $project) }}" class="btn-secondary" target="_blank">Report</a>
-                    <a href="{{ route('projects.report.pdf', $project) }}" class="btn-secondary">PDF</a>
+                    <a href="{{ route('projects.report', ['project' => $project, 'version' => $this->spec->version]) }}" class="btn-secondary" target="_blank">Report</a>
+                    <a href="{{ route('projects.report.pdf', ['project' => $project, 'version' => $this->spec->version]) }}" class="btn-secondary">PDF</a>
                     <a href="{{ route('projects.spec.download', ['project' => $project, 'version' => $this->spec->version]) }}" class="btn-secondary">JSON spec</a>
                 @endif
                 @can('update', $project)
@@ -59,10 +59,13 @@
             'warnings' => $this->warnings->count(),
         ];
     @endphp
-    <div class="mb-6 border-b border-line" role="tablist" aria-label="Project sections">
-        <div class="-mb-px flex gap-1 overflow-x-auto">
+    <div class="mb-6 border-b border-line">
+        <div class="-mb-px flex gap-1 overflow-x-auto" role="tablist" aria-label="Project sections"
+             x-data x-on:keydown.right.prevent="$focus.wrap().next()" x-on:keydown.left.prevent="$focus.wrap().previous()"
+             x-on:keydown.home.prevent="$focus.first()" x-on:keydown.end.prevent="$focus.last()">
             @foreach ($tabs as $key => $label)
-                <button type="button" role="tab" wire:click="selectTab('{{ $key }}')" aria-selected="{{ $tab === $key ? 'true' : 'false' }}"
+                <button type="button" role="tab" id="tab-{{ $key }}" aria-controls="tabpanel" tabindex="{{ $tab === $key ? '0' : '-1' }}"
+                        wire:click="selectTab('{{ $key }}')" aria-selected="{{ $tab === $key ? 'true' : 'false' }}"
                         @class([
                             'whitespace-nowrap border-b-2 px-3 py-2 text-sm transition-colors',
                             'border-felt-700 font-medium text-ink' => $tab === $key,
@@ -77,7 +80,8 @@
         </div>
     </div>
 
-    <div role="tabpanel">
+    <div role="tabpanel" id="tabpanel" aria-labelledby="tab-{{ $tab }}" tabindex="0" class="focus-visible:outline-none"
+         wire:loading.class="opacity-60 transition-opacity" wire:target="selectTab, version">
         @include('livewire.projects.show.'.$tab)
     </div>
 </div>

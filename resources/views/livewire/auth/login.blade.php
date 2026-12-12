@@ -10,7 +10,7 @@
         @error('password') <p class="field-error">{{ $message }}</p> @enderror
     </div>
     <label class="flex items-center gap-2 text-sm text-ink-soft">
-        <input type="checkbox" wire:model="remember" class="rounded border-line-strong text-felt-700">
+        <input type="checkbox" wire:model="remember" class="rounded border-line-input">
         Keep me signed in
     </label>
     <button type="submit" class="btn-primary w-full" wire:loading.attr="disabled">
