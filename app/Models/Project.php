@@ -1,0 +1,205 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Enums\CampaignGoal;
+use App\Enums\DecisionMode;
+use App\Enums\MarketRelationship;
+use App\Enums\ProjectStatus;
+use App\Enums\Reach;
+use App\Enums\TicketSize;
+use App\Support\Competitor;
+use App\Support\Region;
+use Database\Factories\ProjectFactory;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
+
+/**
+ * @property int $id
+ * @property string $public_id
+ * @property string $client_name
+ * @property string|null $website
+ * @property string $offer_description
+ * @property string $language
+ * @property list<array<string, mixed>> $regions
+ * @property list<array<string, mixed>>|null $competitors
+ * @property CampaignGoal $campaign_goal
+ * @property MarketRelationship $market_relationship
+ * @property Reach $reach
+ * @property DecisionMode $decision_mode
+ * @property TicketSize $ticket_size
+ * @property string|null $confidential_notes
+ * @property ProjectStatus $status
+ * @property bool $auto_continue
+ * @property string|null $last_error
+ * @property Carbon $created_at
+ * @property Carbon $updated_at
+ */
+class Project extends Model
+{
+    /** @use HasFactory<ProjectFactory> */
+    use HasFactory;
+
+    use HasUlids;
+
+    protected $fillable = [
+        'client_name',
+        'website',
+        'offer_description',
+        'language',
+        'regions',
+        'competitors',
+        'campaign_goal',
+        'market_relationship',
+        'reach',
+        'decision_mode',
+        'ticket_size',
+        'confidential_notes',
+        'status',
+        'auto_continue',
+        'last_error',
+    ];
+
+    protected $attributes = [
+        'status' => 'draft',
+        'language' => 'de',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'regions' => 'array',
+            'competitors' => 'array',
+            'campaign_goal' => CampaignGoal::class,
+            'market_relationship' => MarketRelationship::class,
+            'reach' => Reach::class,
+            'decision_mode' => DecisionMode::class,
+            'ticket_size' => TicketSize::class,
+            'status' => ProjectStatus::class,
+            'auto_continue' => 'boolean',
+            'confidential_notes' => 'encrypted',
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function uniqueIds(): array
+    {
+        return ['public_id'];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'public_id';
+    }
+
+    /**
+     * @return HasMany<Source, $this>
+     */
+    public function sources(): HasMany
+    {
+        return $this->hasMany(Source::class);
+    }
+
+    /**
+     * @return HasMany<Signal, $this>
+     */
+    public function signals(): HasMany
+    {
+        return $this->hasMany(Signal::class);
+    }
+
+    /**
+     * @return HasMany<Persona, $this>
+     */
+    public function personas(): HasMany
+    {
+        return $this->hasMany(Persona::class)->orderBy('position');
+    }
+
+    /**
+     * @return HasMany<TargetingSpec, $this>
+     */
+    public function targetingSpecs(): HasMany
+    {
+        return $this->hasMany(TargetingSpec::class)->orderByDesc('version');
+    }
+
+    /**
+     * @return HasOne<TargetingSpec, $this>
+     */
+    public function latestSpec(): HasOne
+    {
+        return $this->hasOne(TargetingSpec::class)->ofMany('version', 'max');
+    }
+
+    /**
+     * @return HasMany<Warning, $this>
+     */
+    public function warnings(): HasMany
+    {
+        return $this->hasMany(Warning::class);
+    }
+
+    /**
+     * @return list<Region>
+     */
+    public function regionList(): array
+    {
+        return array_values(array_map(
+            static fn (array $region): Region => Region::fromArray($region),
+            $this->regions,
+        ));
+    }
+
+    /**
+     * @return list<Competitor>
+     */
+    public function competitorList(): array
+    {
+        return array_values(array_filter(
+            array_map(static fn (array $c): Competitor => Competitor::fromArray($c), $this->competitors ?? []),
+            static fn (Competitor $c): bool => $c->name !== '',
+        ));
+    }
+
+    /**
+     * @return list<string> ISO country codes of all regions
+     */
+    public function countries(): array
+    {
+        return array_values(array_unique(array_map(
+            static fn (Region $r): string => $r->country,
+            $this->regionList(),
+        )));
+    }
+
+    public function hasConfidentialNotes(): bool
+    {
+        return trim((string) $this->confidential_notes) !== '';
+    }
+
+    /**
+     * @return array{market_relationship: string, reach: string, decision_mode: string, campaign_goal: string, ticket_size: string}
+     */
+    public function dimensions(): array
+    {
+        return [
+            'market_relationship' => $this->market_relationship->value,
+            'reach' => $this->reach->value,
+            'decision_mode' => $this->decision_mode->value,
+            'campaign_goal' => $this->campaign_goal->value,
+            'ticket_size' => $this->ticket_size->value,
+        ];
+    }
+}
