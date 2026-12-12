@@ -105,7 +105,8 @@
                 <svg class="theme-sun" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.4"/><path d="M10 2v1.6M10 16.4V18M2 10h1.6M16.4 10H18M4.3 4.3l1.15 1.15M14.55 14.55l1.15 1.15M4.3 15.7l1.15-1.15M14.55 5.45l1.15-1.15"/></svg>
             </button>
             <a href="{{ $github }}" class="icon-btn hide-sm" aria-label="felt on GitHub" title="felt on GitHub" target="_blank" rel="noopener noreferrer">{!! $gh !!}</a>
-            <a href="{{ route('login') }}" class="btn btn-line btn-sm">Sign in</a>
+            <a href="{{ route('login') }}" class="signin">Sign in</a>
+            <a href="{{ $vidual }}" class="btn btn-primary btn-sm" target="_blank" rel="noopener noreferrer">Talk to vidual <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
         </div>
     </div>
 </header>
@@ -403,8 +404,8 @@
             <h2 id="cta-title">Know who to target.<br>And why.</h2>
             <p class="lede">felt is part of the vidual labs suite, next to lodgely for lead intake and vigilo for ad monitoring.</p>
             <div class="hero-cta">
-                <a href="{{ route('login') }}" class="btn btn-primary">Sign in</a>
-                <a href="{{ $vidual }}" class="btn btn-line" target="_blank" rel="noopener noreferrer">Talk to vidual labs</a>
+                <a href="{{ $vidual }}" class="btn btn-primary" target="_blank" rel="noopener noreferrer">Talk to vidual <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+                <a href="{{ route('login') }}" class="btn btn-line">Sign in</a>
             </div>
         </div>
     </section>

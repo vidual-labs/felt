@@ -130,6 +130,9 @@
     .nav-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
     .icon-btn { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; color: var(--soft); transition: color .2s, background-color .2s; }
     .icon-btn:hover { color: var(--ink); background: var(--bg-2); }
+    .signin { font-size: 14px; color: var(--soft); padding: 6px 10px; border-radius: 6px; white-space: nowrap; transition: color .2s, background-color .2s; }
+    .signin:hover { color: var(--ink); background: var(--bg-2); }
+    .nav .btn { white-space: nowrap; }
     .icon-btn svg { width: 18px; height: 18px; }
     .theme-sun { display: none; }
     html.dark .theme-sun { display: block; }

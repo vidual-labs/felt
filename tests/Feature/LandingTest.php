@@ -21,6 +21,14 @@ final class LandingTest extends TestCase
             ->assertSee(config('felt.brand.github_url'), false);
     }
 
+    public function test_the_landing_page_offers_to_talk_to_vidual(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Talk to vidual')
+            ->assertSee('href="'.config('felt.brand.vidual_url').'"', false);
+    }
+
     public function test_the_landing_page_does_not_reveal_the_version(): void
     {
         $this->get('/')->assertOk()->assertDontSee('felt '.config('felt.version'));
