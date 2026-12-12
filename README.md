@@ -1,18 +1,91 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/logo-dark.svg">
+    <img src=".github/logo.svg" alt="felt" width="260">
+  </picture>
+</p>
+
+<p align="center">
+  <strong>Outside-in audience research for agencies.</strong><br>
+  Public signals in. Personas with evidence and a validated Meta + Google targeting spec out.
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-2f5d50" alt="License: PolyForm Noncommercial 1.0.0"></a>
+  <img src="https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white" alt="PHP 8.3+">
+  <img src="https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white" alt="Laravel 13">
+  <img src="https://img.shields.io/badge/Livewire-4-FB70A9?logo=livewire&logoColor=white" alt="Livewire 4">
+  <img src="https://img.shields.io/badge/version-0.2.0-3a7062" alt="Version 0.2.0">
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/media/pipeline.dark.svg">
+    <img src=".github/media/pipeline.svg" alt="Animated: five public sources produce signals, felt derives personas with evidence levels, and builds a targeting spec where Meta interests are validated, replaced or dropped." width="900">
+  </picture>
+</p>
+
 # felt
 
-**Outside-in audience research for agencies.** felt researches a client's market from public signals:
-the client's website, web research, keyword data, Google reviews and competitor ads. From those signals
-it derives 3–6 personas, and every persona attribute carries an evidence level. The result is a
-**platform-ready targeting spec for Meta and Google**, with real interest IDs, keywords with volumes and
-CPC, reach estimates, exclusions and policy warnings. It comes as a web report, a PDF, versioned JSON and
-a token-protected API.
+felt researches a client's market from public signals: the client's website, web research, keyword data,
+Google reviews and competitor ads. From those signals it derives 3–6 personas, and every persona attribute
+carries an evidence level. The result is a **platform-ready targeting spec for Meta and Google**, with real
+interest IDs, keywords with volumes and CPC, reach estimates, exclusions and policy warnings. It comes as a web
+report, a PDF, versioned JSON and a token-protected API.
 
 felt is part of the vidual labs suite, built for a single agency installation, and DACH-first by default.
 
-<!-- Screenshot: demo client on fake connectors. Replace docs/screenshot.png when the UI changes. -->
-![felt – personas with evidence levels](docs/screenshot.png)
+**Contents:** [How felt models an audience](#how-felt-models-an-audience) ·
+[Features](#features-v02) · [Quick start](#quick-start-docker) · [Configuration](#configuration) ·
+[Optional APIs and fakes](#optional-apis-and-fakes) · [Client data protection](#client-data-protection-llm-routing) ·
+[Targeting spec](#targeting-spec-json) · [Roadmap](#roadmap) · [License](#license)
 
-## Features (v0.1)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
+    <img src="docs/screenshot.png" alt="felt: personas with evidence levels for a demo client on fake connectors" width="900">
+  </picture>
+  <br>
+  <sub>Personas for the <code>felt:demo</code> wine bar, in light and dark mode (follows your system, or the toggle in the header).</sub>
+</p>
+
+## How felt models an audience
+
+**1 · Plan.** Five dimensions describe the client: market relationship (B2C, B2B, recruiting …), reach
+(hyperlocal … international), decision mode, campaign goal and ticket size. They decide which sources are
+researched, which persona types are built and which platform leads.
+
+**2 · Research.** Website crawl, web research, Keyword Planner, Google reviews and the Meta Ad Library run as
+queued jobs. Each finding is stored as a *signal* with its source URL and retrieval time.
+
+**3 · Personas.** The model drafts 3–6 personas from the signals, always exactly one of them negative. Each
+attribute links to the signals behind it, and felt derives the evidence level from those links instead of
+trusting the model's own label:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/media/evidence.dark.svg">
+    <img src=".github/media/evidence.svg" alt="Animated: a model claim of 'sourced' backed by one website signal stays sourced; a 'sourced' claim inferred from two signals is downgraded to plausible; a 'plausible' claim with no linked signal is downgraded to hypothesis." width="900">
+  </picture>
+</p>
+
+**4 · Spec.** Interests, behaviours and keywords become a Meta and a Google spec. Nothing reaches it
+unchecked: every Meta interest is looked up in the targeting search first, the negative persona's interests
+and keywords become exclusions and negatives, sensitive segments are removed, and special ad categories
+strip the options Meta does not allow.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/media/validation.dark.svg">
+    <img src=".github/media/validation.svg" alt="Animated: 'Wine' is kept with its real Meta ID, 'Gourmet' is replaced by the closest real option 'Gourmet (food & drink)', and 'Natural wines' does not exist and is dropped, each with a warning." width="900">
+  </picture>
+</p>
+
+The diagrams are generated by [`.github/media/build.mjs`](.github/media/build.mjs) from the same demo client
+(`node .github/media/build.mjs` rebuilds them). They respect `prefers-reduced-motion` and then show the final
+state.
+
+## Features (v0.2)
 
 - **Project setup with five dimensions.** Market relationship (B2C, B2B, recruiting), reach (hyperlocal …
   international), decision mode (impulse, considered, complex), campaign goal and ticket size. Together
@@ -53,6 +126,10 @@ felt is part of the vidual labs suite, built for a single agency installation, a
   - Persona overlap, low reach and low search volume.
 - **Outputs:** persona cards in the web UI, a report as web page and PDF, a versioned JSON download, and
   `GET /api/projects/{id}/spec` behind a Sanctum token.
+- **Public landing page and dark mode.** Guests see a short product page at `/` with a "Sign in" link
+  (`FELT_LANDING_ENABLED=false` sends `/` straight to the login form). The app has a light and a dark theme:
+  it follows the operating system until you pick one with the toggle in the header. The client report and PDF
+  stay light, because they are meant for printing and sending.
 - **Runs without any API key.** Every external API and both language models have deterministic fakes.
   `felt:demo` builds three complete demo clients.
 
@@ -127,6 +204,7 @@ else is optional or has a sensible default.
 | `APP_URL` | Public URL; used for links in the API (`spec_url`). |
 | `APP_LOCALE`, `APP_FALLBACK_LOCALE`, `APP_FAKER_LOCALE` | Laravel locale settings (UI is English). |
 | `FELT_PORT` | Host port Docker Compose publishes the app on (default `8000`). |
+| `FELT_LANDING_ENABLED` | `true` (default) shows the public landing page at `/` to guests; `false` sends `/` to the login form. Signed-in operators always go to their clients. |
 | `PHP_CLI_SERVER_WORKERS` | Parallel PHP workers for the web server in the container. |
 | `BCRYPT_ROUNDS`, `LOG_*`, `MAIL_MAILER`, `BROADCAST_CONNECTION`, `FILESYSTEM_DISK` | Standard Laravel settings. |
 
@@ -222,7 +300,7 @@ before it is saved. Shortened example, generated from the demo data:
   "schema_version": "1.0.0",
   "spec_version": 1,
   "generated_at": "2026-12-12T13:02:08+00:00",
-  "generator": { "name": "felt", "version": "0.1.0" },
+  "generator": { "name": "felt", "version": "0.2.0" },
   "provenance": { "uses_fakes": true, "llm": { "cloud": "fake-cloud", "local": "fake-local" } },
   "project": {
     "client_name": "Pflegedienst Sonnenhof",
@@ -284,7 +362,7 @@ Requests are rate-limited to 60 per minute.
 
 ## Roadmap
 
-Not in v0.1:
+Not in v0.2:
 
 - LinkedIn and TikTok targeting
 - Hashed custom audience upload

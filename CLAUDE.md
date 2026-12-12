@@ -56,7 +56,9 @@ app/
   Support/         Region, Competitor, JsonSchemaValidator, RuntimeMode, SpecFormat
 resources/prompts/ Prompt templates (system / `=== user ===` / user, `{{ var }}`)
 resources/schemas/ targeting-spec.v1.json, llm/*.json (structured output schemas)
-resources/views/   layouts, livewire/*, components/*, reports/project.blade.php (web + PDF)
+resources/views/   layouts, livewire/*, components/*, partials/head (favicons + theme bootstrap),
+                   landing/ (public page at "/"), reports/project.blade.php (web + PDF)
+.github/           logo(-dark).svg; media/build.mjs generates the animated README diagrams (light + dark)
 docs/PLAN.md       Architecture plan and decisions from phase 0
 ```
 
@@ -109,15 +111,25 @@ docs/PLAN.md       Architecture plan and decisions from phase 0
   call through `StructuredOutput` with the correct `DataClassification`.
 - Changing the spec format: bump `schema_version`, add a new schema file, keep old versions readable.
 - UI: Tailwind tokens in `resources/css/app.css` (paper/ink/felt-green, evidence colours). No external fonts.
+  Dark mode re-points the same tokens under `html.dark`, so views use tokens, never raw colours (`text-white`
+  etc.); text on a solid felt-700 surface uses `text-on-felt`. A new token needs a value in both palettes.
+  The theme is set before first paint in `partials/head.blade.php` (stored choice in `localStorage`
+  `felt-theme`, else the OS setting); the toggle is plain JS in `resources/js/app.js`, not Livewire.
+  The client report/PDF stays light on purpose.
+- Landing page (`resources/views/landing`): inline CSS/JS on purpose, independent of the Vite bundle and with
+  no third-party assets. `LandingController` redirects signed-in users to `/projects` and guests to `/login`
+  when `FELT_LANDING_ENABLED=false`. Do not show the version number there.
+- The mark (`components/felt-mark`) is three felt layers read as the modelling process: dots (signals) →
+  two pills (personas) → one sheet (spec). Keep `.github/logo*.svg`, `public/favicon.*` and the landing copy in sync.
 
-## Status (v0.1) and roadmap
+## Status (v0.2) and roadmap
 
 Done: project setup with five dimensions, queued research with progress, persona engine with evidence,
 Meta + Google targeting spec with validation, reach and volume checks, warnings, web/PDF/JSON/API outputs,
 fakes for every connector and model, demo data,
-CSV customer import with local aggregation and segmentation.
+CSV customer import with local aggregation and segmentation, public landing page, dark mode.
 
-Out of scope for v0.1 (roadmap):
+Out of scope for v0.2 (roadmap):
 - LinkedIn and TikTok targeting
 - Hashed custom audience upload
 - Creating audiences directly in ad accounts
