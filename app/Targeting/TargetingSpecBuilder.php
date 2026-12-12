@@ -1,0 +1,286 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Targeting;
+
+use App\Enums\DataClassification;
+use App\Enums\Platform;
+use App\Enums\SignalKind;
+use App\Enums\SourceStatus;
+use App\Enums\SpecialAdCategory;
+use App\Enums\WarningCode;
+use App\Enums\WarningSeverity;
+use App\Llm\StructuredOutput;
+use App\Models\Persona;
+use App\Models\PersonaAttribute;
+use App\Models\Project;
+use App\Models\Signal;
+use App\Models\Source;
+use App\Models\TargetingSpec;
+use App\Support\Region;
+use App\Support\RuntimeMode;
+use Illuminate\Support\Str;
+
+/**
+ * Builds a new targeting spec version for a project:
+ * model draft per persona ► validated Meta block and Google block ► negative persona exclusions
+ * ► special ad category restrictions ► reach estimates ► overlap analysis ► schema-validated write.
+ */
+final class TargetingSpecBuilder
+{
+    public function __construct(
+        private readonly StructuredOutput $llm,
+        private readonly MetaSpecBuilder $meta,
+        private readonly GoogleSpecBuilder $google,
+        private readonly ReachChecker $reach,
+        private readonly SpecialAdCategoryDetector $categories,
+        private readonly SpecialAdCategoryPolicy $policy,
+        private readonly PersonaOverlapAnalyzer $overlap,
+        private readonly PlatformRecommender $platforms,
+        private readonly TargetingSpecWriter $writer,
+        private readonly RuntimeMode $runtime,
+    ) {}
+
+    public function build(Project $project): TargetingSpec
+    {
+        $warnings = new WarningBag;
+        $categories = $this->categories->detect($project);
+        $this->categoryWarnings($categories, $warnings);
+        $this->sourceWarnings($project, $warnings);
+
+        $keywordIdeas = $project->signals()
+            ->where('kind', SignalKind::Keyword)
+            ->where('classification', DataClassification::Public)
+            ->get()
+            ->map(static fn (Signal $s): array => ['text' => $s->title, 'avg_monthly_searches' => (int) ($s->data['avg_monthly_searches'] ?? 0)])
+            ->values()
+            ->all();
+
+        $primary = $this->platforms->primary($project);
+        $personas = $project->personas()->with('personaAttributes')->get();
+
+        $specPersonas = [];
+        $contributions = ['meta_interests' => [], 'meta_behaviors' => [], 'google_negative_keywords' => []];
+
+        foreach ($personas as $persona) {
+            $classification = DataClassification::highest(
+                ...$persona->personaAttributes->map(static fn (PersonaAttribute $a): DataClassification => $a->classification)->all(),
+            );
+
+            // Personas enriched from the confidential briefing are drafted by the local model only.
+            $draft = $this->llm->generate('targeting_draft', [
+                'language' => $project->language,
+                'project' => $this->projectContext($project),
+                'persona' => $this->personaContext($persona),
+                'special_ad_categories' => array_map(static fn (SpecialAdCategory $c): string => $c->value, $categories),
+                'keyword_ideas' => array_slice($keywordIdeas, 0, 30),
+            ], $classification)->data;
+
+            if ($persona->isNegative()) {
+                $interests = $this->meta->validated(array_values((array) $draft['meta']['exclusion_terms']), 'interests', $persona, $warnings);
+                $negatives = $this->google->negatives((array) $draft['google']['negative_keywords']);
+                $contributions['meta_interests'] = array_merge($contributions['meta_interests'], $interests);
+                $contributions['google_negative_keywords'] = array_merge($contributions['google_negative_keywords'], $negatives);
+
+                $specPersonas[] = $this->personaEntry($persona, $classification, null, null, null, [
+                    'meta_interests' => $interests,
+                    'meta_behaviors' => [],
+                    'google_negative_keywords' => $negatives,
+                ]);
+
+                continue;
+            }
+
+            $specPersonas[] = $this->personaEntry(
+                $persona,
+                $classification,
+                $primary,
+                $this->meta->build($project, $persona, (array) $draft['meta'], $warnings),
+                $this->google->build($project, $persona, (array) $draft['google'], $warnings),
+                null,
+            );
+
+            if ($persona->isHypothesisHeavy()) {
+                $warnings->add(WarningCode::HypothesisHeavy, WarningSeverity::Info, sprintf('Most attributes of "%s" are hypotheses. Verify them with the client before scaling budget.', $persona->name), null, $persona->public_id);
+            }
+        }
+
+        foreach ($specPersonas as $i => $entry) {
+            if ($entry['is_negative'] || $entry['meta'] === null || $entry['google'] === null) {
+                continue;
+            }
+            $entry['meta'] = $this->applyExclusions($entry['meta'], $contributions['meta_interests']);
+            $entry['google']['negative_keywords'] = $this->mergeNegatives($entry['google'], $contributions['google_negative_keywords']);
+            $entry['meta'] = $this->policy->apply($entry['meta'], $categories);
+
+            $persona = $personas->firstWhere('public_id', $entry['id']);
+            if ($persona instanceof Persona) {
+                $entry['meta']['reach_estimate'] = $this->reach->check($project, $persona, $entry['meta'], $warnings);
+            }
+            $specPersonas[$i] = $entry;
+        }
+
+        $this->overlap->analyze($specPersonas, $warnings);
+
+        $spec = [
+            'schema_version' => (string) config('felt.spec_schema_version'),
+            'spec_version' => 1, // replaced by the writer
+            'generated_at' => now()->toIso8601String(),
+            'generator' => ['name' => 'felt', 'version' => (string) config('felt.version')],
+            'provenance' => $this->runtime->provenance(),
+            'project' => [
+                'id' => $project->public_id,
+                'client_name' => $project->client_name,
+                'website' => $project->website,
+                'language' => $project->language,
+                'regions' => array_map(static fn (Region $r): array => $r->toArray(), $project->regionList()),
+                'dimensions' => $project->dimensions(),
+            ],
+            'special_ad_categories' => array_map(static fn (SpecialAdCategory $c): string => $c->value, $categories),
+            'personas' => $specPersonas,
+            'warnings' => [],
+        ];
+
+        return $this->writer->write($project, $spec, $warnings);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $meta
+     * @param  array<string, mixed>|null  $google
+     * @param  array<string, mixed>|null  $contributions
+     * @return array<string, mixed>
+     */
+    private function personaEntry(Persona $persona, DataClassification $classification, ?Platform $primary, ?array $meta, ?array $google, ?array $contributions): array
+    {
+        return [
+            'id' => $persona->public_id,
+            'type' => $persona->type->value,
+            'name' => $persona->name,
+            'headline' => $persona->headline,
+            'summary' => $persona->summary,
+            'is_negative' => $persona->isNegative(),
+            'primary_platform' => $primary?->value,
+            'classification' => $classification->value,
+            'evidence' => $persona->evidenceCounts(),
+            'meta' => $meta,
+            'google' => $google,
+            'exclusion_contributions' => $contributions,
+        ];
+    }
+
+    /**
+     * Add the negative persona's validated exclusions, never excluding what the persona targets.
+     *
+     * @param  array<string, mixed>  $meta
+     * @param  list<array<string, mixed>>  $exclusions
+     * @return array<string, mixed>
+     */
+    private function applyExclusions(array $meta, array $exclusions): array
+    {
+        $targeted = array_column(array_merge($meta['interests'], $meta['behaviors']), 'id');
+        $existing = array_column($meta['exclusions']['interests'], 'id');
+
+        foreach ($exclusions as $item) {
+            if (! in_array($item['id'], $targeted, true) && ! in_array($item['id'], $existing, true)) {
+                $meta['exclusions']['interests'][] = $item;
+                $existing[] = $item['id'];
+            }
+        }
+
+        return $meta;
+    }
+
+    /**
+     * @param  array<string, mixed>  $google
+     * @param  list<array{text: string, match_type: string}>  $negatives
+     * @return list<array{text: string, match_type: string}>
+     */
+    private function mergeNegatives(array $google, array $negatives): array
+    {
+        $keywords = array_column($google['keywords'], 'text');
+        $merged = [];
+        foreach (array_merge($google['negative_keywords'], $negatives) as $negative) {
+            // Never block a keyword the persona bids on.
+            $blocksOwnKeyword = false;
+            foreach ($keywords as $keyword) {
+                if (str_contains(' '.$keyword.' ', ' '.$negative['text'].' ')) {
+                    $blocksOwnKeyword = true;
+                    break;
+                }
+            }
+            if (! $blocksOwnKeyword) {
+                $merged[$negative['text']] = $negative;
+            }
+        }
+
+        return array_values($merged);
+    }
+
+    /**
+     * @param  list<SpecialAdCategory>  $categories
+     */
+    private function categoryWarnings(array $categories, WarningBag $warnings): void
+    {
+        foreach ($categories as $category) {
+            $warnings->add(
+                WarningCode::SpecialAdCategory,
+                WarningSeverity::Critical,
+                $category->restrictsDetailedTargeting()
+                    ? sprintf('Meta special ad category "%s": declare it on the campaign. Age, gender, postal code, exclusion and lookalike targeting are restricted; the spec has been adjusted.', $category->label())
+                    : sprintf('Meta special ad category "%s": declare it on the campaign, complete advertiser authorisation and add a "Paid for by" disclaimer.', $category->label()),
+                Platform::Meta,
+                null,
+                ['category' => $category->value],
+            );
+        }
+    }
+
+    private function sourceWarnings(Project $project, WarningBag $warnings): void
+    {
+        foreach ($project->sources()->where('status', SourceStatus::Failed)->get() as $source) {
+            /** @var Source $source */
+            $warnings->add(
+                WarningCode::SourceFailed,
+                WarningSeverity::Warning,
+                sprintf('Research source "%s" failed; findings from it are missing.', $source->label()),
+                null,
+                null,
+                ['error' => Str::limit((string) $source->error, 300)],
+            );
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function projectContext(Project $project): array
+    {
+        return [
+            'client_name' => $project->client_name,
+            'offer_description' => $project->offer_description,
+            'regions' => array_map(static fn (Region $r): string => $r->describe(), $project->regionList()),
+            'dimensions' => $project->dimensions(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function personaContext(Persona $persona): array
+    {
+        return [
+            'type' => $persona->type->value,
+            'position' => $persona->position,
+            'name' => $persona->name,
+            'headline' => $persona->headline,
+            'summary' => $persona->summary,
+            'attributes' => $persona->personaAttributes->map(static fn (PersonaAttribute $a): array => [
+                'category' => $a->category,
+                'label' => $a->label,
+                'value' => $a->value,
+                'evidence_level' => $a->evidence_level->value,
+            ])->values()->all(),
+        ];
+    }
+}
