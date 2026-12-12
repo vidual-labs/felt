@@ -11,16 +11,19 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Bus;
 
+/**
+ * Runs once all sources of a research batch are done. Only acts on the run that started the batch.
+ */
 final class FinishResearchJob implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public readonly int $projectId) {}
+    public function __construct(public readonly int $projectId, public readonly string $runId) {}
 
     public function handle(): void
     {
         $project = Project::query()->find($this->projectId);
-        if ($project === null || $project->status !== ProjectStatus::Researching) {
+        if ($project === null || ! $project->isCurrentRun($this->runId, ProjectStatus::Researching)) {
             return;
         }
 
@@ -34,13 +37,17 @@ final class FinishResearchJob implements ShouldQueue
             return;
         }
 
-        $project->update(['status' => ProjectStatus::Researched]);
+        if (! $project->auto_continue) {
+            $project->update(['status' => ProjectStatus::Researched]);
 
-        if ($project->auto_continue) {
-            Bus::chain([
-                new GeneratePersonasJob($project->id),
-                new BuildTargetingSpecJob($project->id),
-            ])->dispatch();
+            return;
         }
+
+        // Stay busy between steps so the UI keeps polling and no other action can start in the gap.
+        $project->update(['status' => ProjectStatus::GeneratingPersonas]);
+        Bus::chain([
+            new GeneratePersonasJob($project->id, $this->runId, thenBuildSpec: true),
+            new BuildTargetingSpecJob($project->id, $this->runId),
+        ])->dispatch();
     }
 }

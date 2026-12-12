@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Enums\SourceStatus;
 use App\Models\Source;
 use App\Research\SourceHandlerRegistry;
 use Illuminate\Bus\Batchable;
@@ -25,6 +26,15 @@ final class RunSourceJob implements ShouldQueue
 
     public function __construct(public readonly int $sourceId) {}
 
+    /** Also called when the worker times out or dies: the batch then still finishes. */
+    public function failed(?Throwable $e): void
+    {
+        $source = Source::query()->find($this->sourceId);
+        if ($source !== null && in_array($source->status, [SourceStatus::Pending, SourceStatus::Running], true)) {
+            $source->markFailed('Stopped: '.($e?->getMessage() ?? 'the worker stopped.'));
+        }
+    }
+
     public function handle(SourceHandlerRegistry $registry): void
     {
         if ($this->batch()?->cancelled() === true) {
@@ -32,7 +42,8 @@ final class RunSourceJob implements ShouldQueue
         }
 
         $source = Source::query()->with('project')->find($this->sourceId);
-        if ($source === null) {
+        // Gone (research restarted) or already finished (e.g. failed by the stuck-work reaper).
+        if ($source === null || $source->status !== SourceStatus::Pending) {
             return;
         }
 

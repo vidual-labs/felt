@@ -19,21 +19,39 @@ final class GeneratePersonasJob implements ShouldQueue
 
     public int $tries = 1;
 
-    public function __construct(public readonly int $projectId) {}
+    /**
+     * @param  bool  $thenBuildSpec  a BuildTargetingSpecJob follows in the same chain
+     */
+    public function __construct(
+        public readonly int $projectId,
+        public readonly string $runId,
+        public readonly bool $thenBuildSpec = false,
+    ) {}
 
     public function handle(PersonaEngine $engine): void
     {
-        $project = Project::query()->findOrFail($this->projectId);
-        $project->update(['status' => ProjectStatus::GeneratingPersonas, 'last_error' => null]);
+        $project = Project::query()->find($this->projectId);
+        if ($project === null || ! $project->isCurrentRun($this->runId, ProjectStatus::GeneratingPersonas)) {
+            return;
+        }
 
         try {
             $engine->generate($project);
-            $project->update(['status' => ProjectStatus::PersonasReady]);
+            $project->update(['status' => $this->thenBuildSpec ? ProjectStatus::BuildingSpec : ProjectStatus::PersonasReady]);
         } catch (Throwable $e) {
             report($e);
             $project->update(['status' => ProjectStatus::Failed, 'last_error' => 'Persona generation failed: '.$e->getMessage()]);
             // Stop a running chain without rethrowing into a synchronous request.
             $this->fail($e);
+        }
+    }
+
+    /** Also called when the worker times out or dies: never leave the project busy. */
+    public function failed(?Throwable $e): void
+    {
+        $project = Project::query()->find($this->projectId);
+        if ($project !== null && $project->isCurrentRun($this->runId, ProjectStatus::GeneratingPersonas)) {
+            $project->update(['status' => ProjectStatus::Failed, 'last_error' => 'Persona generation stopped: '.($e?->getMessage() ?? 'the worker stopped.')]);
         }
     }
 }

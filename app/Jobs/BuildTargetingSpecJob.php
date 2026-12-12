@@ -19,16 +19,19 @@ final class BuildTargetingSpecJob implements ShouldQueue
 
     public int $tries = 1;
 
-    public function __construct(public readonly int $projectId) {}
+    public function __construct(public readonly int $projectId, public readonly string $runId) {}
 
     public function handle(TargetingSpecBuilder $builder): void
     {
-        $project = Project::query()->findOrFail($this->projectId);
-        if ($project->personas()->count() === 0) {
+        $project = Project::query()->find($this->projectId);
+        if ($project === null || ! $project->isCurrentRun($this->runId, ProjectStatus::BuildingSpec)) {
             return;
         }
+        if ($project->personas()->count() === 0) {
+            $project->update(['status' => ProjectStatus::Failed, 'last_error' => 'No personas to build a targeting spec from.']);
 
-        $project->update(['status' => ProjectStatus::BuildingSpec, 'last_error' => null]);
+            return;
+        }
 
         try {
             $builder->build($project);
@@ -37,6 +40,15 @@ final class BuildTargetingSpecJob implements ShouldQueue
             report($e);
             $project->update(['status' => ProjectStatus::Failed, 'last_error' => 'Targeting spec failed: '.$e->getMessage()]);
             $this->fail($e);
+        }
+    }
+
+    /** Also called when the worker times out or dies: never leave the project busy. */
+    public function failed(?Throwable $e): void
+    {
+        $project = Project::query()->find($this->projectId);
+        if ($project !== null && $project->isCurrentRun($this->runId, ProjectStatus::BuildingSpec)) {
+            $project->update(['status' => ProjectStatus::Failed, 'last_error' => 'Targeting spec stopped: '.($e?->getMessage() ?? 'the worker stopped.')]);
         }
     }
 }

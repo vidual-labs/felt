@@ -6,6 +6,7 @@ namespace App\Personas;
 
 use App\Models\Persona;
 use App\Models\Project;
+use Illuminate\Support\Facades\DB;
 
 final class PersonaEngine
 {
@@ -19,9 +20,12 @@ final class PersonaEngine
      */
     public function generate(Project $project): array
     {
-        $personas = $this->generator->generate($project);
-        $this->refiner->refine($project);
+        // One transaction: a failing refinement must not leave unrefined personas behind.
+        return DB::transaction(function () use ($project): array {
+            $personas = $this->generator->generate($project);
+            $this->refiner->refine($project);
 
-        return $personas;
+            return $personas;
+        });
     }
 }

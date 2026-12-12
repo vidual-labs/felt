@@ -60,6 +60,13 @@ class Source extends Model
         return Attribute::make(set: static fn (?string $value): ?string => $value === null ? null : Redact::secrets($value));
     }
 
+    /**
+     * Progress on a source keeps its project fresh, so the stuck-work reaper sees the run is alive.
+     *
+     * @var list<string>
+     */
+    protected $touches = ['project'];
+
     protected function casts(): array
     {
         return [

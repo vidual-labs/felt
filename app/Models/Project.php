@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * @property int $id
@@ -40,6 +41,7 @@ use Illuminate\Support\Carbon;
  * @property ProjectStatus $status
  * @property bool $auto_continue
  * @property string|null $last_error
+ * @property string|null $run_id
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
@@ -76,6 +78,39 @@ class Project extends Model
     /**
      * @return array<string, string>
      */
+    /**
+     * Atomically moves an idle project into a busy step and starts a new run. Returns the run id, or null
+     * when another step is already running (two clicks, two tabs, two operators).
+     *
+     * @param  array<string, scalar|null>  $attributes  extra columns to set in the same update
+     */
+    public function claimRun(ProjectStatus $status, array $attributes = []): ?string
+    {
+        $runId = (string) Str::uuid();
+        $busy = array_values(array_map(
+            static fn (ProjectStatus $s): string => $s->value,
+            array_filter(ProjectStatus::cases(), static fn (ProjectStatus $s): bool => $s->isBusy()),
+        ));
+
+        $claimed = self::query()
+            ->whereKey($this->getKey())
+            ->whereNotIn('status', $busy)
+            ->update(['status' => $status->value, 'run_id' => $runId, 'last_error' => null, 'updated_at' => now()] + $attributes);
+
+        if ($claimed === 0) {
+            return null;
+        }
+        $this->refresh();
+
+        return $runId;
+    }
+
+    /** Whether a queued job started for $runId still belongs to the current run in the given step. */
+    public function isCurrentRun(string $runId, ProjectStatus $status): bool
+    {
+        return $this->run_id === $runId && $this->status === $status;
+    }
+
     /**
      * Error texts can contain request URLs; credentials are stripped before they are stored or shown.
      *

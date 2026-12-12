@@ -9,6 +9,7 @@ use App\Jobs\FinishResearchJob;
 use App\Jobs\RunSourceJob;
 use App\Models\Project;
 use App\Models\Source;
+use App\Projects\ProjectActionNotAllowed;
 use Illuminate\Bus\Batch;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -28,18 +29,17 @@ final class ResearchPipeline
      */
     public function start(Project $project, bool $continue = false): void
     {
-        $sources = DB::transaction(function () use ($project, $continue): array {
+        $runId = $project->claimRun(ProjectStatus::Researching, ['auto_continue' => $continue]);
+        if ($runId === null) {
+            throw ProjectActionNotAllowed::because('This project is already running. Wait until the current step has finished.');
+        }
+
+        $sources = DB::transaction(function () use ($project): array {
             // Research replaces previous findings; personas depend on them and are reset as well.
             // Published targeting specs are immutable and stay as version history.
             $project->personas()->delete();
             $project->signals()->delete();
             $project->sources()->delete();
-
-            $project->update([
-                'status' => ProjectStatus::Researching,
-                'auto_continue' => $continue,
-                'last_error' => null,
-            ]);
 
             $sources = [];
             foreach ($this->planner->plan($project) as $item) {
@@ -61,8 +61,8 @@ final class ResearchPipeline
         Bus::batch(array_map(static fn (Source $s): RunSourceJob => new RunSourceJob($s->id), $sources))
             ->name('research:'.$project->public_id)
             ->allowFailures()
-            ->finally(static function (Batch $batch) use ($projectId): void {
-                FinishResearchJob::dispatch($projectId);
+            ->finally(static function (Batch $batch) use ($projectId, $runId): void {
+                FinishResearchJob::dispatch($projectId, $runId);
             })
             ->dispatch();
     }
