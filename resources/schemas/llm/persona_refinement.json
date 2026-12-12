@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Persona refinement from client briefing",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "attributes"
+  ],
+  "properties": {
+    "attributes": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "persona_index",
+          "category",
+          "label",
+          "value",
+          "rationale"
+        ],
+        "properties": {
+          "persona_index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "demographics",
+              "location",
+              "job",
+              "goals",
+              "pain_points",
+              "objections",
+              "triggers",
+              "interests",
+              "channels",
+              "search_behavior",
+              "exclusion"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 600
+          }
+        }
+      }
+    }
+  }
+}
