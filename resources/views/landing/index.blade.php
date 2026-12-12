@@ -118,7 +118,7 @@
         <div class="hero-grid" aria-hidden="true"></div>
         <div class="hero-copy">
             <span class="eyebrow">Outside-in audience research · for agencies</span>
-            <h1 id="hero-title">Personas you can <em>defend.</em><br>Targeting you can ship.</h1>
+            <h1 id="hero-title">Personas you can defend.<br>Targeting you can ship.</h1>
             <p class="lede">felt researches a client's market from public signals (their website, web research, search demand, reviews and competitor ads), derives 3–6 personas where every attribute shows its evidence, and hands you a validated targeting spec for Meta and Google.</p>
             <div class="hero-cta">
                 <a href="{{ route('login') }}" class="btn btn-primary">Sign in

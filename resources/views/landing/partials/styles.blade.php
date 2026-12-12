@@ -158,7 +158,6 @@
     }
     .hero-copy { position: relative; max-width: 1040px; }
     .hero h1 { font-size: clamp(44px, 7vw, 84px); line-height: 1.02; letter-spacing: -.03em; margin-top: 22px; }
-    .hero h1 em { font-style: italic; color: var(--felt); }
     .hero .lede { font-size: clamp(17px, 1.6vw, 20px); max-width: 680px; margin-top: 24px; }
     .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; align-items: center; }
     .hero-note { font-size: 13px; color: var(--faint); margin-top: 18px; }
