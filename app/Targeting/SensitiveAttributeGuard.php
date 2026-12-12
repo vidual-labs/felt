@@ -41,6 +41,20 @@ final class SensitiveAttributeGuard
         ],
     ];
 
+    /**
+     * Regular expressions matched anywhere, for German compounds ("Brustkrebs", "Herzerkrankung",
+     * "Alkoholsucht", "Freikirche"). Specific on purpose: "gesucht" or "besucht" must not match.
+     *
+     * @var array<string, list<string>>
+     */
+    private const COMPOUNDS = [
+        'health' => ['krebs(?:erkrank|patient|vorsorge|therapie)?', 'erkrankung', 'krankheit', 'diabet', 'demenz', '(?:alkohol|drogen|spiel|mager|kauf|medikamenten|nikotin)sucht', 'depression'],
+        'religion' => ['(?:frei|land|pfarr|dorf)?kirche(?:n|ngemeinde)?\\b', 'gemeindehaus der', 'gottesdienst', 'moschee'],
+        'politics' => ['partei(?:tag|programm|mitglied)?\\b', '(?:landtags|bundestags|europa|kommunal)wahl'],
+        'sexual_orientation' => ['lgbt', 'queer'],
+        'ethnicity' => ['migrationshintergrund'],
+    ];
+
     /** Meta taxonomy path segments that are sensitive as a whole. */
     private const SENSITIVE_PATHS = [
         'health' => ['health', 'medical conditions'],
@@ -57,10 +71,8 @@ final class SensitiveAttributeGuard
         $haystack = ' '.mb_strtolower($name).' ';
 
         foreach (self::LEXICON as $category => $stems) {
-            foreach ($stems as $stem) {
-                if (preg_match('/(?<![\p{L}])'.preg_quote($stem, '/').'/u', $haystack) === 1) {
-                    return $category;
-                }
+            if (SpecialAdCategoryDetector::matches($haystack, $stems, self::COMPOUNDS[$category])) {
+                return $category;
             }
         }
 

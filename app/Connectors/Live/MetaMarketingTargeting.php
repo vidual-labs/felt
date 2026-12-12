@@ -90,8 +90,10 @@ final class MetaMarketingTargeting implements MetaTargeting
      */
     private function get(string $path, array $query): array
     {
+        // Token in the Authorization header, never in the URL: URLs end up in exception messages and logs.
         $response = $this->http->timeout(30)
-            ->get("https://graph.facebook.com/{$this->graphVersion}/{$path}", $query + ['access_token' => $this->accessToken])
+            ->withToken($this->accessToken)
+            ->get("https://graph.facebook.com/{$this->graphVersion}/{$path}", $query)
             ->throw();
 
         $data = $response->json('data');

@@ -26,9 +26,10 @@ final class MetaAdLibrary implements AdLibrary
 
     public function search(string $searchTerms, array $countries, int $limit = 10): array
     {
+        // Token in the Authorization header, never in the URL: URLs end up in exception messages and logs.
         $response = $this->http->timeout(30)
+            ->withToken($this->accessToken)
             ->get("https://graph.facebook.com/{$this->graphVersion}/ads_archive", [
-                'access_token' => $this->accessToken,
                 'search_terms' => $searchTerms,
                 'ad_reached_countries' => json_encode(array_values($countries)),
                 'ad_active_status' => 'ALL',
@@ -49,7 +50,8 @@ final class MetaAdLibrary implements AdLibrary
                 pageName: (string) ($row['page_name'] ?? ''),
                 body: $body,
                 title: isset($row['ad_creative_link_titles'][0]) ? (string) $row['ad_creative_link_titles'][0] : null,
-                snapshotUrl: (string) ($row['ad_snapshot_url'] ?? 'https://www.facebook.com/ads/library/?id='.$row['id']),
+                // ad_snapshot_url carries an access_token; link to the public Ad Library page instead.
+                snapshotUrl: 'https://www.facebook.com/ads/library/?id='.rawurlencode((string) $row['id']),
                 startedAt: isset($row['ad_delivery_start_time']) ? (string) $row['ad_delivery_start_time'] : null,
                 platforms: array_values(array_map('strval', (array) ($row['publisher_platforms'] ?? []))),
             );

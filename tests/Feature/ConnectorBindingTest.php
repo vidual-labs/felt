@@ -60,7 +60,9 @@ final class ConnectorBindingTest extends TestCase
         $this->assertSame('6003107902433', $options[0]->id);
         $this->assertSame(['Interests', 'Food and drink', 'Wine'], $options[0]->path);
         Http::assertSent(fn (Request $r): bool => str_starts_with($r->url(), 'https://graph.facebook.com/v27.0/act_123/targetingsearch')
-            && $r['limit_type'] === 'interests');
+            && $r['limit_type'] === 'interests'
+            && $r->hasHeader('Authorization', 'Bearer token')
+            && ! str_contains($r->url(), 'access_token'));
     }
 
     public function test_reach_estimate_failures_degrade_to_unavailable(): void

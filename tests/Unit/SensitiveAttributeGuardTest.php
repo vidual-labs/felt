@@ -25,6 +25,13 @@ final class SensitiveAttributeGuardTest extends TestCase
             'nursing as a profession' => ['Nursing', ['Interests', 'Business and industry', 'Health care'], null],
             'motorsport is not ethnicity' => ['Race cars', [], null],
             'substring inside a word is ignored' => ['Policyholders', [], null],
+            'german compound: cancer' => ['Brustkrebs Vorsorge', [], 'health'],
+            'german compound: illness' => ['Herzerkrankung', [], 'health'],
+            'german compound: addiction' => ['Alkoholsucht Hilfe', [], 'health'],
+            'german compound: church' => ['Freikirche Leipzig', [], 'religion'],
+            'german compound: party' => ['Volkspartei', [], 'politics'],
+            '"gesucht" is not addiction' => ['Pflegekraft gesucht', [], null],
+            '"besucht" is not addiction' => ['Gut besuchte Weinbar', [], null],
         ];
     }
 

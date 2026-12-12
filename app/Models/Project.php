@@ -11,8 +11,10 @@ use App\Enums\ProjectStatus;
 use App\Enums\Reach;
 use App\Enums\TicketSize;
 use App\Support\Competitor;
+use App\Support\Redact;
 use App\Support\Region;
 use Database\Factories\ProjectFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -74,6 +76,16 @@ class Project extends Model
     /**
      * @return array<string, string>
      */
+    /**
+     * Error texts can contain request URLs; credentials are stripped before they are stored or shown.
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function lastError(): Attribute
+    {
+        return Attribute::make(set: static fn (?string $value): ?string => $value === null ? null : Redact::secrets($value));
+    }
+
     protected function casts(): array
     {
         return [

@@ -6,7 +6,9 @@ namespace App\Models;
 
 use App\Enums\SourceStatus;
 use App\Enums\SourceType;
+use App\Support\Redact;
 use Database\Factories\SourceFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -48,6 +50,16 @@ class Source extends Model
     /**
      * @return array<string, string>
      */
+    /**
+     * Error texts can contain request URLs; credentials are stripped before they are stored or shown.
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function error(): Attribute
+    {
+        return Attribute::make(set: static fn (?string $value): ?string => $value === null ? null : Redact::secrets($value));
+    }
+
     protected function casts(): array
     {
         return [

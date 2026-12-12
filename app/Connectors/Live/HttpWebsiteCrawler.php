@@ -6,15 +6,21 @@ namespace App\Connectors\Live;
 
 use App\Connectors\Contracts\WebsiteCrawler;
 use App\Connectors\Data\CrawledPage;
+use App\Support\PublicUrl;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory as HttpFactory;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 /**
  * Small same-host crawler for the client's public website. Honours robots.txt (User-agent: *).
+ * Only fetches public addresses (see PublicUrl), follows redirects manually so every hop is checked,
+ * pins the connection to the checked IP and caps the response size.
  */
 final class HttpWebsiteCrawler implements WebsiteCrawler
 {
@@ -24,11 +30,20 @@ final class HttpWebsiteCrawler implements WebsiteCrawler
         'solution', 'team', 'karriere', 'career', 'jobs', 'preise', 'pricing', 'kunden', 'referenz', 'menu', 'speisekarte',
     ];
 
+    private const MAX_BYTES = 2_000_000;
+
+    private const MAX_REDIRECTS = 3;
+
+    private readonly PublicUrl $publicUrl;
+
     public function __construct(
         private readonly HttpFactory $http,
         private readonly int $timeout = 15,
         private readonly string $userAgent = 'feltbot/0.1',
-    ) {}
+        ?PublicUrl $publicUrl = null,
+    ) {
+        $this->publicUrl = $publicUrl ?? new PublicUrl;
+    }
 
     public function isFake(): bool
     {
@@ -37,59 +52,119 @@ final class HttpWebsiteCrawler implements WebsiteCrawler
 
     public function crawl(string $url, int $maxPages): array
     {
-        $start = $this->normalize($url);
+        // Fetch the start page first: redirects (http → https, example.de → www.example.de) decide the host.
+        [$start, $html] = $this->fetch($this->normalize($url));
         $host = parse_url($start, PHP_URL_HOST);
-        if (! is_string($host)) {
+        if ($html === null || ! is_string($host)) {
             return [];
         }
 
         $disallowed = $this->disallowedPaths($start);
-        $queue = [$start];
+        if ($this->isDisallowed($start, $disallowed)) {
+            return [];
+        }
+
+        $queue = [];
         $seen = [$start => true];
         $pages = [];
+        $current = $start;
 
-        while ($queue !== [] && count($pages) < $maxPages) {
-            $current = array_shift($queue);
-            if ($this->isDisallowed($current, $disallowed)) {
-                continue;
-            }
+        while (count($pages) < $maxPages) {
+            if ($html !== null) {
+                [$page, $links] = $this->parse($current, $html, $host);
+                $pages[] = $page;
 
-            $html = $this->fetch($current);
-            if ($html === null) {
-                continue;
-            }
-
-            [$page, $links] = $this->parse($current, $html, $host);
-            $pages[] = $page;
-
-            foreach ($links as $link) {
-                if (! isset($seen[$link])) {
-                    $seen[$link] = true;
-                    $queue[] = $link;
+                foreach ($links as $link) {
+                    if (! isset($seen[$link])) {
+                        $seen[$link] = true;
+                        $queue[] = $link;
+                    }
                 }
+                usort($queue, fn (string $a, string $b): int => $this->priority($b) <=> $this->priority($a));
             }
-            usort($queue, fn (string $a, string $b): int => $this->priority($b) <=> $this->priority($a));
+
+            $current = array_shift($queue);
+            if ($current === null) {
+                break;
+            }
+            if ($this->isDisallowed($current, $disallowed)) {
+                $html = null;
+
+                continue;
+            }
+            [$final, $html] = $this->fetch($current);
+            if (parse_url($final, PHP_URL_HOST) !== $host) {
+                $html = null;
+            }
+            $current = $final;
         }
 
         return $pages;
     }
 
-    private function fetch(string $url): ?string
+    /**
+     * @return array{0: string, 1: string|null} final URL after redirects, HTML body or null
+     */
+    private function fetch(string $url): array
     {
-        try {
-            $response = $this->http->timeout($this->timeout)
-                ->withUserAgent($this->userAgent)
-                ->withHeaders(['Accept' => 'text/html'])
-                ->get($url);
-        } catch (ConnectionException) {
-            return null;
+        [$final, $response] = $this->get($url, ['Accept' => 'text/html']);
+        if ($response === null || ! str_contains((string) $response->header('Content-Type'), 'html')) {
+            return [$final, null];
         }
 
-        if (! $response->successful() || ! str_contains((string) $response->header('Content-Type'), 'html')) {
-            return null;
+        return [$final, $response->body()];
+    }
+
+    /**
+     * GET a public URL. Redirects are followed by hand so each hop passes the PublicUrl check.
+     *
+     * @param  array<string, string>  $headers
+     * @return array{0: string, 1: Response|null} final URL and the successful response, if any
+     */
+    private function get(string $url, array $headers = []): array
+    {
+        for ($hop = 0; $hop <= self::MAX_REDIRECTS; $hop++) {
+            $ip = $this->publicUrl->resolve($url);
+            $host = parse_url($url, PHP_URL_HOST);
+            if ($ip === null || ! is_string($host)) {
+                return [$url, null];
+            }
+            $port = parse_url($url, PHP_URL_PORT) ?? (str_starts_with(strtolower($url), 'https:') ? 443 : 80);
+
+            try {
+                $response = $this->http->timeout($this->timeout)
+                    ->withUserAgent($this->userAgent)
+                    ->withHeaders($headers)
+                    ->withOptions([
+                        'allow_redirects' => false,
+                        // Connect to the address that was checked (no DNS rebinding between check and request).
+                        'curl' => [CURLOPT_RESOLVE => [sprintf('%s:%d:%s', $host, $port, str_contains($ip, ':') ? '['.$ip.']' : $ip)]],
+                        'progress' => static function (int $total, int $downloaded): void {
+                            if ($downloaded > self::MAX_BYTES) {
+                                throw new RuntimeException('Response too large.');
+                            }
+                        },
+                    ])
+                    ->get($url);
+            } catch (ConnectionException|RequestException|RuntimeException) {
+                return [$url, null];
+            }
+
+            if ($response->redirect()) {
+                $location = $response->header('Location');
+                $next = $location !== '' ? $this->resolve($url, $location) : null;
+                if ($next === null) {
+                    return [$url, null];
+                }
+                $url = $next;
+
+                continue;
+            }
+
+            return [$url, $response->successful() ? $response : null];
         }
 
-        return $response->body();
+        return [$url, null];
     }
 
     /**
@@ -187,12 +262,8 @@ final class HttpWebsiteCrawler implements WebsiteCrawler
         $parts = parse_url($start);
         $robots = ($parts['scheme'] ?? 'https').'://'.($parts['host'] ?? '').'/robots.txt';
 
-        try {
-            $response = $this->http->timeout($this->timeout)->withUserAgent($this->userAgent)->get($robots);
-        } catch (ConnectionException) {
-            return [];
-        }
-        if (! $response->successful()) {
+        [, $response] = $this->get($robots);
+        if ($response === null) {
             return [];
         }
 

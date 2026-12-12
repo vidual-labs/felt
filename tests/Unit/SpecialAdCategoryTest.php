@@ -30,6 +30,24 @@ final class SpecialAdCategoryTest extends TestCase
         $this->assertSame([], $detector->detect(Project::factory()->make(['offer_description' => 'Natural wine bar with small plates in the old town.'])));
     }
 
+    public function test_german_compounds_and_job_ads_are_detected(): void
+    {
+        $detect = fn (string $offer): array => (new SpecialAdCategoryDetector)->detect(Project::factory()->make(['campaign_goal' => 'awareness', 'offer_description' => $offer]));
+
+        $this->assertContains(SpecialAdCategory::FinancialProducts, $detect('Privatkredite und Ratenkredite vergleichen'));
+        $this->assertContains(SpecialAdCategory::SocialIssuesPolitics, $detect('Bürgermeisterwahl 2026: Informationen zum Kandidaten'));
+        $this->assertContains(SpecialAdCategory::Employment, $detect('Stellenangebote in der Pflege, Pflegefachkraft (m/w/d)'));
+        $this->assertContains(SpecialAdCategory::Housing, $detect('Neue Mietwohnungen und Eigentumswohnungen in Graz'));
+    }
+
+    public function test_compound_matching_avoids_common_false_positives(): void
+    {
+        $detect = fn (string $offer): array => (new SpecialAdCategoryDetector)->detect(Project::factory()->make(['campaign_goal' => 'sales', 'offer_description' => $offer]));
+
+        $this->assertSame([], $detect('Große Weinauswahl, akkreditierter Sommelier, Sieger im Wettbewerb 2025.'));
+        $this->assertSame([], $detect('Gemütliche Ferienwohnung am See für Urlauber.'));
+    }
+
     public function test_the_policy_removes_restricted_options(): void
     {
         $meta = TargetingSpecFactory::minimalSpec()['personas'][0]['meta'];

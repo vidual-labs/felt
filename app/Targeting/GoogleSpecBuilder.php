@@ -16,7 +16,10 @@ use App\Models\Project;
  */
 final class GoogleSpecBuilder
 {
-    public function __construct(private readonly KeywordPlanner $planner) {}
+    public function __construct(
+        private readonly KeywordPlanner $planner,
+        private readonly SensitiveAttributeGuard $guard,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $draft  the "google" part of the targeting draft
@@ -27,7 +30,7 @@ final class GoogleSpecBuilder
         $keywords = [];
         foreach ((array) $draft['keywords'] as $keyword) {
             $text = trim(mb_strtolower((string) $keyword['text']));
-            if ($text !== '' && ! isset($keywords[$text])) {
+            if ($text !== '' && ! isset($keywords[$text]) && $this->allowed($text, 'Keyword', $persona, $warnings)) {
                 $keywords[$text] = ['text' => $text, 'match_type' => (string) $keyword['match_type']];
             }
         }
@@ -64,16 +67,27 @@ final class GoogleSpecBuilder
             );
         }
 
+        $segments = [];
+        foreach (array_values((array) $draft['custom_segments']) as $segment) {
+            $members = array_values(array_filter(
+                array_map('strval', (array) $segment['members']),
+                fn (string $member): bool => $this->allowed($member, 'Custom segment term', $persona, $warnings),
+            ));
+            if ($members !== []) {
+                $segments[] = ['name' => (string) $segment['name'], 'type' => (string) $segment['type'], 'members' => $members];
+            }
+        }
+        $audienceSegments = fn (string $key, string $kind): array => array_values(array_map(
+            static fn (string $name): array => ['name' => $name, 'validated' => false],
+            array_filter(array_map('strval', (array) $draft[$key]), fn (string $name): bool => $this->allowed($name, $kind, $persona, $warnings)),
+        ));
+
         return [
             'keywords' => $withMetrics,
             'negative_keywords' => $this->negatives((array) $draft['negative_keywords']),
-            'custom_segments' => array_map(static fn (array $s): array => [
-                'name' => (string) $s['name'],
-                'type' => (string) $s['type'],
-                'members' => array_values(array_map('strval', (array) $s['members'])),
-            ], array_values((array) $draft['custom_segments'])),
-            'in_market_segments' => array_map(static fn (string $n): array => ['name' => $n, 'validated' => false], array_values(array_map('strval', (array) $draft['in_market_segments']))),
-            'affinity_segments' => array_map(static fn (string $n): array => ['name' => $n, 'validated' => false], array_values(array_map('strval', (array) $draft['affinity_segments']))),
+            'custom_segments' => $segments,
+            'in_market_segments' => $audienceSegments('in_market_segments', 'In-market segment'),
+            'affinity_segments' => $audienceSegments('affinity_segments', 'Affinity segment'),
             'demographics' => [
                 'age_ranges' => array_values(array_map('strval', (array) $draft['age_ranges'])),
                 'genders' => [],
@@ -87,6 +101,28 @@ final class GoogleSpecBuilder
             'volume_summary' => ['total_monthly_searches' => $total, 'status' => $status, 'currency' => $this->planner->currency()],
             'rationale' => (string) $draft['rationale'],
         ];
+    }
+
+    /**
+     * Sensitive terms (health, religion, politics, sexual orientation, ethnicity) never reach the Google block.
+     */
+    private function allowed(string $term, string $kind, Persona $persona, WarningBag $warnings): bool
+    {
+        $category = $this->guard->check($term);
+        if ($category === null) {
+            return true;
+        }
+
+        $warnings->add(
+            WarningCode::SensitiveAttributeExcluded,
+            WarningSeverity::Critical,
+            sprintf('%s "%s" would target people by %s. Sensitive segments are not allowed and were excluded.', $kind, $term, SensitiveAttributeGuard::label($category)),
+            Platform::Google,
+            $persona->public_id,
+            ['term' => $term, 'category' => $category],
+        );
+
+        return false;
     }
 
     /**
