@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\CustomerImport;
 use App\Models\Persona;
 use App\Models\Project;
 use App\Models\TargetingSpec;
@@ -36,7 +37,7 @@ final class ProjectReportController
     }
 
     /**
-     * @return array{project: Project, spec: TargetingSpec, personas: \Illuminate\Database\Eloquent\Collection<int, Persona>, personasReplaced: bool, warnings: Collection<int, Warning>}
+     * @return array{project: Project, spec: TargetingSpec, personas: \Illuminate\Database\Eloquent\Collection<int, Persona>, personasReplaced: bool, warnings: Collection<int, Warning>, customerImport: CustomerImport|null}
      */
     private function data(Request $request, Project $project): array
     {
@@ -53,6 +54,12 @@ final class ProjectReportController
         $specPersonaIds = array_column((array) ($spec->spec['personas'] ?? []), 'id');
         $personas = $project->personas()->whereIn('public_id', $specPersonaIds)->with('personaAttributes.signals')->get();
 
+        // Customer data appears only in reports of specs built after it was aggregated.
+        $customerImport = $project->readyCustomerImport();
+        if ($customerImport !== null && ($customerImport->processed_at === null || $customerImport->processed_at->gt($spec->created_at))) {
+            $customerImport = null;
+        }
+
         return [
             'project' => $project,
             'spec' => $spec,
@@ -60,6 +67,7 @@ final class ProjectReportController
             'personasReplaced' => $personas->count() < count($specPersonaIds),
             'warnings' => $spec->warnings()->with('persona:id,name')->get()
                 ->sortByDesc(static fn ($w): int => $w->severity->rank())->values(),
+            'customerImport' => $customerImport,
         ];
     }
 }

@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace App\Livewire\Projects;
 
+use App\Customers\CustomerImporter;
+use App\Customers\CustomerImportException;
 use App\Enums\SignalKind;
 use App\Enums\SourceStatus;
+use App\Models\CustomerImport;
 use App\Models\Persona;
 use App\Models\Project;
 use App\Models\Signal;
 use App\Models\Source;
 use App\Models\TargetingSpec;
 use App\Models\Warning;
+use App\Personas\PersonaRefiner;
 use App\Projects\ProjectActionNotAllowed;
 use App\Projects\ProjectRunner;
 use Illuminate\Contracts\View\View;
@@ -20,6 +24,8 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 /**
  * A client project: pipeline controls, research progress, signals, personas, targeting and warnings.
@@ -34,11 +40,15 @@ use Livewire\Component;
  * @property-read bool $canGeneratePersonas
  * @property-read bool $canBuildSpec
  * @property-read int $failedSources
+ * @property-read CustomerImport|null $customerImport
+ * @property-read bool $customerModelStep
  */
 #[Layout('layouts.app')]
 final class Show extends Component
 {
-    public const TABS = ['overview', 'research', 'personas', 'targeting', 'warnings'];
+    use WithFileUploads;
+
+    public const TABS = ['overview', 'research', 'customers', 'personas', 'targeting', 'warnings'];
 
     public Project $project;
 
@@ -52,6 +62,12 @@ final class Show extends Component
     public string $signalKind = '';
 
     public ?string $error = null;
+
+    /** @var TemporaryUploadedFile|null */
+    public $customerFile = null;
+
+    /** @var array<int|string, string> column index => customer field */
+    public array $customerMapping = [];
 
     public function mount(Project $project): void
     {
@@ -97,11 +113,99 @@ final class Show extends Component
         $this->redirectRoute('projects.index', navigate: true);
     }
 
+    /**
+     * Runs as soon as a file has been uploaded, so Livewire's unencrypted temporary copy is deleted right
+     * away; the importer keeps an encrypted copy until the columns are confirmed.
+     */
+    public function updatedCustomerFile(): void
+    {
+        $this->authorize('update', $this->project);
+        $this->error = null;
+
+        try {
+            $this->validate(['customerFile' => ['required', 'file', 'max:10240', 'mimes:csv,txt']], [
+                'customerFile.mimes' => 'Upload a CSV file (.csv or .txt).',
+                'customerFile.max' => 'The file is larger than 10 MB. Export only the columns you need.',
+            ]);
+            $this->assertNotBusy();
+            $file = $this->customerFile;
+            if ($file instanceof TemporaryUploadedFile) {
+                $import = app(CustomerImporter::class)->upload($this->project, $file);
+                $this->customerMapping = [];
+                foreach ($import->columns ?? [] as $column) {
+                    $this->customerMapping[$column['index']] = $column['suggested'];
+                }
+            }
+        } catch (CustomerImportException $e) {
+            $this->error = $e->getMessage();
+        } finally {
+            if ($this->customerFile instanceof TemporaryUploadedFile) {
+                $this->customerFile->delete();
+            }
+            $this->customerFile = null;
+            unset($this->customerImport, $this->personas);
+        }
+    }
+
+    public function confirmCustomerColumns(CustomerImporter $importer): void
+    {
+        $this->authorize('update', $this->project);
+        $this->error = null;
+        $import = $this->customerImport;
+        if ($import === null) {
+            return;
+        }
+
+        try {
+            $this->assertNotBusy();
+            $importer->confirm($import, $this->customerMapping);
+        } catch (CustomerImportException $e) {
+            $this->error = $e->getMessage();
+        }
+        unset($this->customerImport);
+    }
+
+    public function removeCustomerData(CustomerImporter $importer): void
+    {
+        $this->authorize('update', $this->project);
+        $this->error = null;
+
+        try {
+            $this->assertNotBusy();
+            $importer->remove($this->project);
+            $this->customerMapping = [];
+        } catch (CustomerImportException $e) {
+            $this->error = $e->getMessage();
+        }
+        unset($this->customerImport, $this->personas);
+    }
+
+    #[Computed]
+    public function customerImport(): ?CustomerImport
+    {
+        return $this->project->customerImport()->first();
+    }
+
+    /** Whether customer data can go through the local model step (otherwise: statistics only). */
+    #[Computed]
+    public function customerModelStep(): bool
+    {
+        return ! app(PersonaRefiner::class)->localModelMissing();
+    }
+
+    /** @throws CustomerImportException */
+    private function assertNotBusy(): void
+    {
+        if ($this->project->refresh()->status->isBusy()) {
+            throw new CustomerImportException('Wait until the current step has finished, then change the customer data.');
+        }
+    }
+
     /** Called by wire:poll while a step is running. */
     public function refreshStatus(): void
     {
         $this->project->refresh();
-        unset($this->sources, $this->personas, $this->specs, $this->spec, $this->warnings, $this->signals, $this->signalCounts);
+        unset($this->sources, $this->personas, $this->specs, $this->spec, $this->warnings, $this->signals, $this->signalCounts, $this->customerImport);
     }
 
     /**

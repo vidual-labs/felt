@@ -302,23 +302,68 @@ final class FakeLlm implements LlmClient
     private function refinement(array $context): array
     {
         $briefing = (string) ($context['briefing'] ?? '');
-        $sentences = $this->sentences($briefing);
+        $sentences = $briefing === '(none)' ? [] : $this->sentences($briefing);
+        $customers = (string) ($context['customers'] ?? '(none)');
+        $customerLines = $customers === '(none)' ? [] : array_values(array_filter(array_slice(explode("\n", $customers), 1)));
+        $personas = array_values((array) ($context['personas'] ?? []));
         $attributes = [];
+        $positive = [];
 
-        foreach (array_values((array) ($context['personas'] ?? [])) as $index => $persona) {
-            if (($persona['type'] ?? '') === 'negative' || ! isset($sentences[$index % max(1, count($sentences))])) {
+        foreach ($personas as $index => $persona) {
+            if (($persona['type'] ?? '') === 'negative') {
                 continue;
             }
-            $attributes[] = [
-                'persona_index' => $index,
-                'category' => 'goals',
-                'label' => 'From client briefing',
-                'value' => Str::limit($sentences[$index % count($sentences)], 300),
-                'rationale' => 'Stated in the confidential client briefing.',
-            ];
+            $positive[] = $index;
+            if ($sentences !== []) {
+                $attributes[] = [
+                    'persona_index' => $index,
+                    'category' => 'goals',
+                    'label' => 'From client briefing',
+                    'value' => Str::limit($sentences[$index % count($sentences)], 300),
+                    'rationale' => 'Stated in the confidential client briefing.',
+                    'source' => 'briefing',
+                ];
+            }
         }
 
-        return ['attributes' => $attributes];
+        // Customer data: one fact for the first positive persona; segment 0 matches it, the next
+        // segments become new personas while there are slots, the rest stay uncovered.
+        $matches = [];
+        $new = [];
+        if ($customerLines !== [] && $positive !== []) {
+            $attributes[] = [
+                'persona_index' => $positive[0],
+                'category' => 'demographics',
+                'label' => 'Customer base',
+                'value' => Str::limit($customerLines[0], 300),
+                'rationale' => 'Aggregated from the client\'s customer data.',
+                'source' => 'customer_data',
+            ];
+            $slots = (int) ($context['new_persona_slots'] ?? 0);
+            foreach (array_values((array) ($context['segments'] ?? [])) as $i => $segment) {
+                $traits = array_values((array) ($segment['traits'] ?? []));
+                if ($i === 0) {
+                    $matches[] = ['segment_index' => (int) $segment['index'], 'persona_index' => $positive[0], 'rationale' => 'Largest customer group, closest to this persona.'];
+                } elseif (count($new) < $slots) {
+                    $matches[] = ['segment_index' => (int) $segment['index'], 'persona_index' => null, 'rationale' => 'No persona describes this group yet.'];
+                    $new[] = [
+                        'segment_index' => (int) $segment['index'],
+                        'type' => 'existing_customer',
+                        'name' => 'Customers like '.($segment['name'] ?? 'this segment'),
+                        'headline' => Str::limit('Group of '.($segment['share_of_customers'] ?? 'some').' of current customers', 150, ''),
+                        'summary' => Str::limit('Built from the customer data: '.implode('; ', $traits ?: ['shared purchase pattern']).'.', 1000),
+                        'attributes' => array_map(static fn (string $trait): array => [
+                            'category' => 'demographics', 'label' => 'Segment trait', 'value' => Str::limit($trait, 300),
+                            'rationale' => 'Aggregated customer segment.', 'source' => 'customer_data',
+                        ], array_slice(array_pad($traits, 3, 'Part of '.($segment['name'] ?? 'the segment')), 0, 6)),
+                    ];
+                } else {
+                    $matches[] = ['segment_index' => (int) $segment['index'], 'persona_index' => null, 'rationale' => 'No persona describes this group yet.'];
+                }
+            }
+        }
+
+        return ['attributes' => $attributes, 'segment_matches' => $matches, 'new_personas' => $new];
     }
 
     /**

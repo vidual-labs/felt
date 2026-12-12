@@ -49,7 +49,7 @@ final class MetaSpecBuilder
 
         $lookalikes = [];
         $minSeed = (int) config('felt.lookalike_min_seed_size');
-        foreach ((array) $draft['lookalikes'] as $lookalike) {
+        foreach ($this->lookalikeDrafts($project, $persona, array_values((array) $draft['lookalikes'])) as $lookalike) {
             $tooSmall = (int) $lookalike['estimated_seed_size'] < $minSeed;
             if ($tooSmall) {
                 $warnings->add(
@@ -101,6 +101,44 @@ final class MetaSpecBuilder
             'reach_estimate' => ['lower' => null, 'upper' => null, 'status' => 'unavailable'],
             'restrictions_applied' => [],
         ];
+    }
+
+    /**
+     * With imported customer data the size of a customer-list seed is known, not estimated: model seeds
+     * built on the customer list are replaced by one with the real count. Acquisition personas get it
+     * even when the model did not suggest one.
+     *
+     * @param  list<mixed>  $drafts
+     * @return list<array<string, mixed>>
+     */
+    private function lookalikeDrafts(Project $project, Persona $persona, array $drafts): array
+    {
+        $drafts = array_values(array_filter($drafts, 'is_array'));
+        $customers = $project->readyCustomerImport();
+        if ($customers === null || $persona->type === PersonaType::Negative) {
+            return $drafts;
+        }
+
+        $customerSeeds = array_filter($drafts, static fn (array $d): bool => self::isCustomerSeed((string) ($d['seed_source'] ?? '')));
+        $acquisition = in_array($project->campaign_goal, [CampaignGoal::Sales, CampaignGoal::Leads, CampaignGoal::AppInstalls], true);
+        if ($customerSeeds === [] && ! $acquisition) {
+            return $drafts;
+        }
+
+        $first = reset($customerSeeds);
+        $seed = [
+            'seed_source' => sprintf('Customer list (%s customers in the imported customer data)', number_format((int) $customers->row_count)),
+            'percentage_tier' => is_array($first) ? (string) $first['percentage_tier'] : '1%',
+            'rationale' => 'Built from the client\'s actual customers; upload the hashed list in Ads Manager. Size taken from the imported data.',
+            'estimated_seed_size' => (int) $customers->row_count,
+        ];
+
+        return [$seed, ...array_values(array_filter($drafts, static fn (array $d): bool => ! self::isCustomerSeed((string) ($d['seed_source'] ?? ''))))];
+    }
+
+    public static function isCustomerSeed(string $source): bool
+    {
+        return preg_match('/customer|kunde|käufer|kaeufer|buyer|purchaser|client list|crm/i', $source) === 1;
     }
 
     /**

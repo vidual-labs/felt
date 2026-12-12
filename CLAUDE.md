@@ -39,6 +39,7 @@ Other commands: `php artisan felt:token {email}` (API token), `felt:reap-stuck` 
 
 ```
 app/
+  Customers/       CsvReader, ColumnDetector, CustomerAggregator (k-anonymous), CustomerSegmenter (k-means), CustomerImporter
   Connectors/      Contracts (interfaces), Live (HTTP implementations), Fake (deterministic), Data (DTOs)
   Enums/           Domain enums incl. the five project dimensions, EvidenceLevel, DataClassification
   Fakes/           FakeCatalog: topics, Meta options (ids start with 990), populations for fakes
@@ -75,6 +76,10 @@ docs/PLAN.md       Architecture plan and decisions from phase 0
   `Project::claimRun()` (atomic conditional update that sets a new `run_id`); every job carries the run id and
   does nothing when it is no longer current. Jobs have `failed()` handlers that release the project.
 - The crawler fetches only public addresses (`Support/PublicUrl`); stored errors pass through `Support/Redact`.
+- **Customer data** (`app/Customers`): identifier and sensitive columns are never read; only aggregates with
+  groups ≥ `CustomerAggregator::MIN_GROUP` (5) are stored (encrypted); the raw upload is stored encrypted and
+  deleted after aggregation, on failure, with the project and by the reaper. Aggregates are
+  `client_confidential` (local model only); without a local model they are used as statistics only.
 - Specs are immutable once stored; a rebuild creates the next version. Every spec is validated against
   `targeting-spec.v1.json` before it is written.
 
@@ -109,11 +114,11 @@ docs/PLAN.md       Architecture plan and decisions from phase 0
 
 Done: project setup with five dimensions, queued research with progress, persona engine with evidence,
 Meta + Google targeting spec with validation, reach and volume checks, warnings, web/PDF/JSON/API outputs,
-fakes for every connector and model, demo data.
+fakes for every connector and model, demo data,
+CSV customer import with local aggregation and segmentation.
 
 Out of scope for v0.1 (roadmap):
 - LinkedIn and TikTok targeting
-- Customer data upload and local clustering
 - Hashed custom audience upload
 - Creating audiences directly in ad accounts
 - Nextcloud export

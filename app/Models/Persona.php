@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $headline
  * @property string $summary
  * @property int $position
+ * @property int|null $customer_segment index of the customer segment this persona was created from
  * @property string|null $generated_by
  * @property-read Project $project
  * @property-read Collection<int, PersonaAttribute> $personaAttributes
@@ -34,7 +35,7 @@ class Persona extends Model
 
     use HasUlids;
 
-    protected $fillable = ['type', 'name', 'headline', 'summary', 'position', 'generated_by'];
+    protected $fillable = ['type', 'name', 'headline', 'summary', 'position', 'customer_segment', 'generated_by'];
 
     /**
      * @return array<string, string>
@@ -44,6 +45,7 @@ class Persona extends Model
         return [
             'type' => PersonaType::class,
             'position' => 'integer',
+            'customer_segment' => 'integer',
         ];
     }
 

@@ -19,6 +19,7 @@ enum SignalKind: string
     case Demographic = 'demographic';
     case Channel = 'channel';
     case Trend = 'trend';
+    case CustomerData = 'customer_data';
 
     public function label(): string
     {
@@ -34,6 +35,7 @@ enum SignalKind: string
             self::Demographic => 'Demographic',
             self::Channel => 'Channel',
             self::Trend => 'Trend',
+            self::CustomerData => 'Customer data',
         };
     }
 }

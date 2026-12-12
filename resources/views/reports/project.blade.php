@@ -96,6 +96,46 @@
         @endif
     </table>
 
+    @if ($customerImport !== null)
+        @php
+            $customerAggregates = $customerImport->aggregates ?? ['rows' => 0, 'fields' => [], 'highlights' => []];
+            $customerPersonaNames = $personas->pluck('name', 'public_id');
+        @endphp
+        <h2>Customer data <span class="badge info" style="vertical-align:middle">confidential</span></h2>
+        <p class="muted">{{ number_format((int) $customerAggregates['rows'], 0, ',', '.') }} customers from the client's own customer list, aggregated locally on {{ $customerImport->processed_at?->format('Y-m-d') }}. Only groups of at least 5 customers are shown; the file itself was deleted after aggregation. Share this section only with the client.</p>
+        <table class="kv">
+            @foreach ($customerAggregates['fields'] as $field)
+                <tr class="keep"><td>{{ $field['label'] }}</td><td>{{ \Illuminate\Support\Str::after(\App\Customers\CustomerAggregator::describeField($field), ': ') }}</td></tr>
+            @endforeach
+            @foreach ($customerAggregates['highlights'] as $highlight)
+                <tr class="keep"><td>{{ $loop->first ? 'Behaviour' : '' }}</td><td>{{ $highlight }}</td></tr>
+            @endforeach
+        </table>
+        @if ($customerImport->segmentList() !== [])
+            <h4>Segments</h4>
+            <table>
+                <thead><tr><th style="width:18%">Segment</th><th class="num" style="width:12%">Share</th><th>What sets it apart</th><th style="width:28%">Persona</th></tr></thead>
+                <tbody>
+                    @foreach ($customerImport->segmentList() as $segment)
+                        <tr>
+                            <td>{{ $segment['name'] }}</td>
+                            <td class="num">{{ (int) round($segment['share'] * 100) }}%</td>
+                            <td>{{ implode('; ', $segment['traits']) }}</td>
+                            <td>
+                                @switch($segment['coverage'])
+                                    @case('matched') {{ $customerPersonaNames[$segment['persona_id']] ?? '–' }} @break
+                                    @case('new_persona') {{ $customerPersonaNames[$segment['persona_id']] ?? '–' }} (built from this segment) @break
+                                    @case('not_covered') <span class="badge warning">not covered</span> @break
+                                    @default <span class="faint">not matched</span>
+                                @endswitch
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    @endif
+
     <h2>How to read the evidence</h2>
     <p>
         @foreach (\App\Enums\EvidenceLevel::cases() as $level)
@@ -127,7 +167,7 @@
                                 <td>
                                     @unless (in_array(\Illuminate\Support\Str::lower($attribute->label), [\Illuminate\Support\Str::lower($label), \Illuminate\Support\Str::lower(\Illuminate\Support\Str::singular($label))], true)){{ $attribute->label }}: @endunless{{ $attribute->value }}
                                     @foreach ($attribute->signals->take(2) as $signal)
-                                        <br><span class="faint">↳ {{ str_starts_with($signal->source_url, 'http') ? $signal->sourceHost() : 'confidential briefing' }}: {{ \Illuminate\Support\Str::limit($signal->title, 90) }}</span>
+                                        <br><span class="faint">↳ {{ str_starts_with($signal->source_url, 'http') ? $signal->sourceHost() : ($signal->kind === \App\Enums\SignalKind::CustomerData ? 'customer data' : 'confidential briefing') }}: {{ \Illuminate\Support\Str::limit($signal->title, 90) }}</span>
                                     @endforeach
                                 </td>
                                 <td class="num"><span class="badge {{ $attribute->evidence_level->value }}">{{ $attribute->evidence_level->label() }}</span></td>
@@ -218,7 +258,7 @@
     @endforelse
 
     <h2>Method</h2>
-    <p class="muted">felt researched public signals (website, web research with citations, keyword data, reviews, ad library) and kept the source URL and retrieval time for each. Personas were generated from those signals; every attribute carries an evidence level. Every Meta interest was checked against the Meta targeting search and replaced by the closest real option or dropped. Sensitive attributes (health, religion, politics, sexual orientation, ethnicity) are never used for targeting. Client data from the confidential briefing was processed by a local model only.</p>
+    <p class="muted">felt researched public signals (website, web research with citations, keyword data, reviews, ad library) and kept the source URL and retrieval time for each. Personas were generated from those signals; every attribute carries an evidence level. Every Meta interest was checked against the Meta targeting search and replaced by the closest real option or dropped. Sensitive attributes (health, religion, politics, sexual orientation, ethnicity) are never used for targeting. Client data from the confidential briefing and from the customer list was processed by a local model only; customer data was reduced to aggregates of at least 5 customers before any use.</p>
     <p class="faint">Connectors: {{ collect($data['provenance']['connectors'] ?? [])->map(fn ($mode, $name) => str_replace('_', ' ', $name).' '.$mode)->implode(', ') }} · Models: cloud {{ $data['provenance']['llm']['cloud'] ?? '–' }}, local {{ $data['provenance']['llm']['local'] ?? '–' }}</p>
 </div>
 </body>

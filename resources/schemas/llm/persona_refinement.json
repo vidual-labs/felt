@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Persona refinement from client briefing",
+  "title": "Persona refinement from confidential client knowledge",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -18,7 +18,8 @@
           "category",
           "label",
           "value",
-          "rationale"
+          "rationale",
+          "source"
         ],
         "properties": {
           "persona_index": {
@@ -55,6 +56,151 @@
           "rationale": {
             "type": "string",
             "maxLength": 600
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "briefing",
+              "customer_data"
+            ]
+          }
+        }
+      }
+    },
+    "segment_matches": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "segment_index",
+          "persona_index",
+          "rationale"
+        ],
+        "properties": {
+          "segment_index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "persona_index": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 5
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 400
+          }
+        }
+      }
+    },
+    "new_personas": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "segment_index",
+          "type",
+          "name",
+          "headline",
+          "summary",
+          "attributes"
+        ],
+        "properties": {
+          "segment_index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "buyer",
+              "decision_maker",
+              "user",
+              "influencer",
+              "gatekeeper",
+              "applicant",
+              "multiplier",
+              "existing_customer"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "headline": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 160
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 1200
+          },
+          "attributes": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "category",
+                "label",
+                "value",
+                "rationale",
+                "source"
+              ],
+              "properties": {
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "demographics",
+                    "location",
+                    "job",
+                    "goals",
+                    "pain_points",
+                    "objections",
+                    "triggers",
+                    "interests",
+                    "channels",
+                    "search_behavior",
+                    "exclusion"
+                  ]
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 120
+                },
+                "value": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 600
+                },
+                "rationale": {
+                  "type": "string",
+                  "maxLength": 600
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "briefing",
+                    "customer_data"
+                  ]
+                }
+              }
+            }
           }
         }
       }

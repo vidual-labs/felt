@@ -24,6 +24,20 @@ felt is part of the vidual labs suite, built for a single agency installation, a
 - **Persona engine.** 3–6 personas, always including exactly one negative persona. Each attribute is
   `sourced` (stated in at least one linked source), `plausible` (inferred from two or more signals) or
   `hypothesis` (needs verification). Model claims are only ever downgraded, never upgraded.
+- **Customer data import (optional).** Upload the client's customer list as CSV (`;`, `,`, tab or `|`,
+  UTF-8 or Windows-1252, up to 10 MB / 50,000 rows). felt suggests what each column means (German and
+  English headers) and the operator confirms. It then aggregates locally and deletes the file:
+  - Columns that identify people (names, e-mail, phone, address, customer number, IBAN) and sensitive columns
+    are recognised by header and by value and are never read.
+  - Only aggregates are kept, encrypted: distributions with groups of at least 5 customers, medians,
+    repeat-order and recency shares. At least 20 rows are required.
+  - Local k-means clustering (deterministic, 2–5 clusters chosen by silhouette, at least 50 rows) proposes
+    customer segments, described only by what sets them apart.
+  - With a local model the aggregates refine the personas, every segment is matched to a persona, and up to
+    two uncovered segments become new personas (never more than 6 in total). Without a local model the data
+    is used as statistics only: lookalike seed size, customer regions and the Customers tab, with a warning.
+  - The raw file is stored encrypted only until aggregation and is deleted afterwards, on failure, with
+    the project, and by `felt:reap-stuck` when a mapping is never confirmed (after 24 hours).
 - **Targeting spec for Meta and Google:**
   - Meta: interests and behaviours validated against the Marketing API targeting search, geo, age, locales,
     exclusions, Advantage+ recommendation, custom audience seeds and a reach estimate.
@@ -184,13 +198,14 @@ Tests never call live APIs.
 Each piece of data that goes into a model call is classified as `public` or `client_confidential`:
 
 - **Public** research (crawled pages, web search, reviews, keyword data) can go to the cloud model.
-- **Confidential** input, currently the optional briefing in the project form, goes **only** to the
-  local model. Anything derived from it inherits the classification: the refined persona attributes and that
-  persona's targeting draft.
+- **Confidential** input, the optional briefing in the project form and the aggregated customer data, goes
+  **only** to the local model. Anything derived from it inherits the classification: the refined persona
+  attributes, personas built from customer segments and that persona's targeting draft.
 - One `LlmRouter` makes every model call. The rule is enforced three times: the router picks the client, it
   re-checks before sending, and the cloud client itself refuses confidential requests. There is **no
   fallback** from local to cloud. If no local model is configured but the cloud model is live, the briefing
-  is not used at all and the spec carries a "briefing not used" warning. Only in full demo mode (both models
+  is not used at all and the spec carries a "briefing not used" warning; customer data is then used as
+  statistics only. Only in full demo mode (both models
   fake) does the fake local model stand in.
 - Exclusions taken from a briefing-enriched negative persona mark every persona that uses them as
   confidential-derived as well.
@@ -272,7 +287,6 @@ Requests are rate-limited to 60 per minute.
 Not in v0.1:
 
 - LinkedIn and TikTok targeting
-- Customer data upload with local clustering
 - Hashed custom audience upload
 - Creating audiences directly in ad accounts
 - Nextcloud export

@@ -21,6 +21,9 @@ enum WarningCode: string
     case HypothesisHeavy = 'hypothesis_heavy';
     case SourceFailed = 'source_failed';
     case BriefingNotUsed = 'briefing_not_used';
+    case CustomerDataStatisticsOnly = 'customer_data_statistics_only';
+    case CustomerRegions = 'customer_regions';
+    case CustomerSegmentNotCovered = 'customer_segment_not_covered';
 
     public function label(): string
     {
@@ -38,6 +41,9 @@ enum WarningCode: string
             self::HypothesisHeavy => 'Mostly hypotheses',
             self::SourceFailed => 'Source failed',
             self::BriefingNotUsed => 'Briefing not used',
+            self::CustomerDataStatisticsOnly => 'Customer data: statistics only',
+            self::CustomerRegions => 'Where customers are',
+            self::CustomerSegmentNotCovered => 'Customer segment not covered',
         };
     }
 }

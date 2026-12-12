@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Enums\CustomerImportStatus;
 use App\Enums\ProjectStatus;
 use App\Enums\SourceStatus;
+use App\Models\CustomerImport;
 use App\Models\Project;
 use App\Models\Source;
 use Illuminate\Console\Command;
@@ -57,7 +59,20 @@ final class ReapStuckWork extends Command
             $sourceCount++;
         }
 
-        $this->info(sprintf('Reaped %d projects and %d sources.', $projects->count(), $sourceCount));
+        // Customer files: a stalled aggregation fails; an upload whose columns were never confirmed is
+        // dropped after a day, so no raw customer file stays on disk.
+        $imports = 0;
+        foreach (CustomerImport::query()->where('status', CustomerImportStatus::Processing)->where('updated_at', '<', $cutoff)->get() as $import) {
+            $import->deleteRawFile();
+            $import->update(['status' => CustomerImportStatus::Failed, 'error' => 'Timed out: the worker stopped before the customer data was aggregated.']);
+            $imports++;
+        }
+        foreach (CustomerImport::query()->where('status', CustomerImportStatus::AwaitingMapping)->where('updated_at', '<', now()->subDay())->get() as $import) {
+            $import->delete();
+            $imports++;
+        }
+
+        $this->info(sprintf('Reaped %d projects, %d sources and %d customer imports.', $projects->count(), $sourceCount, $imports));
 
         return self::SUCCESS;
     }

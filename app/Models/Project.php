@@ -44,6 +44,7 @@ use Illuminate\Support\Str;
  * @property string|null $run_id
  * @property Carbon $created_at
  * @property Carbon $updated_at
+ * @property-read CustomerImport|null $customerImport
  */
 class Project extends Model
 {
@@ -109,6 +110,14 @@ class Project extends Model
     public function isCurrentRun(string $runId, ProjectStatus $status): bool
     {
         return $this->run_id === $runId && $this->status === $status;
+    }
+
+    protected static function booted(): void
+    {
+        // The database cascade would skip the model event that removes an unprocessed raw customer file.
+        static::deleting(static function (Project $project): void {
+            $project->customerImport()->first()?->delete();
+        });
     }
 
     /**
@@ -188,6 +197,22 @@ class Project extends Model
     public function latestSpec(): HasOne
     {
         return $this->hasOne(TargetingSpec::class)->ofMany('version', 'max');
+    }
+
+    /**
+     * @return HasOne<CustomerImport, $this>
+     */
+    public function customerImport(): HasOne
+    {
+        return $this->hasOne(CustomerImport::class);
+    }
+
+    /** Aggregated customer data, if an import has finished. */
+    public function readyCustomerImport(): ?CustomerImport
+    {
+        $import = $this->customerImport;
+
+        return $import !== null && $import->isReady() ? $import : null;
     }
 
     /**

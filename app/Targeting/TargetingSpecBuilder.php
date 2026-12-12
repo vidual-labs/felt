@@ -121,6 +121,12 @@ final class TargetingSpecBuilder
             $entry['google']['negative_keywords'] = $this->mergeNegatives($entry['google'], $contributions['google_negative_keywords']);
             $entry['meta'] = $this->policy->apply($entry['meta'], $categories);
             $entry['classification'] = DataClassification::highest(DataClassification::from($entry['classification']), $contributionClassification)->value;
+            // A lookalike seed sized from the imported customer data is confidential-derived as well.
+            foreach ((array) $entry['meta']['lookalikes'] as $lookalike) {
+                if (str_contains((string) $lookalike['seed_source'], 'imported customer data')) {
+                    $entry['classification'] = DataClassification::ClientConfidential->value;
+                }
+            }
 
             $persona = $personas->firstWhere('public_id', $entry['id']);
             if ($persona instanceof Persona) {
@@ -244,8 +250,57 @@ final class TargetingSpecBuilder
         }
     }
 
+    private function customerWarnings(Project $project, WarningBag $warnings): void
+    {
+        $project->unsetRelation('customerImport');
+        $customers = $project->readyCustomerImport();
+        if ($customers === null || $customers->aggregates === null) {
+            return;
+        }
+
+        if ($this->refiner->skipsCustomerData($project)) {
+            $warnings->add(
+                WarningCode::CustomerDataStatisticsOnly,
+                WarningSeverity::Warning,
+                'Customer data is used as statistics only (lookalike seed size, customer regions): no local model is configured (LOCAL_LLM_BASE_URL), and customer data is never sent to the cloud model. Personas were not refined with it and segments were not matched.',
+            );
+        }
+
+        $fields = collect($customers->aggregates['fields']);
+        $location = $fields->firstWhere('key', 'postal_region') ?? $fields->firstWhere('key', 'city') ?? $fields->firstWhere('key', 'country');
+        if (is_array($location) && ($location['buckets'] ?? []) !== []) {
+            $parts = array_map(
+                static fn (array $b): string => sprintf('%d%% in %s', (int) round($b['share'] * 100), $b['value']),
+                array_slice((array) $location['buckets'], 0, 4),
+            );
+            $warnings->add(
+                WarningCode::CustomerRegions,
+                WarningSeverity::Info,
+                sprintf('Customer data (%s): %s. Check that the target regions cover where customers actually are.', strtolower((string) $location['label']), implode(', ', $parts)),
+            );
+        }
+
+        foreach ($customers->segmentList() as $segment) {
+            if (($segment['coverage'] ?? null) !== 'not_covered') {
+                continue;
+            }
+            $warnings->add(
+                WarningCode::CustomerSegmentNotCovered,
+                WarningSeverity::Info,
+                sprintf(
+                    '%s (%d%% of customers%s) is not described by any persona. Consider it for a separate campaign or persona.',
+                    $segment['name'],
+                    (int) round((float) $segment['share'] * 100),
+                    $segment['traits'] !== [] ? ': '.implode('; ', array_slice((array) $segment['traits'], 0, 2)) : '',
+                ),
+            );
+        }
+    }
+
     private function sourceWarnings(Project $project, WarningBag $warnings): void
     {
+        $this->customerWarnings($project, $warnings);
+
         if ($this->refiner->skipsBriefing($project)) {
             $warnings->add(
                 WarningCode::BriefingNotUsed,

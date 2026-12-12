@@ -1,4 +1,4 @@
-<div @if ($project->status->isBusy()) wire:poll.2s="refreshStatus" @endif>
+<div @if ($project->status->isBusy() || $this->customerImport?->status === \App\Enums\CustomerImportStatus::Processing) wire:poll.2s="refreshStatus" @endif>
     {{-- Header --}}
     <div class="mb-6">
         <a href="{{ route('projects.index') }}" class="text-sm text-ink-soft hover:text-ink" wire:navigate>← Clients</a>
@@ -7,6 +7,9 @@
                 <div class="flex flex-wrap items-center gap-3">
                     <h1 class="text-3xl font-semibold">{{ $project->client_name }}</h1>
                     <x-project-status :status="$project->status" />
+                    @if ($this->customerImport?->isReady())
+                        <span class="badge border-felt-700/40 bg-card text-felt-800" title="Aggregated customer data is processed by the local model only.">Customer data · local only</span>
+                    @endif
                     @if ($project->hasConfidentialNotes())
                         <span class="badge border-felt-700/40 bg-card text-felt-800" title="The confidential briefing is processed by the local model only.">Confidential briefing · local only</span>
                     @endif
@@ -49,6 +52,7 @@
         $tabs = [
             'overview' => 'Overview',
             'research' => 'Research',
+            'customers' => 'Customers',
             'personas' => 'Personas',
             'targeting' => 'Targeting',
             'warnings' => 'Warnings',

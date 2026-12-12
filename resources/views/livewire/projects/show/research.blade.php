@@ -78,6 +78,8 @@
                     <p class="mt-1 text-xs text-ink-faint">
                         @if (str_starts_with($signal->source_url, 'http'))
                             <a href="{{ $signal->source_url }}" class="hover:text-felt-700 hover:underline" target="_blank" rel="noopener noreferrer">{{ $signal->sourceHost() }}</a>
+                        @elseif ($signal->kind === \App\Enums\SignalKind::CustomerData)
+                            imported customer data, aggregated locally
                         @else
                             {{ $signal->source_url }}
                         @endif
