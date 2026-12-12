@@ -1,0 +1,129 @@
+@import 'tailwindcss';
+
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../../app/**/*.php';
+
+/*
+ * felt design tokens.
+ * Warm paper background, near-black ink, one felt-green accent.
+ * Evidence levels have their own fixed colours so they read the same everywhere.
+ * No external fonts: system sans for UI, system serif for headings.
+ */
+@theme {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    --color-paper: #faf8f5;
+    --color-card: #ffffff;
+    --color-ink: #1c1b19;
+    --color-ink-soft: #57534c;
+    --color-ink-faint: #8a857c;
+    --color-line: #e7e2da;
+    --color-line-strong: #d4cdc2;
+
+    --color-felt-50: #eef4f1;
+    --color-felt-100: #d8e6df;
+    --color-felt-600: #3a7062;
+    --color-felt-700: #2f5d50;
+    --color-felt-800: #244a40;
+
+    --color-sourced: #2f6b45;
+    --color-sourced-bg: #e8f2ea;
+    --color-plausible: #8a5a12;
+    --color-plausible-bg: #fbf1de;
+    --color-hypothesis: #6b675f;
+    --color-hypothesis-bg: #f3f1ed;
+
+    --color-danger: #a33a2c;
+    --color-danger-bg: #fbecea;
+    --color-warn: #8a5a12;
+    --color-warn-bg: #fbf1de;
+    --color-info: #2f5470;
+    --color-info-bg: #e9f0f5;
+}
+
+@layer base {
+    html {
+        @apply bg-paper text-ink antialiased;
+    }
+
+    h1, h2, h3 {
+        @apply font-serif tracking-tight;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-felt-600;
+    }
+}
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap;
+}
+
+@layer components {
+    .btn-primary {
+        @apply btn bg-felt-700 text-white hover:bg-felt-800;
+    }
+
+    .btn-secondary {
+        @apply btn border border-line-strong bg-card text-ink hover:bg-paper;
+    }
+
+    .btn-ghost {
+        @apply btn text-ink-soft hover:bg-line/50 hover:text-ink;
+    }
+
+    .btn-danger {
+        @apply btn border border-danger/30 bg-card text-danger hover:bg-danger-bg;
+    }
+
+    .card {
+        @apply rounded-lg border border-line bg-card;
+    }
+
+    .field-label {
+        @apply mb-1 block text-sm font-medium text-ink;
+    }
+
+    .field-hint {
+        @apply mt-1 text-xs text-ink-faint;
+    }
+
+    .field-error {
+        @apply mt-1 text-xs text-danger;
+    }
+
+    .input {
+        @apply block w-full rounded-md border border-line-strong bg-card px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-felt-600 focus:outline-none focus:ring-2 focus:ring-felt-600/20;
+    }
+
+    .evidence-sourced {
+        @apply badge bg-sourced-bg text-sourced;
+    }
+
+    .evidence-plausible {
+        @apply badge bg-plausible-bg text-plausible;
+    }
+
+    .evidence-hypothesis {
+        @apply badge border border-dashed border-hypothesis/50 bg-hypothesis-bg text-hypothesis;
+    }
+
+    .section-title {
+        @apply text-sm font-semibold text-ink;
+    }
+
+    .muted {
+        @apply text-sm text-ink-soft;
+    }
+}
+
+[x-cloak] {
+    display: none !important;
+}

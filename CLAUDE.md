@@ -1,0 +1,115 @@
+# CLAUDE.md — felt
+
+## Purpose
+
+felt is the vidual labs tool for **outside-in audience research**. For one client of an agency it
+collects public signals (website, web research, keyword data, reviews, competitor ads), derives
+3–6 personas whose attributes carry evidence levels, and produces a **platform-ready targeting spec
+for Meta and Google** (versioned JSON, web report, PDF, token-protected API). Single agency
+installation, DACH by default. Standalone: no code shared with other vidual labs tools.
+
+## Stack and commands
+
+Laravel 13, Livewire 4 (class-based components), PHP 8.3, PostgreSQL, Redis (queue, cache, sessions),
+Tailwind 4 via Vite, Sanctum (API tokens), dompdf (PDF), opis/json-schema (draft 2020-12), Anthropic PHP SDK.
+
+```bash
+# Docker (app, worker, scheduler, db, redis)
+cp .env.example .env               # set APP_KEY, DB_PASSWORD, FELT_ADMIN_EMAIL/PASSWORD
+docker compose run --rm --no-deps app php artisan key:generate --show   # paste into APP_KEY
+docker compose up --build
+docker compose exec app php artisan felt:demo      # three demo clients, all on fakes
+
+# Local (needs PHP 8.3, PostgreSQL, Redis, Node 22)
+composer install && npm ci && npm run build
+php artisan migrate
+php artisan felt:user                  # create an operator (no self-registration)
+php artisan serve & php artisan queue:work
+
+# Quality gates (CI runs all three)
+vendor/bin/pint --test                 # code style (Laravel preset); `vendor/bin/pint` to fix
+vendor/bin/phpstan analyse             # Larastan, level 8
+vendor/bin/phpunit                     # needs a PostgreSQL database `felt_test`
+```
+
+Other commands: `php artisan felt:token {email}` (API token), `felt:reap-stuck` (scheduled),
+`felt:demo`, `felt:user --from-env` (used by the container entrypoint).
+
+## Directory map
+
+```
+app/
+  Connectors/      Contracts (interfaces), Live (HTTP implementations), Fake (deterministic), Data (DTOs)
+  Enums/           Domain enums incl. the five project dimensions, EvidenceLevel, DataClassification
+  Fakes/           FakeCatalog: topics, Meta options (ids start with 990), populations for fakes
+  Http/Controllers Report/PDF, JSON download, Api/*
+  Jobs/            RunSourceJob (batched), FinishResearchJob, GeneratePersonasJob, BuildTargetingSpecJob
+  Livewire/        Auth/Login, Projects/{Index,Form,Show}, Settings/ApiTokens
+  Llm/             LlmRouter, LlmClient, Clients/{CloudLlm,LocalLlm,FakeLlm}, StructuredOutput, PromptRenderer
+  Models/          Project, Source, Signal, Persona, PersonaAttribute, TargetingSpec, Warning, User
+  Personas/        PersonaTypePlanner, PersonaGenerator, PersonaRefiner, EvidenceLevelResolver, PersonaEngine
+  Projects/        ProjectRunner (operator actions, ordering rules)
+  Research/        ResearchPlanner, ResearchPipeline, Handlers/* (one per source type), SignalWriter
+  Targeting/       TargetingSpecBuilder, Meta/GoogleSpecBuilder, MetaInterestValidator, SensitiveAttributeGuard,
+                   SpecialAdCategory{Detector,Policy}, ReachChecker, PersonaOverlapAnalyzer, SpecSchemaValidator
+  Support/         Region, Competitor, JsonSchemaValidator, RuntimeMode, SpecFormat
+resources/prompts/ Prompt templates (system / `=== user ===` / user, `{{ var }}`)
+resources/schemas/ targeting-spec.v1.json, llm/*.json (structured output schemas)
+resources/views/   layouts, livewire/*, components/*, reports/project.blade.php (web + PDF)
+docs/PLAN.md       Architecture plan and decisions from phase 0
+```
+
+## Architecture rules
+
+- **Every model call goes through `LlmRouter`** (usually via `StructuredOutput`). Never call a client directly.
+- **`client_confidential` never reaches a cloud client.** Enforced three times: router (`clientFor`), router
+  re-check in `complete()`, and inside `CloudLlm` / fake cloud. No fallback from local to cloud. Web search is
+  public-only. Classification propagates with `DataClassification::highest()`: anything derived from the
+  confidential briefing is confidential (briefing signal → refined attributes → that persona's targeting draft).
+- **Every external API sits behind an interface with a fake.** `ConnectorServiceProvider` binds the fake when
+  keys are missing or `FELT_FAKE_CONNECTORS=true`. Tests never call live APIs (`Http::preventStrayRequests()`).
+- Model output is structured JSON validated against `resources/schemas/llm/*.json` with retries.
+- All long work is queued; the UI polls (`wire:poll`) while `ProjectStatus::isBusy()`.
+- Specs are immutable once stored; a rebuild creates the next version. Every spec is validated against
+  `targeting-spec.v1.json` before it is written.
+
+## Domain rules
+
+- Five dimensions (market relationship, reach, decision mode, campaign goal, ticket size) drive the research
+  plan (`ResearchPlanner`), persona types (`PersonaTypePlanner`) and platform recommendation.
+- 3–6 personas, always exactly one negative persona; its interests and keywords become exclusions/negatives
+  of the positive personas.
+- Evidence: `sourced` needs ≥1 real linked signal, `plausible` ≥2, otherwise `hypothesis`. Model claims are
+  only ever downgraded, never upgraded. Every signal keeps source URL and retrieval time.
+- **Never output an unvalidated Meta interest.** Every interest/behaviour is checked via targeting search,
+  replaced by the closest real option (`MetaInterestValidator::MIN_SIMILARITY`) or dropped, with a warning.
+- Sensitive segments (health, religion, politics, sexual orientation, ethnicity) are never targeted:
+  `SensitiveAttributeGuard` excludes them and a critical warning is stored.
+- Special ad categories (employment, housing, financial products, social issues/politics) are detected and
+  `SpecialAdCategoryPolicy` removes restricted options (age, gender, postal codes, exclusions, lookalikes).
+- Reach thresholds per reach dimension live in `config/felt.php`.
+
+## Conventions
+
+- English everywhere (code, comments, UI, docs). `declare(strict_types=1)` in app code. Final classes by default.
+- New external API: interface in `Connectors/Contracts`, live + fake implementation, binding in
+  `ConnectorServiceProvider`, test with `Http::fake()`.
+- New model call: prompt in `resources/prompts`, schema in `resources/schemas/llm`, responder in `FakeLlm`,
+  call through `StructuredOutput` with the correct `DataClassification`.
+- Changing the spec format: bump `schema_version`, add a new schema file, keep old versions readable.
+- UI: Tailwind tokens in `resources/css/app.css` (paper/ink/felt-green, evidence colours). No external fonts.
+
+## Status (v0.1) and roadmap
+
+Done: project setup with five dimensions, queued research with progress, persona engine with evidence,
+Meta + Google targeting spec with validation, reach and volume checks, warnings, web/PDF/JSON/API outputs,
+fakes for every connector and model, demo data.
+
+Out of scope for v0.1 (roadmap):
+- LinkedIn and TikTok targeting
+- Customer data upload and local clustering
+- Hashed custom audience upload
+- Creating audiences directly in ad accounts
+- Nextcloud export
+- Feedback loop from vigilo / Lodgely performance data
+- PHPStan level 9 (needs typed DTOs instead of spec arrays)
