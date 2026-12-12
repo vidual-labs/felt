@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LogoutController;
 use App\Http\Controllers\ProjectReportController;
 use App\Http\Controllers\ProjectSpecDownloadController;
@@ -10,12 +11,14 @@ use App\Livewire\Projects\Show as ProjectShow;
 use App\Livewire\Settings\ApiTokens;
 use Illuminate\Support\Facades\Route;
 
+// Public landing page for guests; signed-in users (and installs with FELT_LANDING_ENABLED=false) are redirected.
+Route::get('/', LandingController::class)->name('landing');
+
 Route::middleware('guest')->group(function (): void {
     Route::livewire('/login', Login::class)->name('login');
 });
 
 Route::middleware('auth')->group(function (): void {
-    Route::redirect('/', '/projects');
     Route::post('/logout', LogoutController::class)->name('logout');
 
     Route::livewire('/projects', ProjectIndex::class)->name('projects.index');

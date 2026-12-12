@@ -47,7 +47,7 @@
                     @php if ($i === 0 && $s['state'] === 'done' && $this->failedSources > 0) { $s['state'] = 'partial'; } @endphp
                     <span @class([
                         'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
-                        'bg-felt-700 text-white' => $s['state'] === 'done',
+                        'bg-felt-700 text-on-felt' => $s['state'] === 'done',
                         'bg-info-bg text-info' => $s['state'] === 'running',
                         'bg-danger-bg text-danger' => $s['state'] === 'failed',
                         'bg-warn-bg text-warn' => $s['state'] === 'partial',

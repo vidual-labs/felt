@@ -15,9 +15,24 @@ declare(strict_types=1);
 
 return [
 
-    'version' => '0.1.0',
+    'version' => '0.2.0',
 
     'spec_schema_version' => '1.0.0',
+
+    'brand' => [
+        // Source repository and the team behind felt, linked from the landing page and the app footer.
+        'github_url' => 'https://github.com/vidual-labs/felt',
+        'vidual_url' => 'https://vidual.org',
+    ],
+
+    /*
+    | Public landing page at "/". Guests see a short product page with a "Sign in" link; signed-in
+    | operators always go straight to their clients. Set FELT_LANDING_ENABLED=false to send "/" to
+    | the login form instead (the behaviour before the landing page existed).
+    */
+    'landing' => [
+        'enabled' => (bool) env('FELT_LANDING_ENABLED', true),
+    ],
 
     'admin' => [
         'name' => env('FELT_ADMIN_NAME', 'Agency'),

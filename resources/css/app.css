@@ -4,15 +4,20 @@
 @source '../views/**/*.blade.php';
 @source '../../app/**/*.php';
 
+/* Class-based dark mode: resources/views/partials/theme.blade.php sets .dark on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
  * felt design tokens.
  * Warm paper background, near-black ink, one felt-green accent.
  * Evidence levels have their own fixed colours so they read the same everywhere.
  * No external fonts: system sans for UI, system serif for headings.
+ * Dark mode re-points the same tokens (see html.dark below), so views never need dark: variants
+ * for colour. Keep the two palettes in step when adding a token.
  */
 @theme {
     --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-    --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+    --font-serif: 'Iowan Old Style', Charter, 'Bitstream Charter', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
     --color-paper: #faf8f5;
@@ -30,6 +35,8 @@
     --color-felt-600: #3a7062;
     --color-felt-700: #2f5d50;
     --color-felt-800: #244a40;
+    /* Text on a solid felt-700 surface (primary buttons, done steps). */
+    --color-on-felt: #ffffff;
 
     --color-sourced: #2f6b45;
     --color-sourced-bg: #e8f2ea;
@@ -44,6 +51,44 @@
     --color-warn-bg: #fbf1de;
     --color-info: #2f5470;
     --color-info-bg: #e9f0f5;
+}
+
+/*
+ * Dark palette: warm charcoal instead of paper, the same hues lifted for contrast.
+ * Text tokens keep at least 4.5:1 on card and paper, line-input keeps 3:1 (WCAG 1.4.11).
+ */
+html.dark {
+    color-scheme: dark;
+
+    --color-paper: #141311;
+    --color-card: #1c1a17;
+    --color-ink: #ece7df;
+    --color-ink-soft: #bab2a6;
+    --color-ink-faint: #9a9387;
+    --color-line: #2e2b26;
+    --color-line-strong: #423d36;
+    --color-line-input: #7d766a;
+
+    --color-felt-50: #172520;
+    --color-felt-100: #24392f;
+    --color-felt-600: #7cbfa6;
+    --color-felt-700: #8cc4b0;
+    --color-felt-800: #b5dccd;
+    --color-on-felt: #10201b;
+
+    --color-sourced: #8ccda1;
+    --color-sourced-bg: #1a2a1f;
+    --color-plausible: #e3b76c;
+    --color-plausible-bg: #2e2415;
+    --color-hypothesis: #aca69a;
+    --color-hypothesis-bg: #25231f;
+
+    --color-danger: #f2a093;
+    --color-danger-bg: #37201c;
+    --color-warn: #e3b76c;
+    --color-warn-bg: #2e2415;
+    --color-info: #96c0de;
+    --color-info-bg: #182632;
 }
 
 @layer base {
@@ -76,7 +121,7 @@
 
 @layer components {
     .btn-primary {
-        @apply btn bg-felt-700 text-white hover:bg-felt-800;
+        @apply btn bg-felt-700 text-on-felt hover:bg-felt-800;
     }
 
     .btn-secondary {

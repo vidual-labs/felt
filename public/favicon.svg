@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>.a{fill:#8dbcaa}.b{fill:#4c8a77}.c{fill:#2f5d50}@media (prefers-color-scheme:dark){.a{fill:#5f8f7e}.b{fill:#8cc4b0}.c{fill:#c9e6da}}</style>
+  <circle cx="5.9" cy="7.8" r="2.4" class="a"/><circle cx="12.63" cy="7.8" r="2.4" class="a"/><circle cx="19.37" cy="7.8" r="2.4" class="a"/><circle cx="26.1" cy="7.8" r="2.4" class="a"/><rect x="3.5" y="13" width="11" height="6" rx="3" class="b"/><rect x="17.5" y="13" width="11" height="6" rx="3" class="b"/><rect x="3.5" y="21" width="25" height="6" rx="3" class="c"/>
+</svg>

@@ -20,7 +20,6 @@ final class AuthTest extends TestCase
     {
         $project = Project::factory()->create();
 
-        $this->get('/')->assertRedirect('/login');
         $this->get('/projects')->assertRedirect('/login');
         $this->get(route('projects.show', $project))->assertRedirect('/login');
         $this->get(route('projects.spec.download', $project))->assertRedirect('/login');
