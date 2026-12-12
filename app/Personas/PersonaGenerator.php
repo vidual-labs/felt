@@ -29,6 +29,29 @@ final class PersonaGenerator
     ) {}
 
     /**
+     * Rules the schema cannot express: 3–6 personas, exactly one of them negative.
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<string>
+     */
+    public static function checkPersonaSet(array $data): array
+    {
+        $types = array_map(static fn (mixed $p): string => is_array($p) ? (string) ($p['type'] ?? '') : '', (array) ($data['personas'] ?? []));
+        $count = count($types);
+        $negatives = count(array_keys($types, PersonaType::Negative->value, true));
+
+        $errors = [];
+        if ($count < PersonaTypePlanner::MIN || $count > PersonaTypePlanner::MAX) {
+            $errors[] = sprintf('Return between %d and %d personas, not %d.', PersonaTypePlanner::MIN, PersonaTypePlanner::MAX, $count);
+        }
+        if ($negatives !== 1) {
+            $errors[] = sprintf('Exactly one persona must have type "negative" (found %d).', $negatives);
+        }
+
+        return $errors;
+    }
+
+    /**
      * @return list<Persona>
      */
     public function generate(Project $project): array
@@ -59,7 +82,7 @@ final class PersonaGenerator
                 'title' => $s->title,
                 'content' => Str::limit($s->content, 400),
             ])->values()->all(),
-        ], DataClassification::Public);
+        ], DataClassification::Public, check: self::checkPersonaSet(...));
 
         /** @var array<int, true> $allowed */
         $allowed = $signals->mapWithKeys(static fn (Signal $s): array => [$s->id => true])->all();

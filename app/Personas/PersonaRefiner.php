@@ -7,6 +7,7 @@ namespace App\Personas;
 use App\Enums\DataClassification;
 use App\Enums\EvidenceLevel;
 use App\Enums\SignalKind;
+use App\Llm\LlmRouter;
 use App\Llm\StructuredOutput;
 use App\Models\Persona;
 use App\Models\Project;
@@ -19,14 +20,29 @@ use Illuminate\Support\Str;
  */
 final class PersonaRefiner
 {
-    public function __construct(private readonly StructuredOutput $llm) {}
+    public function __construct(
+        private readonly StructuredOutput $llm,
+        private readonly LlmRouter $router,
+    ) {}
+
+    /**
+     * True when real research runs on the cloud model but no local model is configured. The fake local
+     * model would then invent "sourced" briefing attributes, so the briefing is left out and a warning
+     * is shown instead. In full demo mode (both models fake) the fake refinement runs as usual.
+     */
+    public function skipsBriefing(Project $project): bool
+    {
+        return $project->hasConfidentialNotes()
+            && $this->router->local()?->isFake() !== false
+            && $this->router->cloud()?->isFake() === false;
+    }
 
     public function refine(Project $project): int
     {
         // The briefing itself becomes a confidential signal so attributes derived from it are traceable.
         $project->signals()->whereNull('source_id')->where('classification', DataClassification::ClientConfidential)->delete();
 
-        if (! $project->hasConfidentialNotes()) {
+        if (! $project->hasConfidentialNotes() || $this->skipsBriefing($project)) {
             return 0;
         }
 

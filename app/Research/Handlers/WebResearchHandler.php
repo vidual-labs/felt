@@ -49,11 +49,15 @@ final class WebResearchHandler implements SourceHandler
 
         $source->reportProgress(80, 'Storing findings');
 
-        // Only keep findings whose URL the model actually retrieved (when citations are reported).
-        $cited = array_map(static fn (array $c): string => $c['url'], $result->response->citations);
+        // Only keep findings whose URL the search actually returned. A finding without a retrieved
+        // source (or any finding when the search returned nothing) could be invented, so it is dropped.
+        $retrieved = [];
+        foreach ($result->response->citations as $citation) {
+            $retrieved[self::normalizeUrl($citation['url'])] = true;
+        }
         $count = 0;
         foreach ((array) $result->data['signals'] as $signal) {
-            if ($cited !== [] && ! in_array($signal['source_url'], $cited, true)) {
+            if (! isset($retrieved[self::normalizeUrl((string) $signal['source_url'])])) {
                 continue;
             }
             $this->signals->write($source, SignalKind::from($signal['kind']), $signal['title'], $signal['content'], $signal['source_url'], (float) $signal['weight']);
@@ -61,5 +65,13 @@ final class WebResearchHandler implements SourceHandler
         }
 
         return $count;
+    }
+
+    private static function normalizeUrl(string $url): string
+    {
+        $url = mb_strtolower(trim($url));
+        $url = preg_replace('/#.*$/', '', $url) ?? $url;
+
+        return rtrim($url, '/');
     }
 }

@@ -203,6 +203,13 @@ final class ProjectFlowTest extends TestCase
         $this->assertSame([2, 1], $project->targetingSpecs()->pluck('version')->all());
         $this->assertEquals($first->spec, $project->targetingSpecs()->where('version', 1)->sole()->spec);
 
+        try {
+            $first->update(['version' => 7]);
+            $this->fail('Changing the version of a stored spec must be refused.');
+        } catch (\LogicException) {
+            $this->assertSame(1, $first->refresh()->version);
+        }
+
         $this->expectException(\LogicException::class);
         $first->update(['spec' => ['tampered' => true]]);
     }
@@ -247,6 +254,22 @@ final class ProjectFlowTest extends TestCase
         $pdf = $this->get(route('projects.report.pdf', $project));
         $pdf->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringStartsWith('%PDF', (string) $pdf->getContent());
+    }
+
+    public function test_an_older_report_version_does_not_show_personas_it_was_not_built_from(): void
+    {
+        $project = Project::factory()->create();
+        Livewire::test(Show::class, ['project' => $project])->call('runAll');
+        $oldName = $project->personas()->firstOrFail()->name;
+
+        Livewire::test(Show::class, ['project' => $project->refresh()])->call('generatePersonas'); // new personas, spec v2
+        $this->assertSame(2, $project->targetingSpecs()->count(), (string) $project->last_error);
+
+        $this->get(route('projects.report', ['project' => $project, 'version' => 1]))
+            ->assertOk()
+            ->assertSee('The personas have been regenerated since version 1')
+            ->assertSee($oldName); // still named in the targeting part, which comes from the stored spec
+        $this->get(route('projects.report', $project))->assertOk()->assertDontSee('have been regenerated');
     }
 
     public function test_exports_404_without_a_spec(): void

@@ -18,6 +18,7 @@ use App\Models\Project;
 use App\Models\Signal;
 use App\Models\Source;
 use App\Models\TargetingSpec;
+use App\Personas\PersonaRefiner;
 use App\Support\Region;
 use App\Support\RuntimeMode;
 use Illuminate\Support\Str;
@@ -40,6 +41,7 @@ final class TargetingSpecBuilder
         private readonly PlatformRecommender $platforms,
         private readonly TargetingSpecWriter $writer,
         private readonly RuntimeMode $runtime,
+        private readonly PersonaRefiner $refiner,
     ) {}
 
     public function build(Project $project): TargetingSpec
@@ -62,6 +64,8 @@ final class TargetingSpecBuilder
 
         $specPersonas = [];
         $contributions = ['meta_interests' => [], 'meta_behaviors' => [], 'google_negative_keywords' => []];
+        // Exclusions drawn from a briefing-enriched negative persona are confidential-derived, too.
+        $contributionClassification = DataClassification::Public;
 
         foreach ($personas as $persona) {
             $classification = DataClassification::highest(
@@ -82,6 +86,9 @@ final class TargetingSpecBuilder
                 $negatives = $this->google->negatives((array) $draft['google']['negative_keywords']);
                 $contributions['meta_interests'] = array_merge($contributions['meta_interests'], $interests);
                 $contributions['google_negative_keywords'] = array_merge($contributions['google_negative_keywords'], $negatives);
+                if ($interests !== [] || $negatives !== []) {
+                    $contributionClassification = DataClassification::highest($contributionClassification, $classification);
+                }
 
                 $specPersonas[] = $this->personaEntry($persona, $classification, null, null, null, [
                     'meta_interests' => $interests,
@@ -113,6 +120,7 @@ final class TargetingSpecBuilder
             $entry['meta'] = $this->applyExclusions($entry['meta'], $contributions['meta_interests']);
             $entry['google']['negative_keywords'] = $this->mergeNegatives($entry['google'], $contributions['google_negative_keywords']);
             $entry['meta'] = $this->policy->apply($entry['meta'], $categories);
+            $entry['classification'] = DataClassification::highest(DataClassification::from($entry['classification']), $contributionClassification)->value;
 
             $persona = $personas->firstWhere('public_id', $entry['id']);
             if ($persona instanceof Persona) {
@@ -238,6 +246,14 @@ final class TargetingSpecBuilder
 
     private function sourceWarnings(Project $project, WarningBag $warnings): void
     {
+        if ($this->refiner->skipsBriefing($project)) {
+            $warnings->add(
+                WarningCode::BriefingNotUsed,
+                WarningSeverity::Warning,
+                'The confidential briefing was not used: no local model is configured (LOCAL_LLM_BASE_URL), and it is never sent to the cloud model. Personas are based on public research only.',
+            );
+        }
+
         foreach ($project->sources()->where('status', SourceStatus::Failed)->get() as $source) {
             /** @var Source $source */
             $warnings->add(

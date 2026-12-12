@@ -104,6 +104,9 @@
     </p>
 
     <h2>Personas</h2>
+    @if ($personasReplaced)
+        <p class="muted">The personas have been regenerated since version {{ $spec->version }} was built. Attribute details are shown only for personas that still exist; the targeting below is unchanged from this version.</p>
+    @endif
     @foreach ($personas as $persona)
         @php $counts = $persona->evidenceCounts(); @endphp
         <div class="card">

@@ -9,7 +9,7 @@
   "properties": {
     "personas": {
       "type": "array",
-      "minItems": 1,
+      "minItems": 3,
       "maxItems": 6,
       "items": {
         "type": "object",

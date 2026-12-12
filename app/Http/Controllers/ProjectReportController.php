@@ -36,7 +36,7 @@ final class ProjectReportController
     }
 
     /**
-     * @return array{project: Project, spec: TargetingSpec, personas: \Illuminate\Database\Eloquent\Collection<int, Persona>, warnings: Collection<int, Warning>}
+     * @return array{project: Project, spec: TargetingSpec, personas: \Illuminate\Database\Eloquent\Collection<int, Persona>, personasReplaced: bool, warnings: Collection<int, Warning>}
      */
     private function data(Request $request, Project $project): array
     {
@@ -48,10 +48,16 @@ final class ProjectReportController
             : $project->latestSpec;
         abort_if($spec === null, 404, 'This project has no targeting spec yet.');
 
+        // Only the personas this spec version was built from. After a regeneration an older version's
+        // personas no longer exist; their targeting is still in the spec, their attributes are not.
+        $specPersonaIds = array_column((array) ($spec->spec['personas'] ?? []), 'id');
+        $personas = $project->personas()->whereIn('public_id', $specPersonaIds)->with('personaAttributes.signals')->get();
+
         return [
             'project' => $project,
             'spec' => $spec,
-            'personas' => $project->personas()->with('personaAttributes.signals')->get(),
+            'personas' => $personas,
+            'personasReplaced' => $personas->count() < count($specPersonaIds),
             'warnings' => $spec->warnings()->with('persona:id,name')->get()
                 ->sortByDesc(static fn ($w): int => $w->severity->rank())->values(),
         ];

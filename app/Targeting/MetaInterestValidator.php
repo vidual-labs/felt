@@ -134,7 +134,8 @@ final class MetaInterestValidator
         }
 
         similar_text($a, $b, $percent);
-        if ($a !== '' && $b !== '' && (str_contains($a, $b) || str_contains($b, $a))) {
+        // Containment counts only for whole words ("tea" in "green tea", not "tee" in "teenagers").
+        if ($a !== '' && $b !== '' && (self::containsWords($a, $b) || self::containsWords($b, $a))) {
             return max($percent, 80.0);
         }
 
@@ -147,6 +148,11 @@ final class MetaInterestValidator
         }
 
         return $percent;
+    }
+
+    private static function containsWords(string $haystack, string $needle): bool
+    {
+        return preg_match('/(?<![\p{L}\p{N}])'.preg_quote($needle, '/').'(?![\p{L}\p{N}])/u', $haystack) === 1;
     }
 
     /**

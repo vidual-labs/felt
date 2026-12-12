@@ -65,11 +65,16 @@ docs/PLAN.md       Architecture plan and decisions from phase 0
 - **`client_confidential` never reaches a cloud client.** Enforced three times: router (`clientFor`), router
   re-check in `complete()`, and inside `CloudLlm` / fake cloud. No fallback from local to cloud. Web search is
   public-only. Classification propagates with `DataClassification::highest()`: anything derived from the
-  confidential briefing is confidential (briefing signal → refined attributes → that persona's targeting draft).
+  confidential briefing is confidential (briefing signal → refined attributes → that persona's targeting draft
+  → exclusions it contributes to other personas). With a live cloud model but no local model, the briefing is
+  skipped (`PersonaRefiner::skipsBriefing`) and a `briefing_not_used` warning is stored, never faked.
 - **Every external API sits behind an interface with a fake.** `ConnectorServiceProvider` binds the fake when
   keys are missing or `FELT_FAKE_CONNECTORS=true`. Tests never call live APIs (`Http::preventStrayRequests()`).
 - Model output is structured JSON validated against `resources/schemas/llm/*.json` with retries.
-- All long work is queued; the UI polls (`wire:poll`) while `ProjectStatus::isBusy()`.
+- All long work is queued; the UI polls (`wire:poll`) while `ProjectStatus::isBusy()`. A run starts only through
+  `Project::claimRun()` (atomic conditional update that sets a new `run_id`); every job carries the run id and
+  does nothing when it is no longer current. Jobs have `failed()` handlers that release the project.
+- The crawler fetches only public addresses (`Support/PublicUrl`); stored errors pass through `Support/Redact`.
 - Specs are immutable once stored; a rebuild creates the next version. Every spec is validated against
   `targeting-spec.v1.json` before it is written.
 
@@ -77,7 +82,8 @@ docs/PLAN.md       Architecture plan and decisions from phase 0
 
 - Five dimensions (market relationship, reach, decision mode, campaign goal, ticket size) drive the research
   plan (`ResearchPlanner`), persona types (`PersonaTypePlanner`) and platform recommendation.
-- 3–6 personas, always exactly one negative persona; its interests and keywords become exclusions/negatives
+- 3–6 personas, always exactly one negative persona (schema plus `PersonaGenerator::checkPersonaSet`, fed back
+  to the model on retry); its interests and keywords become exclusions/negatives
   of the positive personas.
 - Evidence: `sourced` needs ≥1 real linked signal, `plausible` ≥2, otherwise `hypothesis`. Model claims are
   only ever downgraded, never upgraded. Every signal keeps source URL and retrieval time.

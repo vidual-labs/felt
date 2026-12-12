@@ -16,7 +16,11 @@ final class SpyLlm implements LlmClient
     /** @var list<LlmRequest> */
     public array $requests = [];
 
-    public function __construct(private readonly LlmClient $inner) {}
+    /** @param  bool|null  $reportsFake  override isFake(), e.g. to make a fake stand in for a live client */
+    public function __construct(
+        private readonly LlmClient $inner,
+        private readonly ?bool $reportsFake = null,
+    ) {}
 
     public function name(): string
     {
@@ -35,7 +39,7 @@ final class SpyLlm implements LlmClient
 
     public function isFake(): bool
     {
-        return $this->inner->isFake();
+        return $this->reportsFake ?? $this->inner->isFake();
     }
 
     public function complete(LlmRequest $request): LlmResponse

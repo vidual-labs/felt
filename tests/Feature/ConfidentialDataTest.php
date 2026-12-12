@@ -62,6 +62,46 @@ final class ConfidentialDataTest extends TestCase
         $this->assertContains('client_confidential', array_column($spec->spec['personas'], 'classification'));
     }
 
+    public function test_without_a_local_model_the_briefing_is_left_out_with_a_warning(): void
+    {
+        // Live cloud model, but no local model configured: the fake local model must not invent briefing attributes.
+        $cloud = new SpyLlm(new FakeLlm(cloud: true), reportsFake: false);
+        $local = new SpyLlm(new FakeLlm(cloud: false));
+        $this->app->instance(LlmRouter::class, new LlmRouter($cloud, $local));
+
+        $this->actingAs(User::factory()->create());
+        $project = Project::factory()->withConfidentialNotes(self::SECRET)->create();
+
+        Livewire::test(Show::class, ['project' => $project])->call('runAll');
+        $this->assertSame(ProjectStatus::Ready, $project->refresh()->status, (string) $project->last_error);
+
+        $this->assertSame([], $local->requests);
+        foreach ($cloud->requests as $request) {
+            $this->assertStringNotContainsString('Bavarian Bank', $request->system.$request->prompt.json_encode($request->context));
+        }
+        $this->assertFalse($project->signals()->where('classification', DataClassification::ClientConfidential)->exists());
+        $this->assertContains('briefing_not_used', array_column($project->latestSpec?->spec['warnings'] ?? [], 'code'));
+    }
+
+    public function test_exclusions_from_a_confidential_negative_persona_mark_the_personas_using_them(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $project = Project::factory()->create();
+        $component = Livewire::test(Show::class, ['project' => $project])->call('runAll');
+
+        $negative = $project->personas()->get()->first(static fn ($p): bool => $p->isNegative());
+        $this->assertNotNull($negative);
+        $negative->personaAttributes()->firstOrFail()->update(['classification' => DataClassification::ClientConfidential]);
+
+        $component->call('buildSpec');
+
+        $spec = $project->refresh()->latestSpec;
+        $this->assertSame(2, $spec?->version, (string) $project->last_error);
+        foreach ($spec->spec['personas'] as $entry) {
+            $this->assertSame('client_confidential', $entry['classification'], $entry['name']);
+        }
+    }
+
     public function test_the_briefing_is_encrypted_at_rest(): void
     {
         $project = Project::factory()->withConfidentialNotes(self::SECRET)->create();

@@ -123,5 +123,7 @@ final class MetaInterestValidatorTest extends TestCase
         $this->assertGreaterThanOrEqual(80.0, MetaInterestValidator::similarity('wine', 'natural wine'));
         $this->assertGreaterThanOrEqual(75.0, MetaInterestValidator::similarity('craft beer bars', 'craft beer'));
         $this->assertLessThan(MetaInterestValidator::MIN_SIMILARITY, MetaInterestValidator::similarity('students', 'restaurants'));
+        $this->assertLessThan(MetaInterestValidator::MIN_SIMILARITY, MetaInterestValidator::similarity('tee', 'Teenagers'), 'a fragment of a word is not a match');
+        $this->assertLessThan(MetaInterestValidator::MIN_SIMILARITY, MetaInterestValidator::similarity('art', 'Martial arts'));
     }
 }

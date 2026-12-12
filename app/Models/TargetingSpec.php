@@ -46,7 +46,7 @@ class TargetingSpec extends Model
     {
         // The JSON column is validated against the versioned schema before every write.
         static::saving(static function (TargetingSpec $spec): void {
-            if ($spec->exists && $spec->isDirty('spec')) {
+            if ($spec->exists && $spec->isDirty()) {
                 throw new LogicException('Targeting specs are immutable. Build a new version instead.');
             }
             app(SpecSchemaValidator::class)->assertValid($spec->spec);

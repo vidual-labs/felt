@@ -19,6 +19,8 @@ felt is part of the vidual labs suite, built for a single agency installation, a
   they decide which sources are researched, which persona types are built and which platform is recommended.
 - **Queued research.** Website crawl, web research, Keyword Planner, Google reviews and Meta Ad Library
   run as queued jobs, and the UI shows live progress. Every signal stores its source URL and retrieval time.
+  Web research keeps only findings from pages the search actually returned. Only one run per project can be
+  active; a stalled run is released by the scheduled `felt:reap-stuck` command.
 - **Persona engine.** 3–6 personas, always including exactly one negative persona. Each attribute is
   `sourced` (stated in at least one linked source), `plausible` (inferred from two or more signals) or
   `hypothesis` (needs verification). Model claims are only ever downgraded, never upgraded.
@@ -139,7 +141,7 @@ else is optional or has a sensible default.
 | `FELT_LLM_STRUCTURED_RETRIES` | Retries when model output does not match its JSON schema. |
 | `ANTHROPIC_API_KEY` | Cloud model (Claude, with web search). Without it a fake cloud model is used. |
 | `ANTHROPIC_MODEL`, `ANTHROPIC_EFFORT`, `ANTHROPIC_MAX_TOKENS`, `ANTHROPIC_WEB_SEARCH_MAX_USES`, `ANTHROPIC_TIMEOUT` | Model id, reasoning effort, output limit, web searches per request, timeout in seconds. |
-| `LOCAL_LLM_BASE_URL` | OpenAI-compatible endpoint of your local model, e.g. a llama.cpp server at `http://host.docker.internal:8080/v1`. Without it a fake local model is used. |
+| `LOCAL_LLM_BASE_URL` | OpenAI-compatible endpoint of your local model, e.g. a llama.cpp server at `http://host.docker.internal:8080/v1`. Without it, a confidential briefing is left out (with a warning) whenever the cloud model is live; in full demo mode a fake local model is used. |
 | `LOCAL_LLM_API_KEY`, `LOCAL_LLM_MODEL`, `LOCAL_LLM_MAX_TOKENS`, `LOCAL_LLM_TIMEOUT` | Optional key, model name, output limit and timeout for the local endpoint. |
 
 ### Ad platforms and data sources
@@ -153,7 +155,7 @@ else is optional or has a sensible default.
 | `GOOGLE_ADS_LOGIN_CUSTOMER_ID` | Manager account id when you access the customer through an MCC. |
 | `GOOGLE_ADS_API_VERSION`, `GOOGLE_ADS_CURRENCY` | API version; currency for CPC values. |
 | `GOOGLE_PLACES_API_KEY` | Google Places API (reviews of the client and its competitors). |
-| `FELT_CRAWLER_MAX_PAGES`, `FELT_CRAWLER_TIMEOUT`, `FELT_CRAWLER_USER_AGENT` | Website crawler limits and user agent. The crawler needs no key and is live unless `FELT_FAKE_CONNECTORS=true`. |
+| `FELT_CRAWLER_MAX_PAGES`, `FELT_CRAWLER_TIMEOUT`, `FELT_CRAWLER_USER_AGENT` | Website crawler limits and user agent. The crawler needs no key and is live unless `FELT_FAKE_CONNECTORS=true`. It only fetches public hosts on ports 80/443 (no private or internal addresses), follows at most three redirects and reads at most 2 MB per page. |
 | `FELT_MIN_MONTHLY_SEARCH_VOLUME` | A persona whose keywords add up to fewer monthly searches gets a low-volume warning. |
 
 Reach thresholds per reach dimension are in `config/felt.php`.
@@ -187,7 +189,11 @@ Each piece of data that goes into a model call is classified as `public` or `cli
   persona's targeting draft.
 - One `LlmRouter` makes every model call. The rule is enforced three times: the router picks the client, it
   re-checks before sending, and the cloud client itself refuses confidential requests. There is **no
-  fallback** from local to cloud. If no local model is configured, the fake local model is used instead.
+  fallback** from local to cloud. If no local model is configured but the cloud model is live, the briefing
+  is not used at all and the spec carries a "briefing not used" warning. Only in full demo mode (both models
+  fake) does the fake local model stand in.
+- Exclusions taken from a briefing-enriched negative persona mark every persona that uses them as
+  confidential-derived as well.
 - The briefing is encrypted at rest. Tests assert that confidential text never appears in a cloud request.
 
 ## Targeting spec (JSON)

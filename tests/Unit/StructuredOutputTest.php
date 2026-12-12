@@ -9,6 +9,7 @@ use App\Llm\Exceptions\StructuredOutputFailed;
 use App\Llm\LlmRouter;
 use App\Llm\PromptRenderer;
 use App\Llm\StructuredOutput;
+use App\Personas\PersonaGenerator;
 use App\Support\JsonSchemaValidator;
 use Tests\Support\RecordingLlm;
 use Tests\TestCase;
@@ -39,6 +40,31 @@ final class StructuredOutputTest extends TestCase
         $this->assertCount(3, $cloud->requests);
         $this->assertStringContainsString('did not match the required JSON schema', $cloud->requests[2]->prompt);
         $this->assertNotNull($cloud->requests[0]->schema);
+    }
+
+    public function test_extra_rules_are_checked_and_fed_back_like_schema_errors(): void
+    {
+        $second = str_replace('Natural wines', 'Orange wines', self::VALID);
+        $cloud = new RecordingLlm(cloud: true, answers: [self::VALID, $second]);
+
+        $result = $this->structured($cloud)->generate(
+            'website_signals', $this->vars(), DataClassification::Public, schema: 'signals',
+            check: static fn (array $data): array => $data['signals'][0]['title'] === 'Natural wines' ? ['Pick a different title.'] : [],
+        );
+
+        $this->assertSame(2, $result->attempts);
+        $this->assertSame('Orange wines', $result->data['signals'][0]['title']);
+        $this->assertStringContainsString('Pick a different title.', $cloud->requests[1]->prompt);
+    }
+
+    public function test_the_persona_set_needs_three_to_six_personas_with_exactly_one_negative(): void
+    {
+        $set = static fn (string ...$types): array => ['personas' => array_map(static fn (string $t): array => ['type' => $t], $types)];
+
+        $this->assertSame([], PersonaGenerator::checkPersonaSet($set('buyer', 'user', 'negative')));
+        $this->assertCount(1, PersonaGenerator::checkPersonaSet($set('buyer', 'user', 'influencer')));
+        $this->assertCount(1, PersonaGenerator::checkPersonaSet($set('buyer', 'negative', 'negative')));
+        $this->assertCount(2, PersonaGenerator::checkPersonaSet($set('buyer', 'user')));
     }
 
     public function test_it_gives_up_after_the_configured_retries(): void

@@ -20,6 +20,7 @@ enum WarningCode: string
     case LowSearchVolume = 'low_search_volume';
     case HypothesisHeavy = 'hypothesis_heavy';
     case SourceFailed = 'source_failed';
+    case BriefingNotUsed = 'briefing_not_used';
 
     public function label(): string
     {
@@ -36,6 +37,7 @@ enum WarningCode: string
             self::LowSearchVolume => 'Low search volume',
             self::HypothesisHeavy => 'Mostly hypotheses',
             self::SourceFailed => 'Source failed',
+            self::BriefingNotUsed => 'Briefing not used',
         };
     }
 }
