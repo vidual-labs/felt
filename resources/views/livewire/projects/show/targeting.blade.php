@@ -8,7 +8,7 @@
 @else
     @php $data = $this->spec->spec; @endphp
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
             <label for="spec-version" class="text-sm text-ink-soft">Version</label>
             <select id="spec-version" wire:model.live="version" class="input w-auto">
                 @foreach ($this->specs as $s)
@@ -21,6 +21,11 @@
         </div>
         <a href="{{ route('projects.spec.download', ['project' => $project, 'version' => $this->spec->version]) }}" class="btn-secondary">Download JSON v{{ $this->spec->version }}</a>
     </div>
+    <p class="-mt-3 mb-5 flex flex-wrap items-center gap-x-2 text-xs text-ink-soft">
+        <span>API, latest version (add <code>?version=N</code> for another; token needs <code>spec:read</code>):</span>
+        <code class="min-w-0 break-all rounded bg-paper px-1.5 py-0.5 font-mono text-ink">{{ route('api.projects.spec', $project) }}</code>
+        <x-copy-button :text="route('api.projects.spec', $project)" label="Copy URL" />
+    </p>
 
     @if ($this->spec->version !== $this->specs->first()?->version)
         <div class="mb-5 rounded-md border border-l-4 border-line border-l-info bg-card px-4 py-3 text-sm" role="status">
