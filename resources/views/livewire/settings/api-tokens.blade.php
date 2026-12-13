@@ -34,6 +34,7 @@
                     <th scope="col" class="px-4 py-2.5 font-medium">Name</th>
                     <th scope="col" class="px-4 py-2.5 font-medium">Created</th>
                     <th scope="col" class="px-4 py-2.5 font-medium">Last used</th>
+                    <th scope="col" class="px-4 py-2.5 font-medium">Expires</th>
                     <th scope="col" class="px-4 py-2.5"><span class="sr-only">Actions</span></th>
                 </tr>
             </thead>
@@ -43,12 +44,13 @@
                         <td class="px-4 py-3 font-medium">{{ $token->name }}</td>
                         <td class="px-4 py-3 text-ink-soft">{{ $token->created_at?->format('Y-m-d') }}</td>
                         <td class="px-4 py-3 text-ink-soft">{{ $token->last_used_at?->diffForHumans() ?? 'Never' }}</td>
+                        <td class="px-4 py-3 text-ink-soft">{{ $token->expires_at?->format('Y-m-d') ?? 'Never' }}</td>
                         <td class="px-4 py-3 text-right">
                             <button type="button" wire:click="revoke({{ $token->id }})" wire:confirm="Revoke “{{ $token->name }}”? Tools using it lose access immediately." class="text-sm text-danger hover:underline">Revoke</button>
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="px-4 py-8 text-center text-ink-soft">No tokens yet.</td></tr>
+                    <tr><td colspan="5" class="px-4 py-8 text-center text-ink-soft">No tokens yet.</td></tr>
                 @endforelse
             </tbody>
         </table>

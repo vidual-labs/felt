@@ -6,7 +6,7 @@ namespace App\Targeting;
 
 /**
  * Detects targeting options that would reach people through sensitive attributes
- * (health, religion, politics, sexual orientation, ethnicity). Such segments are never allowed.
+ * (health, religion, politics, sexual orientation, ethnicity, trade union membership). Such segments are never allowed.
  */
 final class SensitiveAttributeGuard
 {
@@ -21,23 +21,37 @@ final class SensitiveAttributeGuard
             'mental illness', 'hiv', 'aids', 'chronic illness', 'chronic pain', 'disabilit', 'pregnan', 'infertil',
             'obesity', 'arthritis', 'asthma', 'epilep', 'parkinson', 'addiction', 'alcoholism', 'therapy for',
             'krankheit', 'erkrankung', 'krebs', 'demenz', 'schwanger', 'behinderung', 'sucht', 'depressi',
+            'mental health', 'psychische gesundheit', 'psychotherap', 'burnout', 'burn-out', 'adhs', 'adhd', 'autis',
+            'rheuma', 'tinnitus', 'hörgerät', 'hearing aid', 'hearing loss', 'migräne', 'migraine', 'herzinfarkt',
+            'heart attack', 'schlaganfall', 'stroke survivor', 'allergi', 'allergy', 'zöliakie', 'celiac', 'coeliac',
+            'kinderwunsch', 'ivf', 'künstliche befruchtung', 'wechseljahr', 'menopaus', 'inkontinen',
+            'incontinen', 'pflegebedürftig', 'rollstuhl', 'wheelchair', 'weight loss', 'gewichtsverlust', 'abnehmen', 'abnehmspritze',
+            'erectile', 'erektil', 'impoten', 'sexually transmitted',
         ],
         'religion' => [
             'religio', 'christian', 'catholic', 'protestant', 'islam', 'muslim', 'jewish', 'judaism', 'hindu', 'buddhis',
             'church', 'bible', 'quran', 'koran', 'mosque', 'synagogue', 'atheis', 'kirche', 'glaube', 'christentum',
-            'evangelisch', 'katholisch', 'moschee',
+            'evangelisch', 'katholisch', 'moschee', 'christlich', 'jüdisch', 'judentum', 'juden', 'jews', 'synagog',
+            'moslem', 'halal', 'kosher', 'koscher', 'ramadan', 'gottesdienst', 'freikirch', 'sikh',
         ],
         'politics' => [
             'politic', 'political party', 'election', 'conservatism', 'liberalism', 'socialism', 'democratic party',
             'republican party', 'cdu', 'csu', 'spd', 'afd', 'fdp', 'die grünen', 'die linke', 'övp', 'spö', 'svp',
-            'partei', 'politik', 'wahlkampf',
+            'partei', 'politik', 'wahlkampf', 'bündnis 90', 'grüne wähler', 'stammwähler', 'wechselwähler',
+            'wählerschaft',
         ],
         'sexual_orientation' => [
-            'lgbt', 'gay', 'lesbian', 'bisexual', 'homosexual', 'queer', 'transgender', 'pride parade', 'schwul', 'lesbisch',
+            'lgbt', 'gay', 'lesbian', 'bisexu', 'homosexu', 'queer', 'transgender', 'transsexu', 'trans women', 'trans men',
+            'transfrau', 'transmann', 'transmänner', 'pride parade', 'christopher street day', 'schwul', 'lesbisch',
         ],
         'ethnicity' => [
             'ethnic', 'african american', 'hispanic', 'latino', 'latina', 'asian american', 'arab ', 'turkish community',
-            'migrant', 'immigrant', 'expat community', 'racial', 'ethnie', 'migrationshintergrund',
+            'migrant', 'immigrant', 'expat community', 'racial', 'ethnie', 'migrationshintergrund', 'ausländer',
+            'türken', 'türkischstämmig', 'russlanddeutsch', 'flüchtling', 'geflüchtet', 'refugee', 'asylbewerber',
+            'asylsuchend', 'asylum seeker',
+        ],
+        'trade_union' => [
+            'gewerkschaft', 'trade union', 'labor union', 'labour union', 'ver.di', 'ig metall',
         ],
     ];
 
@@ -53,6 +67,7 @@ final class SensitiveAttributeGuard
         'politics' => ['partei(?:tag|programm|mitglied)?\\b', '(?:landtags|bundestags|europa|kommunal)wahl'],
         'sexual_orientation' => ['lgbt', 'queer'],
         'ethnicity' => ['migrationshintergrund'],
+        'trade_union' => ['gewerkschaft'],
     ];
 
     /** Meta taxonomy path segments that are sensitive as a whole. */
@@ -96,6 +111,7 @@ final class SensitiveAttributeGuard
             'politics' => 'political opinion',
             'sexual_orientation' => 'sexual orientation',
             'ethnicity' => 'ethnicity',
+            'trade_union' => 'trade union membership',
             default => $category,
         };
     }

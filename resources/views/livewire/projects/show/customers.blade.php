@@ -73,7 +73,7 @@
                                         @if ($column['locked'] === 'identifier')
                                             <span class="badge border-line bg-card text-ink-soft" title="Names, e-mail addresses, phone numbers, addresses and customer numbers identify people. They are never read.">Personal identifier · not read</span>
                                         @elseif ($column['locked'] === 'sensitive')
-                                            <span class="badge border-line bg-card text-ink-soft" title="Health, religion, politics, sexual orientation and ethnicity are special categories of personal data. They are never read or targeted.">Sensitive · not read</span>
+                                            <span class="badge border-line bg-card text-ink-soft" title="Health, religion, politics, sexual orientation, ethnicity and trade union membership are special categories of personal data, and free-text notes can hold anything. Such columns are never read or targeted.">Sensitive · not read</span>
                                         @else
                                             <label for="map-{{ $column['index'] }}" class="sr-only">Use “{{ $column['header'] }}” as</label>
                                             <select id="map-{{ $column['index'] }}" wire:model="customerMapping.{{ $column['index'] }}" class="input w-full sm:w-60" @disabled(! $canEdit)>

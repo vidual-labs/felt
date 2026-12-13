@@ -17,7 +17,7 @@ final class ColumnDetector
     /** Headers that are identifiers when they are the whole header. */
     private const IDENTIFIER_EXACT = [
         'name', 'id', 'mail', 'kunde', 'customer', 'firma', 'company', 'unternehmen', 'kontakt', 'contact',
-        'ansprechpartner', 'nr', 'nummer', 'number', 'adresse', 'address', 'anschrift', 'ip',
+        'ansprechpartner', 'nr', 'nummer', 'number', 'adresse', 'address', 'anschrift', 'ip', 'str', 'no',
     ];
 
     /** Header word starts that always mean an identifier. */
@@ -29,7 +29,15 @@ final class ColumnDetector
         'customer no', 'user id', 'userid', 'steuernummer', 'steuer id', 'ust id', 'vat id', 'ip adresse',
         'ip address', 'firmenname', 'company name', 'kontaktperson', 'contact person', 'username', 'benutzername',
         'login', 'passwort', 'password', 'sozialversicherung', 'social security', 'ausweis', 'passport',
+        'kd nr', 'kdnr', 'kunden nr', 'kundennr', 'kundenname', 'kunden name', 'name des', 'customer name', 'client name',
+        'ansprechpartner', 'lieferadresse', 'rechnungsadresse', 'postanschrift', 'anschrift', 'str ', 'hausnr', 'rufnummer',
+        'kontoinhaber', 'account holder', 'versichertennummer', 'insurance number', 'personalnummer', 'mitgliedsnummer',
+        'mitglieds nr', 'member id', 'membership number', 'matrikelnummer', 'geburtsort', 'place of birth', 'kfz kennzeichen',
+        'kennzeichen', 'license plate', 'licence plate',
     ];
+
+    /** Headers whose last word ends like this name a per-person number ("Mitgliedsnummer", "Kd. Nr."). */
+    private const IDENTIFIER_SUFFIX = '/(?:nummer|(?<![\p{L}])(?:nr|no))$/u';
 
     /** Header words for GDPR special categories that the targeting guard does not phrase as headers. */
     private const SENSITIVE_WORDS = [
@@ -37,7 +45,11 @@ final class ColumnDetector
         'behinderung', 'disability', 'schwerbehindert', 'pflegegrad', 'nationalität', 'nationalitaet',
         'staatsangehörigkeit', 'staatsangehoerigkeit', 'nationality', 'citizenship', 'ethnie', 'ethnicity',
         'migrationshintergrund', 'sexuelle orientierung', 'sexual orientation', 'gewerkschaft', 'union membership',
-        'partei', 'political',
+        'partei', 'political', 'allergi', 'krankenkasse', 'krankenversicherung', 'health insurance', 'blutgruppe',
+        'blood type', 'medikament', 'medication', 'befund', 'arzt', 'therapie', 'gesundheit', 'health',
+        // Free text can hold anything about a person.
+        'notiz', 'notes', 'bemerkung', 'anmerkung', 'kommentar', 'comment', 'freitext', 'free text', 'remarks',
+        'beschreibung', 'description', 'nachricht', 'message',
     ];
 
     public function __construct(private readonly SensitiveAttributeGuard $guard) {}
@@ -98,7 +110,8 @@ final class ColumnDetector
      */
     private function lockReason(string $header, array $values): ?string
     {
-        if (in_array($header, self::IDENTIFIER_EXACT, true) || self::hasWord($header, self::IDENTIFIER_WORDS)) {
+        if (in_array($header, self::IDENTIFIER_EXACT, true) || self::hasWord($header, self::IDENTIFIER_WORDS)
+            || preg_match(self::IDENTIFIER_SUFFIX, $header) === 1) {
             return 'identifier';
         }
         if (self::hasWord($header, self::SENSITIVE_WORDS) || $this->guard->check($header) !== null) {

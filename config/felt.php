@@ -34,6 +34,12 @@ return [
         'enabled' => (bool) env('FELT_LANDING_ENABLED', true),
     ],
 
+    /*
+    | Lifetime of new API tokens in days; 0 means they never expire. Expired tokens are rejected and
+    | pruned by the scheduler.
+    */
+    'api_token_days' => (int) env('FELT_API_TOKEN_DAYS', 180),
+
     'admin' => [
         'name' => env('FELT_ADMIN_NAME', 'Agency'),
         'email' => env('FELT_ADMIN_EMAIL'),

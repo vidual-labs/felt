@@ -87,4 +87,26 @@ final class HttpWebsiteCrawlerTest extends TestCase
         $this->assertFalse(PublicUrl::isPublicIp('192.168.1.10'));
         $this->assertTrue(PublicUrl::isPublicIp('8.8.8.8'));
     }
+
+    /**
+     * IPv6 forms that embed an IPv4 address reach that IPv4 host, so they must not slip past the check.
+     */
+    public function test_ipv6_forms_of_internal_addresses_are_blocked(): void
+    {
+        foreach ([
+            '::ffff:127.0.0.1', '::ffff:169.254.169.254', '::ffff:7f00:1', '0:0:0:0:0:ffff:10.0.0.1', '::127.0.0.1',
+            '64:ff9b::a9fe:a9fe', '2002:7f00:1::1', '2001:0:4136:e378:8000:63bf:3fff:fdd2', 'fec0::1', 'ff02::1',
+            '198.18.0.1', '192.0.0.1', '224.0.0.1', '0.0.0.0', 'not-an-ip',
+        ] as $ip) {
+            $this->assertFalse(PublicUrl::isPublicIp($ip), $ip);
+        }
+
+        foreach (['93.184.215.14', '1.1.1.1', '::ffff:8.8.8.8', '2a00:1450:4001:80b::200e', '2606:4700:4700::1111'] as $ip) {
+            $this->assertTrue(PublicUrl::isPublicIp($ip), $ip);
+        }
+
+        $url = new PublicUrl(static fn (string $host): array => ['::ffff:169.254.169.254']);
+        $this->assertFalse($url->allows('http://[::ffff:169.254.169.254]/latest/meta-data/'));
+        $this->assertFalse($url->allows('https://rebind.example/'));
+    }
 }

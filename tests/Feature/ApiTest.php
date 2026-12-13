@@ -105,6 +105,32 @@ final class ApiTest extends TestCase
         $this->assertSame(0, $user->tokens()->count());
     }
 
+    public function test_new_tokens_expire_and_expired_tokens_are_rejected(): void
+    {
+        $project = $this->projectWithSpec();
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        Livewire::test(ApiTokens::class)->set('name', 'vigilo')->call('create');
+        $this->assertEqualsWithDelta(now()->addDays(180)->getTimestamp(), $user->tokens()->sole()->expires_at?->getTimestamp(), 5);
+        auth()->logout();
+        $this->app['auth']->forgetGuards();
+
+        $expired = User::factory()->create()->createToken('old', [ApiTokens::ABILITY], now()->subMinute())->plainTextToken;
+        $this->getJson("/api/projects/{$project->public_id}/spec", ['Authorization' => 'Bearer '.$expired])->assertUnauthorized();
+
+        config(['felt.api_token_days' => 0]);
+        $this->assertNull(ApiTokens::expiresAt());
+    }
+
+    public function test_responses_carry_security_headers(): void
+    {
+        $response = $this->get('/login');
+
+        $response->assertHeader('X-Frame-Options', 'DENY')
+            ->assertHeader('Content-Security-Policy', "frame-ancestors 'none'")
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
+
     public function test_the_token_command_prints_a_token(): void
     {
         User::factory()->create(['email' => 'ops@agency.test']);

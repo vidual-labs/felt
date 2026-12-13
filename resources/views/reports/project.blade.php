@@ -258,7 +258,7 @@
     @endforelse
 
     <h2>Method</h2>
-    <p class="muted">felt researched public signals (website, web research with citations, keyword data, reviews, ad library) and kept the source URL and retrieval time for each. Personas were generated from those signals; every attribute carries an evidence level. Every Meta interest was checked against the Meta targeting search and replaced by the closest real option or dropped. Sensitive attributes (health, religion, politics, sexual orientation, ethnicity) are never used for targeting. Client data from the confidential briefing and from the customer list was processed by a local model only; customer data was reduced to aggregates of at least 5 customers before any use.</p>
+    <p class="muted">felt researched public signals (website, web research with citations, keyword data, reviews, ad library) and kept the source URL and retrieval time for each. Personas were generated from those signals; every attribute carries an evidence level. Every Meta interest was checked against the Meta targeting search and replaced by the closest real option or dropped. Sensitive attributes (health, religion, politics, sexual orientation, ethnicity, trade union membership) are never used for targeting. Client data from the confidential briefing and from the customer list was processed by a local model only; customer data was reduced to aggregates of at least 5 customers before any use.</p>
     <p class="faint">Connectors: {{ collect($data['provenance']['connectors'] ?? [])->map(fn ($mode, $name) => str_replace('_', ' ', $name).' '.$mode)->implode(', ') }} · Models: cloud {{ $data['provenance']['llm']['cloud'] ?? '–' }}, local {{ $data['provenance']['llm']['local'] ?? '–' }}</p>
 </div>
 </body>

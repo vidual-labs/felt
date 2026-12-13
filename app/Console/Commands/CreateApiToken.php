@@ -23,7 +23,7 @@ final class CreateApiToken extends Command
             return self::FAILURE;
         }
 
-        $token = $user->createToken((string) $this->argument('name'), [ApiTokens::ABILITY]);
+        $token = $user->createToken((string) $this->argument('name'), [ApiTokens::ABILITY], ApiTokens::expiresAt());
         $this->line($token->plainTextToken);
         $this->comment('Store it now; it cannot be shown again.');
 

@@ -87,6 +87,24 @@ final class CustomerDataTest extends TestCase
         }
     }
 
+    public function test_german_identifier_health_and_free_text_headers_are_locked(): void
+    {
+        $columns = app(ColumnDetector::class)->detect([
+            'Kd-Nr.', 'Kundenname', 'Lieferadresse', 'Str.', 'Hausnr.', 'Mitgliedsnummer', 'Geburtsort',
+            'Allergien', 'Krankenkasse', 'Notizen', 'PLZ', 'Branche',
+        ], []);
+        $locked = array_column($columns, 'locked', 'header');
+
+        foreach (['Kd-Nr.', 'Kundenname', 'Lieferadresse', 'Str.', 'Hausnr.', 'Mitgliedsnummer', 'Geburtsort'] as $header) {
+            $this->assertSame('identifier', $locked[$header], $header);
+        }
+        foreach (['Allergien', 'Krankenkasse', 'Notizen'] as $header) {
+            $this->assertSame('sensitive', $locked[$header], $header);
+        }
+        $this->assertNull($locked['PLZ']);
+        $this->assertNull($locked['Branche']);
+    }
+
     public function test_e_mail_and_phone_values_lock_a_column_whatever_its_header(): void
     {
         $rows = array_map(static fn (int $i): array => ['info'.$i.'@example.org', '+43 1 '.(500000 + $i), 'Wien'], range(1, 30));

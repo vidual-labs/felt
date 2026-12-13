@@ -342,7 +342,7 @@
             <div class="guard">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m6.5 6.5 11 11"/></svg>
                 <h3>Sensitive segments stay out</h3>
-                <p>Health, religion, politics, sexual orientation and ethnicity are never targeted. They are excluded and flagged as critical.</p>
+                <p>Health, religion, politics, sexual orientation, ethnicity and trade union membership are never targeted. They are excluded and flagged as critical.</p>
             </div>
             <div class="guard">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3Z"/><path d="M12 9v4M12 16h.01"/></svg>
