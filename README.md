@@ -122,7 +122,7 @@ state.
   - Special ad categories (employment, housing, credit/financial products, social issues/politics). felt
     applies the restrictions automatically: age, gender, postal codes, exclusions, lookalikes and a minimum
     radius.
-  - Sensitive attributes (health, religion, politics, sexual orientation, ethnicity) are excluded and flagged.
+  - Sensitive attributes (health, religion, politics, sexual orientation, ethnicity, trade union membership) are excluded and flagged.
   - Persona overlap, low reach and low search volume.
 - **Outputs:** persona cards in the web UI, a report as web page and PDF, a versioned JSON download, and
   `GET /api/projects/{id}/spec` behind a Sanctum token.
@@ -204,6 +204,7 @@ else is optional or has a sensible default.
 | `APP_URL` | Public URL; used for links in the API (`spec_url`). |
 | `APP_LOCALE`, `APP_FALLBACK_LOCALE`, `APP_FAKER_LOCALE` | Laravel locale settings (UI is English). |
 | `FELT_PORT` | Host port Docker Compose publishes the app on (default `8000`). |
+| `FELT_API_TOKEN_DAYS` | Days until a new API token expires (default `180`; `0` = never). Tokens created before this setting existed do not expire; revoke and recreate them. |
 | `FELT_LANDING_ENABLED` | `true` (default) shows the public landing page at `/` to guests; `false` sends `/` to the login form. Signed-in operators always go to their clients. |
 | `PHP_CLI_SERVER_WORKERS` | Parallel PHP workers for the web server in the container. |
 | `BCRYPT_ROUNDS`, `LOG_*`, `MAIL_MAILER`, `BROADCAST_CONNECTION`, `FILESYSTEM_DISK` | Standard Laravel settings. |
@@ -349,7 +350,7 @@ before it is saved. Shortened example, generated from the demo data:
 ### API
 
 Create a token under **API tokens** in the UI or with `php artisan felt:token {email}`. Tokens carry the
-ability `spec:read`.
+ability `spec:read` and expire after `FELT_API_TOKEN_DAYS` days (default 180; `0` means never).
 
 ```bash
 curl -H "Authorization: Bearer $FELT_TOKEN" https://felt.example.agency/api/projects

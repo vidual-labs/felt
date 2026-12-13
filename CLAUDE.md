@@ -96,7 +96,7 @@ docs/PLAN.md       Architecture plan and decisions from phase 0
   only ever downgraded, never upgraded. Every signal keeps source URL and retrieval time.
 - **Never output an unvalidated Meta interest.** Every interest/behaviour is checked via targeting search,
   replaced by the closest real option (`MetaInterestValidator::MIN_SIMILARITY`) or dropped, with a warning.
-- Sensitive segments (health, religion, politics, sexual orientation, ethnicity) are never targeted:
+- Sensitive segments (health, religion, politics, sexual orientation, ethnicity, trade union membership) are never targeted:
   `SensitiveAttributeGuard` excludes them and a critical warning is stored.
 - Special ad categories (employment, housing, financial products, social issues/politics) are detected and
   `SpecialAdCategoryPolicy` removes restricted options (age, gender, postal codes, exclusions, lookalikes).

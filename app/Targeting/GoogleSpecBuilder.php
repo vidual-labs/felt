@@ -104,7 +104,7 @@ final class GoogleSpecBuilder
     }
 
     /**
-     * Sensitive terms (health, religion, politics, sexual orientation, ethnicity) never reach the Google block.
+     * Sensitive terms (health, religion, politics, sexual orientation, ethnicity, trade union membership) never reach the Google block.
      */
     private function allowed(string $term, string $kind, Persona $persona, WarningBag $warnings): bool
     {

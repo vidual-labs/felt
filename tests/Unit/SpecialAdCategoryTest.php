@@ -38,6 +38,10 @@ final class SpecialAdCategoryTest extends TestCase
         $this->assertContains(SpecialAdCategory::SocialIssuesPolitics, $detect('Bürgermeisterwahl 2026: Informationen zum Kandidaten'));
         $this->assertContains(SpecialAdCategory::Employment, $detect('Stellenangebote in der Pflege, Pflegefachkraft (m/w/d)'));
         $this->assertContains(SpecialAdCategory::Housing, $detect('Neue Mietwohnungen und Eigentumswohnungen in Graz'));
+        $this->assertContains(SpecialAdCategory::Housing, $detect('Wir bauen Fertighäuser für Ihr Eigenheim'));
+        $this->assertContains(SpecialAdCategory::FinancialProducts, $detect('ETF-Sparplan und Altersvorsorge für Selbständige'));
+        $this->assertContains(SpecialAdCategory::FinancialProducts, $detect('Bequeme Ratenzahlung möglich'));
+        $this->assertContains(SpecialAdCategory::Employment, $detect('Personalvermittlung für IT-Fachkräfte'));
     }
 
     public function test_compound_matching_avoids_common_false_positives(): void
@@ -46,6 +50,8 @@ final class SpecialAdCategoryTest extends TestCase
 
         $this->assertSame([], $detect('Große Weinauswahl, akkreditierter Sommelier, Sieger im Wettbewerb 2025.'));
         $this->assertSame([], $detect('Gemütliche Ferienwohnung am See für Urlauber.'));
+        $this->assertSame([], $detect('Ambulanter Pflegedienst: unsere Pflegekräfte kommen zu Ihnen.'));
+        $this->assertSame([], $detect('Fahrradverleih und Bike rentals am Bodensee.'));
     }
 
     public function test_the_policy_removes_restricted_options(): void

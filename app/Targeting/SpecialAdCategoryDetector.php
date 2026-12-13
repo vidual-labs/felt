@@ -19,9 +19,9 @@ final class SpecialAdCategoryDetector
      * @var array<string, list<string>>
      */
     private const LEXICON = [
-        'EMPLOYMENT' => ['stellenangebot', 'stellenanzeige', 'stellenausschreibung', 'job', 'jobs', 'karriere', 'bewerbung', 'wir stellen ein', 'ausbildungsplatz', 'hiring', 'vacancy', 'job opening', 'career'],
-        'HOUSING' => ['wohnung', 'immobilie', 'miete', 'mietwohnung', 'makler', 'eigentumswohnung', 'apartment', 'real estate', 'housing', 'home for sale', 'wohnungsbau', 'property management', 'hausverwaltung'],
-        'FINANCIAL_PRODUCTS_SERVICES' => ['kredit', 'darlehen', 'finanzierung', 'versicherung', 'leasing', 'ratenkauf', 'geldanlage', 'credit card', 'kreditkarte', 'loan', 'mortgage', 'baufinanzierung', 'insurance', 'investment fund', 'brokerage', 'girokonto', 'bank account', 'hypothek'],
+        'EMPLOYMENT' => ['stellenangebot', 'stellenanzeige', 'stellenausschreibung', 'job', 'jobs', 'karriere', 'bewerbung', 'wir stellen ein', 'ausbildungsplatz', 'hiring', 'vacancy', 'job opening', 'career', 'stellenmarkt', 'jobbörse', 'azubi', 'personalvermittlung', 'personaldienstleist', 'zeitarbeit', 'arbeitnehmerüberlassung', 'recruiting', 'recruitment', 'mitarbeiter gesucht', 'mitarbeitende gesucht', 'verstärkung gesucht', 'wir suchen verstärkung'],
+        'HOUSING' => ['wohnung', 'immobilie', 'miete', 'mietwohnung', 'makler', 'eigentumswohnung', 'apartment', 'real estate', 'housing', 'home for sale', 'wohnungsbau', 'property management', 'hausverwaltung', 'fertighaus', 'eigenheim', 'bauträger', 'grundstück kaufen', 'grundstücksverkauf', 'haus kaufen', 'hauskauf', 'haus mieten', 'wg-zimmer', 'wg zimmer', 'wohnheim', 'studentenwohnheim', 'neubauprojekt', 'reihenhaus', 'doppelhaushälfte', 'einfamilienhaus', 'mehrfamilienhaus', 'mortgage broker', 'rental apartment', 'apartment for rent', 'house for rent'],
+        'FINANCIAL_PRODUCTS_SERVICES' => ['kredit', 'darlehen', 'finanzierung', 'versicherung', 'leasing', 'ratenkauf', 'geldanlage', 'credit card', 'kreditkarte', 'loan', 'mortgage', 'baufinanzierung', 'insurance', 'investment fund', 'brokerage', 'girokonto', 'bank account', 'hypothek', 'ratenzahlung', 'bauspar', 'altersvorsorge', 'etf', 'sparplan', 'krypto', 'crypto', 'bitcoin', 'sparkasse', 'volksbank', 'raiffeisen', 'vermögensberat', 'vermögensverwalt', 'finanzberat', 'finanzanlage', 'wealth management', 'pension plan', 'retirement plan', 'buy now pay later', 'tagesgeld', 'festgeld', 'aktiendepot', 'privatkredit', 'konsumkredit', 'schufa'],
         'ISSUES_ELECTIONS_POLITICS' => ['wahl ', 'wahlen ', 'wahlkampf', 'partei', 'election', 'petition', 'referendum', 'volksabstimmung', 'political', 'politisch', 'kandidat', 'bürgerinitiative'],
     ];
 
@@ -33,9 +33,9 @@ final class SpecialAdCategoryDetector
      * @var array<string, list<string>>
      */
     private const COMPOUNDS = [
-        'EMPLOYMENT' => ['\\([mwd]\\/[mwd]\\/[mwd]\\)', 'minijob', 'nebenjob', '(?<!wett)bewerb(?:ung|er)', 'stellenangebot', 'ausbildungsstelle'],
-        'HOUSING' => ['(?<!ferien)wohnung(?:en)?\\b', 'immobilien', 'mietwohnung', 'kaltmiete'],
-        'FINANCIAL_PRODUCTS_SERVICES' => ['(?<!ak)kredit', 'darlehen', 'finanzierung', 'versicherung', 'hypothek'],
+        'EMPLOYMENT' => ['\\([mwd]\\/[mwd]\\/[mwd]\\)', '\\([mwd]\\/[wmd]\\)', 'minijob', 'nebenjob', '(?<!wett)bewerb(?:ung|er)', 'stellenangebot', 'ausbildungsstelle', 'stellenbörse', 'jobportal'],
+        'HOUSING' => ['(?<!ferien)wohnung(?:en)?\\b', 'immobilien', 'mietwohnung', 'kaltmiete', 'fertighäuser', 'eigenheim', '(?:bau|wohn)grundstück', 'wohnanlage'],
+        'FINANCIAL_PRODUCTS_SERVICES' => ['(?<!ak)kredit', 'darlehen', 'finanzierung', 'versicherung', 'hypothek', 'bausparen', 'bausparvertrag', 'vorsorge(?:plan|vertrag|produkt)', 'etf-sparplan', '(?:aktien|wertpapier)depot', 'geldanlage', 'kryptowährung'],
         'ISSUES_ELECTIONS_POLITICS' => ['(?:bürgermeister|landtags|bundestags|europa|kommunal|gemeinderats|stadtrats|nationalrats|präsidentschafts)wahl', 'partei(?:tag|programm)?\\b'],
     ];
 

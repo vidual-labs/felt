@@ -32,6 +32,18 @@ final class SensitiveAttributeGuardTest extends TestCase
             'german compound: party' => ['Volkspartei', [], 'politics'],
             '"gesucht" is not addiction' => ['Pflegekraft gesucht', [], null],
             '"besucht" is not addiction' => ['Gut besuchte Weinbar', [], null],
+            'german sexual orientation' => ['Homosexuelle Singles', [], 'sexual_orientation'],
+            'german religion' => ['Jüdisches Leben', [], 'religion'],
+            'halal' => ['Halal food', [], 'religion'],
+            'german health: hearing aids' => ['Hörgeräte', [], 'health'],
+            'german health: fertility' => ['Kinderwunsch', [], 'health'],
+            'weight loss' => ['Abnehmen ohne Diät', [], 'health'],
+            'german ethnicity' => ['Flüchtlinge', [], 'ethnicity'],
+            'trade union' => ['Gewerkschaftsmitglieder', [], 'trade_union'],
+            '"Abnehmer" is a buyer' => ['Abnehmer im Großhandel', [], null],
+            '"Verdienst" is income' => ['Verdienstmöglichkeiten', [], null],
+            '"Std." is hours' => ['24 Std. Service', [], null],
+            'trans fat is food' => ['Trans fat free snacks', [], null],
         ];
     }
 

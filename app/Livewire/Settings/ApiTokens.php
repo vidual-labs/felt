@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Settings;
 
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -33,9 +34,17 @@ final class ApiTokens extends Component
     public function create(): void
     {
         $this->validate();
-        $this->plainToken = $this->user()->createToken(trim($this->name), [self::ABILITY])->plainTextToken;
+        $this->plainToken = $this->user()->createToken(trim($this->name), [self::ABILITY], self::expiresAt())->plainTextToken;
         $this->reset('name');
         unset($this->tokens);
+    }
+
+    /** When a token created now expires, from `felt.api_token_days` (0: never). */
+    public static function expiresAt(): ?CarbonImmutable
+    {
+        $days = (int) config('felt.api_token_days');
+
+        return $days > 0 ? CarbonImmutable::now()->addDays($days) : null;
     }
 
     public function revoke(int $tokenId): void

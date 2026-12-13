@@ -119,10 +119,11 @@ final class Show extends Component
      */
     public function updatedCustomerFile(): void
     {
-        $this->authorize('update', $this->project);
         $this->error = null;
 
         try {
+            // Inside the try: a refused upload must still lose its plaintext temporary copy.
+            $this->authorize('update', $this->project);
             $this->validate(['customerFile' => ['required', 'file', 'max:10240', 'mimes:csv,txt']], [
                 'customerFile.mimes' => 'Upload a CSV file (.csv or .txt).',
                 'customerFile.max' => 'The file is larger than 10 MB. Export only the columns you need.',
