@@ -40,6 +40,14 @@ return [
     */
     'api_token_days' => (int) env('FELT_API_TOKEN_DAYS', 180),
 
+    /*
+    | Reverse proxies whose X-Forwarded-* headers are trusted: empty (default) trusts none, "*" trusts
+    | any, or a comma-separated list of addresses / CIDR ranges. Set it when TLS ends in front of felt
+    | (Cloudflare Tunnel, Caddy, nginx) so felt builds https:// links. With "*", publish the app port
+    | on 127.0.0.1 only, so nothing but the proxy can reach felt and set those headers.
+    */
+    'trusted_proxies' => env('FELT_TRUSTED_PROXIES'),
+
     'admin' => [
         'name' => env('FELT_ADMIN_NAME', 'Agency'),
         'email' => env('FELT_ADMIN_EMAIL'),
