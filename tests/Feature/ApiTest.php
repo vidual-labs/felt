@@ -56,7 +56,7 @@ final class ApiTest extends TestCase
 
         $response->assertOk()
             ->assertHeader('X-Felt-Spec-Version', '1')
-            ->assertJsonPath('schema_version', '1.0.0')
+            ->assertJsonPath('schema_version', '2.0.0')
             ->assertJsonPath('project.id', $project->public_id)
             ->assertJsonPath('spec_version', 1);
         $this->assertEquals($project->latestSpec?->spec, $response->json());
@@ -87,7 +87,7 @@ final class ApiTest extends TestCase
         $spec = $project->latestSpec->spec ?? [];
         $spec['spec_version'] = 2;
         $spec['project']['dimensions']['ticket_size'] = $spec['project']['dimensions']['ticket_size'] === 'high' ? 'low' : 'high';
-        $project->targetingSpecs()->create(['version' => 2, 'schema_version' => '1.0.0', 'spec' => $spec]);
+        $project->targetingSpecs()->create(['version' => 2, 'schema_version' => $spec['schema_version'], 'spec' => $spec]);
     }
 
     public function test_the_diff_endpoint_compares_the_latest_version_with_the_one_before(): void

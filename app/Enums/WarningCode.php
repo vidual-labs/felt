@@ -24,6 +24,10 @@ enum WarningCode: string
     case CustomerDataStatisticsOnly = 'customer_data_statistics_only';
     case CustomerRegions = 'customer_regions';
     case CustomerSegmentNotCovered = 'customer_segment_not_covered';
+    case LinkedInOptionReplaced = 'linkedin_option_replaced';
+    case LinkedInOptionDropped = 'linkedin_option_dropped';
+    case LinkedInLocationUnresolved = 'linkedin_location_unresolved';
+    case LinkedInNotConfigured = 'linkedin_not_configured';
 
     public function label(): string
     {
@@ -44,6 +48,10 @@ enum WarningCode: string
             self::CustomerDataStatisticsOnly => 'Customer data: statistics only',
             self::CustomerRegions => 'Where customers are',
             self::CustomerSegmentNotCovered => 'Customer segment not covered',
+            self::LinkedInOptionReplaced => 'LinkedIn option replaced',
+            self::LinkedInOptionDropped => 'LinkedIn option dropped',
+            self::LinkedInLocationUnresolved => 'LinkedIn location not found',
+            self::LinkedInNotConfigured => 'LinkedIn not configured',
         };
     }
 }

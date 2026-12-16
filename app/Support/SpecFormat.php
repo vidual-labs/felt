@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Enums\Platform;
+
 /**
  * Display helpers for targeting spec values, shared by the web views and the PDF report.
  */
@@ -41,6 +43,26 @@ final class SpecFormat
             'too_small' => 'Audience too small',
             'too_broad' => 'Audience too broad',
             default => 'No estimate',
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $count  a LinkedIn audience_count block
+     */
+    public static function audienceCount(?array $count): string
+    {
+        $total = $count['total'] ?? null;
+
+        return is_int($total) ? self::people($total).' members' : 'No count available';
+    }
+
+    public static function audienceStatus(?string $status): string
+    {
+        return match ($status) {
+            'ok' => 'Audience OK',
+            'too_small' => 'Audience too small',
+            'too_broad' => 'Audience too broad',
+            default => 'No count',
         };
     }
 
@@ -89,6 +111,7 @@ final class SpecFormat
         if (is_bool($value)) {
             return match ($field) {
                 'included' => $value ? 'Included' : 'Not included',
+                'audience_expansion' => $value ? 'On' : 'Off',
                 default => $value ? 'Yes' : 'No',
             };
         }
@@ -98,6 +121,7 @@ final class SpecFormat
                 'age' => ($value['min'] ?? '?').'–'.($value['max'] ?? '?').(($value['max'] ?? 0) >= 65 ? '+' : ''),
                 'genders' => $value === [] ? 'All' : implode(', ', array_map(static fn (mixed $g): string => $g === 1 ? 'Men' : ($g === 2 ? 'Women' : (is_scalar($g) ? (string) $g : '?')), $value)),
                 'evidence' => implode(' · ', array_map(static fn (mixed $n, int|string $level): string => (is_scalar($n) ? (string) $n : '0').' '.$level, $value, array_keys($value))),
+                'audience_count' => self::audienceStatus(is_string($value['status'] ?? null) ? $value['status'] : null).' · '.self::audienceCount($value),
                 'volume_summary' => is_numeric($value['total_monthly_searches'] ?? null)
                     ? self::people((int) $value['total_monthly_searches']).' searches/month'.(($value['status'] ?? null) === 'low' ? ' (low)' : '')
                     : '–',
@@ -109,7 +133,7 @@ final class SpecFormat
         }
 
         return match ($field) {
-            'primary_platform' => self::enumLabel((string) $value),
+            'primary_platform' => Platform::tryFrom((string) $value)?->label() ?? self::enumLabel((string) $value),
             'audience_strategy' => self::strategy((string) $value),
             'placements' => $value === 'advantage_plus' ? 'Advantage+ placements' : 'Manual placements',
             'postal_codes' => $value.' postal codes',

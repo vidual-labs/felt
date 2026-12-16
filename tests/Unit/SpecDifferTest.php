@@ -173,6 +173,49 @@ final class SpecDifferTest extends TestCase
         $this->assertTrue($diff['personas'][1]['is_negative']);
     }
 
+    public function test_linkedin_blocks_and_contributions_are_compared(): void
+    {
+        $entity = static fn (string $urn, string $name, string $facet): array => ['urn' => $urn, 'name' => $name, 'facet' => $facet, 'validated' => true, 'source_term' => $name, 'match' => 'exact'];
+        $linkedin = static fn (array $titles, ?int $total, bool $expansion): array => [
+            'locations' => [$entity('urn:li:geo:1', 'Germany', 'locations')], 'unresolved_locations' => [], 'interface_locales' => [],
+            'job_titles' => $titles, 'skills' => [], 'job_functions' => [], 'seniorities' => [], 'industries' => [], 'company_sizes' => [],
+            'exclusions' => [], 'audience_expansion' => ['enabled' => $expansion, 'rationale' => ''], 'rationale' => '',
+            'audience_count' => ['total' => $total, 'status' => $total === null ? 'unavailable' : 'ok'], 'restrictions_applied' => [],
+        ];
+
+        // A v1 spec has no LinkedIn key at all: the block appearing is one change.
+        $v1 = TargetingSpecFactory::minimalSpec();
+        $v2 = $v1;
+        $v2['schema_version'] = '2.0.0';
+        $v2['personas'][0]['linkedin'] = $linkedin([$entity('urn:li:title:1', 'Warehouse Manager', 'titles')], null, false);
+
+        $changes = (new SpecDiffer)->diff($v1, $v2)['personas'][0]['changes'];
+        $included = self::change($changes, 'linkedin', 'included');
+        $this->assertSame([false, true], [$included['from'] ?? null, $included['to'] ?? null]);
+        $this->assertCount(1, $changes);
+
+        $v3 = $v2;
+        $v3['personas'][0]['linkedin'] = $linkedin([$entity('urn:li:title:1', 'Warehouse Manager', 'titles'), $entity('urn:li:title:2', 'Plant Manager', 'titles')], 48_000, true);
+        $v3['personas'][] = [
+            'id' => 'n1', 'type' => 'negative', 'name' => 'Student', 'headline' => '', 'summary' => '', 'is_negative' => true,
+            'primary_platform' => null, 'classification' => 'public', 'evidence' => ['sourced' => 0, 'plausible' => 0, 'hypothesis' => 1],
+            'meta' => null, 'google' => null, 'linkedin' => null,
+            'exclusion_contributions' => ['meta_interests' => [], 'meta_behaviors' => [], 'google_negative_keywords' => [], 'linkedin' => [$entity('urn:li:title:9', 'Intern', 'titles')]],
+        ];
+
+        $diff = (new SpecDiffer)->diff($v2, $v3);
+        $changes = $diff['personas'][0]['changes'];
+
+        $titles = self::change($changes, 'linkedin', 'job_titles');
+        $this->assertSame([['key' => 'urn:li:title:2', 'label' => 'Plant Manager']], $titles['added'] ?? null);
+        $count = self::change($changes, 'linkedin', 'audience_count');
+        $this->assertSame(['total' => 48_000, 'status' => 'ok'], $count['to'] ?? null);
+        $this->assertSame('Audience OK · 48k members', SpecFormat::diffValue('audience_count', $count['to'] ?? null));
+        $expansion = self::change($changes, 'linkedin', 'audience_expansion');
+        $this->assertSame('On', SpecFormat::diffValue('audience_expansion', $expansion['to'] ?? null));
+        $this->assertSame('added', $diff['personas'][1]['status']);
+    }
+
     public function test_missing_sections_compare_without_errors(): void
     {
         $diff = (new SpecDiffer)->diff([], TargetingSpecFactory::minimalSpec());

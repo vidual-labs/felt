@@ -193,6 +193,7 @@ final class SpecDiffer
             $changes,
             $this->platformChanges('meta', 'Meta', $a['meta'] ?? null, $b['meta'] ?? null, $this->metaChanges(...)),
             $this->platformChanges('google', 'Google', $a['google'] ?? null, $b['google'] ?? null, $this->googleChanges(...)),
+            $this->platformChanges('linkedin', 'LinkedIn', $a['linkedin'] ?? null, $b['linkedin'] ?? null, $this->linkedInChanges(...)),
             $this->exclusionChanges($this->map($a['exclusion_contributions'] ?? null), $this->map($b['exclusion_contributions'] ?? null)),
         ));
     }
@@ -284,6 +285,39 @@ final class SpecDiffer
     }
 
     /**
+     * @param  array<string, mixed>  $a
+     * @param  array<string, mixed>  $b
+     * @return list<Change|null>
+     */
+    private function linkedInChanges(array $a, array $b): array
+    {
+        $changes = [];
+        foreach ([
+            'locations' => 'Locations', 'interface_locales' => 'Profile language', 'job_titles' => 'Job titles', 'skills' => 'Skills',
+            'job_functions' => 'Job functions', 'seniorities' => 'Seniorities', 'industries' => 'Industries',
+            'company_sizes' => 'Company sizes', 'exclusions' => 'Exclusions',
+        ] as $field => $label) {
+            $changes[] = $this->set('linkedin', $field, $label, $this->items($a[$field] ?? null, $this->linkedInEntity(...)), $this->items($b[$field] ?? null, $this->linkedInEntity(...)));
+        }
+        $expansion = fn (mixed $e): mixed => $this->map($e)['enabled'] ?? null;
+        $count = fn (mixed $c): array => ['total' => $this->map($c)['total'] ?? null, 'status' => $this->map($c)['status'] ?? null];
+        $changes[] = $this->value('linkedin', 'audience_expansion', 'Audience expansion', $expansion($a['audience_expansion'] ?? null), $expansion($b['audience_expansion'] ?? null));
+        $changes[] = $this->value('linkedin', 'audience_count', 'Audience count', $count($a['audience_count'] ?? null), $count($b['audience_count'] ?? null));
+        $changes[] = $this->set('linkedin', 'restrictions_applied', 'Restrictions applied', $this->scalarItems($a['restrictions_applied'] ?? null), $this->scalarItems($b['restrictions_applied'] ?? null));
+
+        return $changes;
+    }
+
+    /**
+     * @param  array<string, mixed>  $e
+     * @return Item
+     */
+    private function linkedInEntity(array $e): array
+    {
+        return $this->item($this->string($e['urn'] ?? null), $this->string($e['name'] ?? null));
+    }
+
+    /**
      * What a negative persona contributes to the other personas' exclusions.
      *
      * @param  array<string, mixed>  $a
@@ -301,6 +335,7 @@ final class SpecDiffer
             $this->set('exclusions', 'meta_interests', 'Excluded on Meta: interests', $this->items($a['meta_interests'] ?? null, $option), $this->items($b['meta_interests'] ?? null, $option)),
             $this->set('exclusions', 'meta_behaviors', 'Excluded on Meta: behaviours', $this->items($a['meta_behaviors'] ?? null, $option), $this->items($b['meta_behaviors'] ?? null, $option)),
             $this->set('exclusions', 'google_negative_keywords', 'Negative keywords on Google', $this->items($a['google_negative_keywords'] ?? null, $this->keyword(...)), $this->items($b['google_negative_keywords'] ?? null, $this->keyword(...))),
+            $this->set('exclusions', 'linkedin', 'Excluded on LinkedIn', $this->items($a['linkedin'] ?? null, $this->linkedInEntity(...)), $this->items($b['linkedin'] ?? null, $this->linkedInEntity(...))),
         ];
     }
 

@@ -5,7 +5,8 @@
   "additionalProperties": false,
   "required": [
     "meta",
-    "google"
+    "google",
+    "linkedin"
   ],
   "properties": {
     "meta": {
@@ -399,6 +400,114 @@
           "maxLength": 600
         }
       }
+    },
+    "linkedin": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "job_title_terms",
+            "skill_terms",
+            "industry_terms",
+            "job_function_terms",
+            "seniority_terms",
+            "company_size_terms",
+            "exclusion_title_terms",
+            "audience_expansion",
+            "rationale"
+          ],
+          "properties": {
+            "job_title_terms": {
+              "type": "array",
+              "maxItems": 10,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            },
+            "skill_terms": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            },
+            "industry_terms": {
+              "type": "array",
+              "maxItems": 6,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            },
+            "job_function_terms": {
+              "type": "array",
+              "maxItems": 5,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            },
+            "seniority_terms": {
+              "type": "array",
+              "maxItems": 5,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            },
+            "company_size_terms": {
+              "type": "array",
+              "maxItems": 5,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            },
+            "exclusion_title_terms": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            },
+            "audience_expansion": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "enabled",
+                "rationale"
+              ],
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "rationale": {
+                  "type": "string",
+                  "maxLength": 400
+                }
+              }
+            },
+            "rationale": {
+              "type": "string",
+              "maxLength": 600
+            }
+          }
+        }
+      ]
     }
   }
 }

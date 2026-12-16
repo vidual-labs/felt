@@ -1,7 +1,7 @@
 @php
     $d = $this->diff;
     $s = $d['summary'];
-    $sections = ['persona' => 'Persona', 'meta' => 'Meta', 'google' => 'Google', 'exclusions' => 'Contributed exclusions', 'project' => 'Project'];
+    $sections = ['persona' => 'Persona', 'meta' => 'Meta', 'google' => 'Google', 'linkedin' => 'LinkedIn', 'exclusions' => 'Contributed exclusions', 'project' => 'Project'];
     $diffUrl = route('api.projects.spec.diff', ['project' => $project, 'from' => $d['from']['version'], 'to' => $d['to']['version']]);
     $parts = array_filter([
         $s['personas_changed'] > 0 ? $s['personas_changed'].' '.str('persona')->plural($s['personas_changed']).' changed' : null,

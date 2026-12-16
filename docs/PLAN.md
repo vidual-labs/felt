@@ -100,7 +100,7 @@ Signals and persona attributes carry a `DataClassification`. Any LLM request who
 | meta_ad_library | competitors given and Meta is a recommended platform |
 | keyword_planner | always (search demand), seeds from offer and website |
 
-Platform recommendation: Meta for B2C, B2B2C, non-profit, recruiting, awareness, app installs, events; Google Search for considered/complex decisions, leads and sales. Both are produced in the spec unless a persona is negative; the spec flags the primary platform per persona.
+Platform recommendation: Meta for B2C, B2B2C, non-profit, recruiting, awareness, app installs, events; Google Search for considered/complex decisions, leads and sales. Since v0.3, B2B/B2G projects with the goal leads, awareness, events or recruiting lead with LinkedIn, and LinkedIn is built for every B2B/B2G and recruiting project. Both are produced in the spec unless a persona is negative; the spec flags the primary platform per persona.
 
 ### Which persona types (PersonaTypePlanner)
 
@@ -135,6 +135,9 @@ Each connector is an interface in `app/Connectors/Contracts` with a live impleme
 | `AdLibrary` | `MetaAdLibrary` | Graph API `ads_archive` |
 | `KeywordPlanner` | `GoogleAdsKeywordPlanner` | Google Ads REST `generateKeywordIdeas`, `generateKeywordHistoricalMetrics` |
 | `MetaTargeting` | `MetaMarketingTargeting` | Graph API `act_{id}/targetingsearch`, `search?type=adlocale`, `act_{id}/delivery_estimate` |
+| `LinkedInTargeting` (v0.3) | `LinkedInMarketingTargeting` | LinkedIn Marketing API (versioned REST) `adTargetingEntities` (typeahead and facet lists), `audienceCounts` |
+
+The LinkedIn binding is the one exception to the automatic fallback: without LinkedIn keys the fake is bound, but it is only *used* on demo installs (`RuntimeMode::linkedInUsable()`). A live install skips LinkedIn with a `linkedin_not_configured` warning.
 
 ## 6. Targeting spec JSON (schema v1.0.0)
 
@@ -168,6 +171,8 @@ Schema file: `resources/schemas/targeting-spec.v1.json` (JSON Schema 2020-12). T
 
 Hard rules enforced in code and by the schema: every Meta interest/behavior/exclusion item has an `id` and `"validated": true`; negative personas have `meta`/`google` set to `null` and feed exclusions of the others; specs are immutable once written (new build = new version).
 
+**Schema v2.0.0 (v0.3):** `resources/schemas/targeting-spec.v2.json` adds `personas[].linkedin` (null when LinkedIn is not built) with `locations`, `unresolved_locations`, `interface_locales`, `job_titles`, `skills`, `job_functions`, `seniorities`, `industries`, `company_sizes`, `exclusions` (every entity: `urn`, `name`, `facet`, `"validated": true`), `audience_expansion`, `audience_count` and `restrictions_applied`, plus `exclusion_contributions.linkedin` on the negative persona and `linkedin` as a platform value. `SpecSchemaValidator` validates each spec against the schema of its own `schema_version`, so v1 specs stay readable.
+
 ## 7. Warnings
 
 | Code | Severity | When |
@@ -181,6 +186,9 @@ Hard rules enforced in code and by the schema: every Meta interest/behavior/excl
 | low_search_volume | warning | keyword set below the volume threshold |
 | hypothesis_heavy | info | most attributes of a persona are hypotheses |
 | source_failed | warning | a research source failed |
+| linkedin_option_replaced / linkedin_option_dropped | info / warning | LinkedIn title, skill or attribute did not exist in the Marketing API |
+| linkedin_location_unresolved | warning | region (or postal codes) not found as a LinkedIn location; the country is used |
+| linkedin_not_configured | warning | LinkedIn would apply but the install has no LinkedIn access |
 
 ## 8. Outputs
 
