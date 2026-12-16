@@ -59,7 +59,7 @@ app/
                    SpecDiffer (version comparison for the targeting tab and the diff API)
   Support/         Region, Competitor, JsonSchemaValidator, RuntimeMode, SpecFormat
 resources/prompts/ Prompt templates (system / `=== user ===` / user, `{{ var }}`)
-resources/schemas/ targeting-spec.v1.json, llm/*.json (structured output schemas)
+resources/schemas/ targeting-spec.v1.json, targeting-spec.v2.json (current), llm/*.json (structured output schemas)
 resources/views/   layouts, livewire/*, components/*, partials/head (favicons + theme bootstrap),
                    landing/ (public page at "/"), reports/project.blade.php (web + PDF)
 .github/           logo(-dark).svg; media/build.mjs generates the animated README diagrams (light + dark)
@@ -87,7 +87,8 @@ docs/PLAN.md       Architecture plan and decisions from phase 0
   deleted after aggregation, on failure, with the project and by the reaper. Aggregates are
   `client_confidential` (local model only); without a local model they are used as statistics only.
 - Specs are immutable once stored; a rebuild creates the next version. Every spec is validated against
-  `targeting-spec.v1.json` before it is written.
+  the schema of its `schema_version` (`SpecSchemaValidator::SCHEMAS`; new specs use `targeting-spec.v2.json`)
+  before it is written.
 - `SpecDiffer` works on the stored spec arrays only and treats missing keys as empty, so versions of different
   schema versions can be compared. When a spec field is added, add it to the differ and its tests.
 
