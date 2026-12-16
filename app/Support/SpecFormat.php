@@ -79,6 +79,46 @@ final class SpecFormat
     }
 
     /**
+     * One side of a value change from SpecDiffer, for display.
+     */
+    public static function diffValue(string $field, mixed $value): string
+    {
+        if ($value === null) {
+            return '–';
+        }
+        if (is_bool($value)) {
+            return match ($field) {
+                'included' => $value ? 'Included' : 'Not included',
+                default => $value ? 'Yes' : 'No',
+            };
+        }
+        if (is_array($value)) {
+            return match ($field) {
+                'reach_estimate' => self::reachStatus(is_string($value['status'] ?? null) ? $value['status'] : null).' · '.self::reach($value),
+                'age' => ($value['min'] ?? '?').'–'.($value['max'] ?? '?').(($value['max'] ?? 0) >= 65 ? '+' : ''),
+                'genders' => $value === [] ? 'All' : implode(', ', array_map(static fn (mixed $g): string => $g === 1 ? 'Men' : ($g === 2 ? 'Women' : (is_scalar($g) ? (string) $g : '?')), $value)),
+                'evidence' => implode(' · ', array_map(static fn (mixed $n, int|string $level): string => (is_scalar($n) ? (string) $n : '0').' '.$level, $value, array_keys($value))),
+                'volume_summary' => is_numeric($value['total_monthly_searches'] ?? null)
+                    ? self::people((int) $value['total_monthly_searches']).' searches/month'.(($value['status'] ?? null) === 'low' ? ' (low)' : '')
+                    : '–',
+                default => (string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            };
+        }
+        if (! is_scalar($value)) {
+            return '–';
+        }
+
+        return match ($field) {
+            'primary_platform' => self::enumLabel((string) $value),
+            'audience_strategy' => self::strategy((string) $value),
+            'placements' => $value === 'advantage_plus' ? 'Advantage+ placements' : 'Manual placements',
+            'postal_codes' => $value.' postal codes',
+            'headline', 'language' => (string) $value,
+            default => self::enumLabel((string) $value),
+        };
+    }
+
+    /**
      * Keyword in Google Ads match-type syntax: [exact], "phrase", broad.
      *
      * @param  array{text: string, match_type?: string|null}  $keyword

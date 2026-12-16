@@ -52,7 +52,8 @@ app/
   Projects/        ProjectRunner (operator actions, ordering rules)
   Research/        ResearchPlanner, ResearchPipeline, Handlers/* (one per source type), SignalWriter
   Targeting/       TargetingSpecBuilder, Meta/GoogleSpecBuilder, MetaInterestValidator, SensitiveAttributeGuard,
-                   SpecialAdCategory{Detector,Policy}, ReachChecker, PersonaOverlapAnalyzer, SpecSchemaValidator
+                   SpecialAdCategory{Detector,Policy}, ReachChecker, PersonaOverlapAnalyzer, SpecSchemaValidator,
+                   SpecDiffer (version comparison for the targeting tab and the diff API)
   Support/         Region, Competitor, JsonSchemaValidator, RuntimeMode, SpecFormat
 resources/prompts/ Prompt templates (system / `=== user ===` / user, `{{ var }}`)
 resources/schemas/ targeting-spec.v1.json, llm/*.json (structured output schemas)
@@ -84,6 +85,8 @@ docs/PLAN.md       Architecture plan and decisions from phase 0
   `client_confidential` (local model only); without a local model they are used as statistics only.
 - Specs are immutable once stored; a rebuild creates the next version. Every spec is validated against
   `targeting-spec.v1.json` before it is written.
+- `SpecDiffer` works on the stored spec arrays only and treats missing keys as empty, so versions of different
+  schema versions can be compared. When a spec field is added, add it to the differ and its tests.
 
 ## Domain rules
 
@@ -127,7 +130,8 @@ docs/PLAN.md       Architecture plan and decisions from phase 0
 Done: project setup with five dimensions, queued research with progress, persona engine with evidence,
 Meta + Google targeting spec with validation, reach and volume checks, warnings, web/PDF/JSON/API outputs,
 fakes for every connector and model, demo data,
-CSV customer import with local aggregation and segmentation, public landing page, dark mode.
+CSV customer import with local aggregation and segmentation, public landing page, dark mode,
+comparison of two spec versions (targeting tab and `GET /api/projects/{id}/spec/diff`).
 
 Out of scope for v0.2 (roadmap):
 - LinkedIn and TikTok targeting

@@ -126,6 +126,10 @@ state.
   - Persona overlap, low reach and low search volume.
 - **Outputs:** persona cards in the web UI, a report as web page and PDF, a versioned JSON download, and
   `GET /api/projects/{id}/spec` behind a Sanctum token.
+- **Version comparison:** on the Targeting tab, "Compare with" shows what changed between two spec versions:
+  project dimensions and regions, personas added or removed, Meta interests, behaviours, exclusions, age,
+  locations and reach, Google keywords, segments and volume, and new or resolved warnings. Regenerated
+  personas get new ids, so they are matched by name. The same comparison is available as JSON from the API.
 - **Public landing page and dark mode.** Guests see a short product page at `/` with a "Sign in" link
   (`FELT_LANDING_ENABLED=false` sends `/` straight to the login form). The app has a light and a dark theme:
   it follows the operating system until you pick one with the toggle in the header. The client report and PDF
@@ -356,10 +360,16 @@ ability `spec:read` and expire after `FELT_API_TOKEN_DAYS` days (default 180; `0
 curl -H "Authorization: Bearer $FELT_TOKEN" https://felt.example.agency/api/projects
 curl -H "Authorization: Bearer $FELT_TOKEN" https://felt.example.agency/api/projects/{id}/spec            # latest
 curl -H "Authorization: Bearer $FELT_TOKEN" "https://felt.example.agency/api/projects/{id}/spec?version=2"
+curl -H "Authorization: Bearer $FELT_TOKEN" https://felt.example.agency/api/projects/{id}/spec/diff       # latest vs. previous
+curl -H "Authorization: Bearer $FELT_TOKEN" "https://felt.example.agency/api/projects/{id}/spec/diff?from=1&to=3"
 ```
 
 The spec endpoint returns the spec JSON with the headers `X-Felt-Spec-Version` and `X-Felt-Schema-Version`.
-Requests are rate-limited to 60 per minute.
+The diff endpoint returns `from` and `to` (version, schema version, generation time), a `summary` with counts,
+`project_changes`, one entry per persona (`status`: `added`, `removed`, `changed` or `unchanged`, with its
+`changes`) and `warnings.added` / `warnings.resolved`. Every change is either a set change
+(`"type": "set"` with `added` and `removed` items of `key` and `label`) or a value change (`"type": "value"`
+with `from` and `to`). Requests are rate-limited to 60 per minute.
 
 ## Roadmap
 

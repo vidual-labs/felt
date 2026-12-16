@@ -81,6 +81,57 @@ final class ApiTest extends TestCase
         $this->getJson("/api/projects/{$draft->public_id}/spec", $auth)->assertNotFound()->assertJsonPath('message', 'This project has no targeting spec yet.');
     }
 
+    /** Stores v2 as a copy of v1 with another ticket size, so the two versions differ in one place. */
+    private function addSecondVersion(Project $project): void
+    {
+        $spec = $project->latestSpec->spec ?? [];
+        $spec['spec_version'] = 2;
+        $spec['project']['dimensions']['ticket_size'] = $spec['project']['dimensions']['ticket_size'] === 'high' ? 'low' : 'high';
+        $project->targetingSpecs()->create(['version' => 2, 'schema_version' => '1.0.0', 'spec' => $spec]);
+    }
+
+    public function test_the_diff_endpoint_compares_the_latest_version_with_the_one_before(): void
+    {
+        $project = $this->projectWithSpec();
+        $auth = ['Authorization' => 'Bearer '.$this->token()];
+        $url = "/api/projects/{$project->public_id}/spec/diff";
+
+        $this->getJson($url)->assertUnauthorized();
+        $this->getJson($url, $auth)->assertNotFound()->assertJsonPath('message', 'There is no version before v1 to compare with.');
+
+        $this->addSecondVersion($project);
+
+        $this->getJson($url, $auth)
+            ->assertOk()
+            ->assertJsonPath('project.id', $project->public_id)
+            ->assertJsonPath('from.version', 1)
+            ->assertJsonPath('to.version', 2)
+            ->assertJsonPath('summary.has_changes', true)
+            ->assertJsonPath('summary.personas_changed', 0)
+            ->assertJsonPath('project_changes.0.field', 'ticket_size')
+            ->assertJsonPath('personas.0.status', 'unchanged');
+
+        $this->getJson($url.'?from=2&to=1', $auth)
+            ->assertOk()
+            ->assertJsonPath('from.version', 2)
+            ->assertJsonPath('to.version', 1)
+            ->assertJsonPath('project_changes.0.field', 'ticket_size');
+    }
+
+    public function test_the_diff_endpoint_validates_versions(): void
+    {
+        $project = $this->projectWithSpec();
+        $this->addSecondVersion($project);
+        $auth = ['Authorization' => 'Bearer '.$this->token()];
+        $url = "/api/projects/{$project->public_id}/spec/diff";
+
+        $this->getJson($url.'?from=abc', $auth)->assertUnprocessable()->assertJsonPath('message', 'from must be a positive integer.');
+        $this->getJson($url.'?to=0', $auth)->assertUnprocessable();
+        $this->getJson($url.'?from=9', $auth)->assertNotFound()->assertJsonPath('message', 'Spec version not found.');
+        $this->getJson($url.'?to=9', $auth)->assertNotFound();
+        $this->getJson($url.'?from=2&to=2', $auth)->assertOk()->assertJsonPath('summary.has_changes', false);
+    }
+
     public function test_projects_can_be_listed(): void
     {
         $project = $this->projectWithSpec();

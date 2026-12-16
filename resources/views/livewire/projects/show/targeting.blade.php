@@ -15,6 +15,16 @@
                     <option value="{{ $s->version }}" @selected($s->version === $this->spec->version)>v{{ $s->version }} · {{ $s->created_at->format('Y-m-d H:i') }}{{ $loop->first ? ' (latest)' : '' }}</option>
                 @endforeach
             </select>
+            @if ($this->specs->count() > 1)
+                <label for="spec-compare" class="text-sm text-ink-soft">Compare with</label>
+                <select id="spec-compare" wire:model.live="compare" class="input w-auto">
+                    <option value="0">No comparison</option>
+                    @foreach ($this->specs as $s)
+                        @continue($s->version === $this->spec->version)
+                        <option value="{{ $s->version }}">v{{ $s->version }} · {{ $s->created_at->format('Y-m-d H:i') }}</option>
+                    @endforeach
+                </select>
+            @endif
             @if (($data['provenance']['uses_fakes'] ?? false))
                 <span class="badge bg-warn-bg text-warn" title="Built with fake connectors or models. Figures are illustrative.">built on fakes</span>
             @endif
@@ -39,6 +49,10 @@
             <p class="font-medium">Special ad category: {{ collect($data['special_ad_categories'])->map(fn ($c) => \App\Enums\SpecialAdCategory::from($c)->label())->implode(', ') }}</p>
             <p class="mt-0.5">Declare it on the Meta campaign. Restricted options were removed from the spec; see “Restrictions applied” per persona.</p>
         </div>
+    @endif
+
+    @if ($this->diff !== null)
+        @include('livewire.projects.show.spec-diff')
     @endif
 
     <div class="space-y-8">

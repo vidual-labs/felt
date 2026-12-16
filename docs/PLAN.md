@@ -187,6 +187,7 @@ Hard rules enforced in code and by the schema: every Meta interest/behavior/excl
 - Persona cards: `/projects/{id}` (Personas tab).
 - Report: `/projects/{id}/report` (web) and `/projects/{id}/report.pdf` (dompdf).
 - Spec: `/projects/{id}/spec.json` (download, session auth) and `GET /api/projects/{id}/spec[?version=N]` (Sanctum token with `spec:read` ability). `GET /api/projects` lists projects.
+- Version comparison: "Compare with" on the targeting tab and `GET /api/projects/{id}/spec/diff[?from=N&to=M]` (same token; defaults to the latest version against the one before). Personas are matched by id, then by name, because regenerated personas get new ids.
 
 ## 9. Out of scope for v0.1 (roadmap)
 
