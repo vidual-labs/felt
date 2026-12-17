@@ -6,17 +6,20 @@ namespace App\Providers;
 
 use App\Connectors\Contracts\AdLibrary;
 use App\Connectors\Contracts\KeywordPlanner;
+use App\Connectors\Contracts\LinkedInTargeting;
 use App\Connectors\Contracts\MetaTargeting;
 use App\Connectors\Contracts\ReviewsProvider;
 use App\Connectors\Contracts\WebsiteCrawler;
 use App\Connectors\Fake\FakeAdLibrary;
 use App\Connectors\Fake\FakeKeywordPlanner;
+use App\Connectors\Fake\FakeLinkedInTargeting;
 use App\Connectors\Fake\FakeMetaTargeting;
 use App\Connectors\Fake\FakeReviewsProvider;
 use App\Connectors\Fake\FakeWebsiteCrawler;
 use App\Connectors\Live\GoogleAdsKeywordPlanner;
 use App\Connectors\Live\GooglePlacesReviewsProvider;
 use App\Connectors\Live\HttpWebsiteCrawler;
+use App\Connectors\Live\LinkedInMarketingTargeting;
 use App\Connectors\Live\MetaAdLibrary;
 use App\Connectors\Live\MetaMarketingTargeting;
 use Illuminate\Contracts\Foundation\Application;
@@ -69,6 +72,25 @@ final class ConnectorServiceProvider extends ServiceProvider
                     (string) preg_replace('/^act_/', '', (string) $meta['ad_account_id']),
                     (string) $meta['graph_version'],
                 );
+        });
+
+        $this->app->singleton(LinkedInTargeting::class, function (Application $app): LinkedInTargeting {
+            $l = (array) config('felt.linkedin');
+            $refresh = ! empty($l['client_id']) && ! empty($l['client_secret']) && ! empty($l['refresh_token']);
+
+            if ($this->forceFakes($app) || (empty($l['access_token']) && ! $refresh)) {
+                return new FakeLinkedInTargeting;
+            }
+
+            return new LinkedInMarketingTargeting(
+                http: $app->make(HttpFactory::class),
+                cache: $app->make('cache.store'),
+                apiVersion: (string) $l['api_version'],
+                accessToken: empty($l['access_token']) ? null : (string) $l['access_token'],
+                clientId: $refresh ? (string) $l['client_id'] : null,
+                clientSecret: $refresh ? (string) $l['client_secret'] : null,
+                refreshToken: $refresh ? (string) $l['refresh_token'] : null,
+            );
         });
 
         $this->app->singleton(KeywordPlanner::class, function (Application $app): KeywordPlanner {

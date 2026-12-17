@@ -34,12 +34,50 @@ final class SpecSchemaValidatorTest extends TestCase
         $this->validator()->assertValid($spec);
     }
 
-    public function test_the_schema_version_is_pinned(): void
+    public function test_an_unknown_schema_version_is_rejected(): void
     {
         $spec = TargetingSpecFactory::minimalSpec();
-        $spec['schema_version'] = '2.0.0';
+        $spec['schema_version'] = '9.9.9';
 
         $this->assertNotSame([], $this->validator()->errors($spec));
+    }
+
+    public function test_each_version_is_validated_against_its_own_schema(): void
+    {
+        // A v1 spec stays valid; relabelled as v2 it lacks the LinkedIn block v2 requires.
+        $v1 = TargetingSpecFactory::minimalSpec();
+        $this->assertSame([], $this->validator()->errors($v1));
+
+        $v2 = $v1;
+        $v2['schema_version'] = '2.0.0';
+        $this->assertNotSame([], $this->validator()->errors($v2));
+
+        $v2['personas'][0]['linkedin'] = null;
+        $this->assertSame([], $this->validator()->errors($v2));
+    }
+
+    public function test_a_v2_spec_with_an_unvalidated_linkedin_entity_is_refused(): void
+    {
+        $entity = ['urn' => 'urn:li:title:1', 'name' => 'Warehouse Manager', 'facet' => 'titles', 'validated' => true, 'source_term' => 'Warehouse Manager', 'match' => 'exact'];
+        $spec = TargetingSpecFactory::minimalSpec();
+        $spec['schema_version'] = '2.0.0';
+        $spec['personas'][0]['primary_platform'] = 'linkedin';
+        $spec['personas'][0]['linkedin'] = [
+            'locations' => [['urn' => 'urn:li:geo:1', 'name' => 'Germany', 'facet' => 'locations', 'validated' => true, 'source_term' => 'Germany', 'match' => 'exact']],
+            'unresolved_locations' => [], 'interface_locales' => [], 'job_titles' => [$entity], 'skills' => [], 'job_functions' => [],
+            'seniorities' => [], 'industries' => [], 'company_sizes' => [], 'exclusions' => [],
+            'audience_expansion' => ['enabled' => false, 'rationale' => ''], 'rationale' => '',
+            'audience_count' => ['total' => 48_000, 'status' => 'ok'], 'restrictions_applied' => [],
+        ];
+        $this->assertSame([], $this->validator()->errors($spec));
+        $this->validator()->assertValid($spec);
+
+        $spec['personas'][0]['linkedin']['job_titles'][0]['urn'] = 'title-1';
+        $this->assertNotSame([], $this->validator()->errors($spec));
+
+        $spec['personas'][0]['linkedin']['job_titles'][0] = ['urn' => 'urn:li:title:1', 'name' => 'Warehouse Manager', 'facet' => 'titles', 'validated' => false, 'source_term' => 'x', 'match' => 'exact'];
+        $this->expectException(InvalidSpecException::class);
+        $this->validator()->assertValid($spec);
     }
 
     public function test_an_unvalidated_interest_makes_the_spec_invalid(): void

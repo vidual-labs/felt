@@ -15,9 +15,9 @@ declare(strict_types=1);
 
 return [
 
-    'version' => '0.2.0',
+    'version' => '0.3.0',
 
-    'spec_schema_version' => '1.0.0',
+    'spec_schema_version' => '2.0.0',
 
     'brand' => [
         // Source repository and the team behind felt, linked from the landing page and the app footer.
@@ -102,6 +102,16 @@ return [
         'api_key' => env('GOOGLE_PLACES_API_KEY'),
     ],
 
+    // LinkedIn Marketing API (Advertising API access, r_ads scope). Either a fixed access token or
+    // client id + secret + refresh token; LINKEDIN_API_VERSION must be an active monthly version (YYYYMM).
+    'linkedin' => [
+        'access_token' => env('LINKEDIN_ACCESS_TOKEN'),
+        'client_id' => env('LINKEDIN_CLIENT_ID'),
+        'client_secret' => env('LINKEDIN_CLIENT_SECRET'),
+        'refresh_token' => env('LINKEDIN_REFRESH_TOKEN'),
+        'api_version' => env('LINKEDIN_API_VERSION', '202611'),
+    ],
+
     'crawler' => [
         'max_pages' => (int) env('FELT_CRAWLER_MAX_PAGES', 8),
         'timeout' => (int) env('FELT_CRAWLER_TIMEOUT', 15),
@@ -118,6 +128,20 @@ return [
         'dach' => ['min' => 100_000, 'max' => 35_000_000],
         'international' => ['min' => 250_000, 'max' => 150_000_000],
     ],
+
+    /*
+    | LinkedIn audience size (audience counts, total members) by project reach. LinkedIn refuses to run
+    | campaigns below 300 members; below the minimum here delivery and learning are poor.
+    */
+    'linkedin_audience_thresholds' => [
+        'hyperlocal' => ['min' => 1_000, 'max' => 300_000],
+        'regional' => ['min' => 5_000, 'max' => 1_500_000],
+        'national' => ['min' => 20_000, 'max' => 8_000_000],
+        'dach' => ['min' => 20_000, 'max' => 10_000_000],
+        'international' => ['min' => 50_000, 'max' => 60_000_000],
+    ],
+
+    'linkedin_min_audience' => 300,
 
     'min_monthly_search_volume' => (int) env('FELT_MIN_MONTHLY_SEARCH_VOLUME', 200),
 

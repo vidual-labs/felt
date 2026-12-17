@@ -221,7 +221,7 @@ final class ProjectFlowTest extends TestCase
         $spec = $project->refresh()->latestSpec->spec ?? [];
         $spec['spec_version'] = 2;
         $spec['project']['dimensions']['ticket_size'] = $spec['project']['dimensions']['ticket_size'] === 'high' ? 'low' : 'high';
-        $project->targetingSpecs()->create(['version' => 2, 'schema_version' => '1.0.0', 'spec' => $spec]);
+        $project->targetingSpecs()->create(['version' => 2, 'schema_version' => $spec['schema_version'], 'spec' => $spec]);
 
         $component->call('refreshStatus')->set('tab', 'targeting')
             ->assertSee('Compare with')

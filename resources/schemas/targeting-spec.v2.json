@@ -1,0 +1,1401 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vidual-labs/felt/schemas/targeting-spec.v2.json",
+  "title": "felt targeting spec",
+  "description": "Platform-ready targeting per persona for Meta, Google and LinkedIn. Versioned; schema_version follows semver. 2.0.0 adds LinkedIn.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "2.0.0"
+    },
+    "spec_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "generator": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "felt"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ]
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "uses_fakes": {
+          "type": "boolean"
+        },
+        "llm": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cloud": {
+              "type": "string"
+            },
+            "local": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "cloud",
+            "local"
+          ]
+        },
+        "connectors": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": [
+              "live",
+              "fake"
+            ]
+          }
+        }
+      },
+      "required": [
+        "uses_fakes",
+        "llm",
+        "connectors"
+      ]
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "client_name": {
+          "type": "string"
+        },
+        "website": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "language": {
+          "type": "string"
+        },
+        "regions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "enum": [
+                  "country",
+                  "region",
+                  "city",
+                  "radius",
+                  "postal_codes"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "country": {
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              },
+              "latitude": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "longitude": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "radius_km": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "postal_codes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "type",
+              "label",
+              "country",
+              "latitude",
+              "longitude",
+              "radius_km",
+              "postal_codes"
+            ]
+          }
+        },
+        "dimensions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "market_relationship": {
+              "enum": [
+                "b2c",
+                "b2b",
+                "b2b2c",
+                "b2g",
+                "non_profit"
+              ]
+            },
+            "reach": {
+              "enum": [
+                "hyperlocal",
+                "regional",
+                "national",
+                "dach",
+                "international"
+              ]
+            },
+            "decision_mode": {
+              "enum": [
+                "impulse",
+                "considered",
+                "complex"
+              ]
+            },
+            "campaign_goal": {
+              "enum": [
+                "sales",
+                "leads",
+                "recruiting",
+                "awareness",
+                "members_donations",
+                "app_installs",
+                "event_attendance"
+              ]
+            },
+            "ticket_size": {
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          },
+          "required": [
+            "market_relationship",
+            "reach",
+            "decision_mode",
+            "campaign_goal",
+            "ticket_size"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "client_name",
+        "website",
+        "language",
+        "regions",
+        "dimensions"
+      ]
+    },
+    "special_ad_categories": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "EMPLOYMENT",
+          "HOUSING",
+          "FINANCIAL_PRODUCTS_SERVICES",
+          "ISSUES_ELECTIONS_POLITICS"
+        ]
+      }
+    },
+    "personas": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/persona"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "warning",
+              "critical"
+            ]
+          },
+          "platform": {
+            "enum": [
+              "meta",
+              "google",
+              "linkedin",
+              null
+            ]
+          },
+          "persona_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "platform",
+          "persona_id",
+          "message"
+        ]
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "spec_version",
+    "generated_at",
+    "generator",
+    "provenance",
+    "project",
+    "special_ad_categories",
+    "personas",
+    "warnings"
+  ],
+  "$defs": {
+    "validated_option": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "validated": {
+          "const": true,
+          "description": "Hard rule: only options confirmed by the Marketing API targeting search are allowed."
+        },
+        "source_term": {
+          "type": "string"
+        },
+        "match": {
+          "enum": [
+            "exact",
+            "replaced"
+          ]
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "audience_size_lower_bound": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "audience_size_upper_bound": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "validated",
+        "source_term",
+        "match",
+        "path",
+        "audience_size_lower_bound",
+        "audience_size_upper_bound"
+      ]
+    },
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "age_min": {
+          "type": "integer",
+          "minimum": 18,
+          "maximum": 65
+        },
+        "age_max": {
+          "type": "integer",
+          "minimum": 18,
+          "maximum": 65
+        },
+        "genders": {
+          "type": "array",
+          "items": {
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "description": "Meta gender ids: 1 male, 2 female. Empty = all."
+        },
+        "gender_rationale": {
+          "type": "string"
+        },
+        "geo_locations": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "countries": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              }
+            },
+            "custom_locations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "latitude": {
+                    "type": "number"
+                  },
+                  "longitude": {
+                    "type": "number"
+                  },
+                  "radius": {
+                    "type": "number",
+                    "minimum": 1
+                  },
+                  "distance_unit": {
+                    "enum": [
+                      "kilometer",
+                      "mile"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "latitude",
+                  "longitude",
+                  "radius",
+                  "distance_unit"
+                ]
+              }
+            },
+            "zips": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}:.+$"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "key",
+                  "name"
+                ]
+              }
+            },
+            "unresolved": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Region names without coordinates; resolve the Meta location key in Ads Manager."
+            }
+          },
+          "required": [
+            "countries",
+            "custom_locations",
+            "zips",
+            "unresolved"
+          ]
+        },
+        "locales": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "name"
+            ]
+          }
+        },
+        "interests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/validated_option"
+          }
+        },
+        "behaviors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/validated_option"
+          }
+        },
+        "exclusions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "interests": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/validated_option"
+              }
+            },
+            "behaviors": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/validated_option"
+              }
+            },
+            "custom_audiences": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "interests",
+            "behaviors",
+            "custom_audiences"
+          ]
+        },
+        "placements": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "advantage_plus",
+                "manual"
+              ]
+            },
+            "publisher_platforms": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "facebook",
+                  "instagram",
+                  "audience_network",
+                  "messenger"
+                ]
+              }
+            },
+            "rationale": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode",
+            "publisher_platforms",
+            "rationale"
+          ]
+        },
+        "audience_strategy": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "recommendation": {
+              "enum": [
+                "advantage_plus_audience",
+                "open",
+                "detailed"
+              ]
+            },
+            "rationale": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "recommendation",
+            "rationale"
+          ]
+        },
+        "custom_audience_seeds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "retention_days": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 730
+              }
+            },
+            "required": [
+              "source",
+              "description",
+              "retention_days"
+            ]
+          }
+        },
+        "lookalikes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "seed_source": {
+                "type": "string"
+              },
+              "percentage_tier": {
+                "enum": [
+                  "1%",
+                  "1-3%",
+                  "3-5%",
+                  "5-10%"
+                ]
+              },
+              "rationale": {
+                "type": "string"
+              },
+              "estimated_seed_size": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "seed_size_warning": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "seed_source",
+              "percentage_tier",
+              "rationale",
+              "estimated_seed_size",
+              "seed_size_warning"
+            ]
+          }
+        },
+        "reach_estimate": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "lower": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "upper": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "status": {
+              "enum": [
+                "ok",
+                "too_small",
+                "too_broad",
+                "unavailable"
+              ]
+            }
+          },
+          "required": [
+            "lower",
+            "upper",
+            "status"
+          ]
+        },
+        "restrictions_applied": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "age_min",
+        "age_max",
+        "genders",
+        "gender_rationale",
+        "geo_locations",
+        "locales",
+        "interests",
+        "behaviors",
+        "exclusions",
+        "placements",
+        "audience_strategy",
+        "custom_audience_seeds",
+        "lookalikes",
+        "reach_estimate",
+        "restrictions_applied"
+      ]
+    },
+    "google": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "keywords": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "match_type": {
+                "enum": [
+                  "EXACT",
+                  "PHRASE",
+                  "BROAD"
+                ]
+              },
+              "avg_monthly_searches": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "competition": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "cpc_low": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "cpc_high": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "currency": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "text",
+              "match_type",
+              "avg_monthly_searches",
+              "competition",
+              "cpc_low",
+              "cpc_high",
+              "currency"
+            ]
+          }
+        },
+        "negative_keywords": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "match_type": {
+                "enum": [
+                  "EXACT",
+                  "PHRASE",
+                  "BROAD"
+                ]
+              }
+            },
+            "required": [
+              "text",
+              "match_type"
+            ]
+          }
+        },
+        "custom_segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "search_terms",
+                  "urls",
+                  "apps"
+                ]
+              },
+              "members": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "name",
+              "type",
+              "members"
+            ]
+          }
+        },
+        "in_market_segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "validated": {
+                "const": false,
+                "description": "Segment names are suggestions; resolve ids in Google Ads."
+              }
+            },
+            "required": [
+              "name",
+              "validated"
+            ]
+          }
+        },
+        "affinity_segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "validated": {
+                "const": false
+              }
+            },
+            "required": [
+              "name",
+              "validated"
+            ]
+          }
+        },
+        "demographics": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "age_ranges": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "AGE_RANGE_18_24",
+                  "AGE_RANGE_25_34",
+                  "AGE_RANGE_35_44",
+                  "AGE_RANGE_45_54",
+                  "AGE_RANGE_55_64",
+                  "AGE_RANGE_65_UP",
+                  "AGE_RANGE_UNDETERMINED"
+                ]
+              }
+            },
+            "genders": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "MALE",
+                  "FEMALE",
+                  "UNDETERMINED"
+                ]
+              }
+            }
+          },
+          "required": [
+            "age_ranges",
+            "genders"
+          ]
+        },
+        "locations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "enum": [
+                  "geo_target_constant",
+                  "proximity",
+                  "postal_code"
+                ]
+              },
+              "geo_target_constant": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "latitude": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "longitude": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "radius_km": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "geo_target_constant",
+              "name",
+              "latitude",
+              "longitude",
+              "radius_km"
+            ]
+          }
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "language_constant": {
+                "type": "string",
+                "pattern": "^languageConstants/\\d+$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "language_constant",
+              "name"
+            ]
+          }
+        },
+        "ad_schedule": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "day_of_week": {
+                "enum": [
+                  "MONDAY",
+                  "TUESDAY",
+                  "WEDNESDAY",
+                  "THURSDAY",
+                  "FRIDAY",
+                  "SATURDAY",
+                  "SUNDAY"
+                ]
+              },
+              "start_hour": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 23
+              },
+              "end_hour": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 24
+              }
+            },
+            "required": [
+              "day_of_week",
+              "start_hour",
+              "end_hour"
+            ]
+          }
+        },
+        "volume_summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "total_monthly_searches": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "status": {
+              "enum": [
+                "ok",
+                "low"
+              ]
+            },
+            "currency": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "total_monthly_searches",
+            "status",
+            "currency"
+          ]
+        },
+        "rationale": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "keywords",
+        "negative_keywords",
+        "custom_segments",
+        "in_market_segments",
+        "affinity_segments",
+        "demographics",
+        "locations",
+        "languages",
+        "ad_schedule",
+        "volume_summary",
+        "rationale"
+      ]
+    },
+    "persona": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "buyer",
+            "decision_maker",
+            "user",
+            "influencer",
+            "gatekeeper",
+            "applicant",
+            "multiplier",
+            "existing_customer",
+            "negative"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "headline": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "is_negative": {
+          "type": "boolean"
+        },
+        "primary_platform": {
+          "enum": [
+            "meta",
+            "google",
+            "linkedin",
+            null
+          ]
+        },
+        "classification": {
+          "enum": [
+            "public",
+            "client_confidential"
+          ]
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "sourced": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "plausible": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "hypothesis": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "sourced",
+            "plausible",
+            "hypothesis"
+          ]
+        },
+        "meta": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/meta"
+            }
+          ]
+        },
+        "google": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/google"
+            }
+          ]
+        },
+        "exclusion_contributions": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "meta_interests": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/validated_option"
+                  }
+                },
+                "meta_behaviors": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/validated_option"
+                  }
+                },
+                "google_negative_keywords": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "match_type": {
+                        "enum": [
+                          "EXACT",
+                          "PHRASE",
+                          "BROAD"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "text",
+                      "match_type"
+                    ]
+                  }
+                },
+                "linkedin": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/linkedin_entity"
+                  }
+                }
+              },
+              "required": [
+                "meta_interests",
+                "meta_behaviors",
+                "google_negative_keywords",
+                "linkedin"
+              ]
+            }
+          ]
+        },
+        "linkedin": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/linkedin"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "name",
+        "headline",
+        "summary",
+        "is_negative",
+        "primary_platform",
+        "classification",
+        "evidence",
+        "meta",
+        "google",
+        "linkedin",
+        "exclusion_contributions"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "is_negative": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "meta": {
+                "type": "null"
+              },
+              "google": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "linkedin_entity": {
+      "description": "A LinkedIn ad targeting entity, validated against the Marketing API.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "urn",
+        "name",
+        "facet",
+        "validated",
+        "source_term",
+        "match"
+      ],
+      "properties": {
+        "urn": {
+          "type": "string",
+          "pattern": "^urn:li:"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "facet": {
+          "enum": [
+            "locations",
+            "interfaceLocales",
+            "titles",
+            "skills",
+            "jobFunctions",
+            "seniorities",
+            "industries",
+            "staffCountRanges"
+          ]
+        },
+        "validated": {
+          "const": true
+        },
+        "source_term": {
+          "type": "string"
+        },
+        "match": {
+          "enum": [
+            "exact",
+            "replaced"
+          ]
+        }
+      }
+    },
+    "linkedin": {
+      "description": "LinkedIn targeting. Entities of one facet are OR; job_titles, skills and job_functions together are OR (the role); locations, interface_locales, role, seniorities, industries and company_sizes are combined with AND. exclusions removes anyone matching any entity.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "locations",
+        "unresolved_locations",
+        "interface_locales",
+        "job_titles",
+        "skills",
+        "job_functions",
+        "seniorities",
+        "industries",
+        "company_sizes",
+        "exclusions",
+        "audience_expansion",
+        "rationale",
+        "audience_count",
+        "restrictions_applied"
+      ],
+      "properties": {
+        "locations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/linkedin_entity"
+          }
+        },
+        "unresolved_locations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "interface_locales": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/linkedin_entity"
+          }
+        },
+        "job_titles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/linkedin_entity"
+          }
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/linkedin_entity"
+          }
+        },
+        "job_functions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/linkedin_entity"
+          }
+        },
+        "seniorities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/linkedin_entity"
+          }
+        },
+        "industries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/linkedin_entity"
+          }
+        },
+        "company_sizes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/linkedin_entity"
+          }
+        },
+        "exclusions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/linkedin_entity"
+          }
+        },
+        "audience_expansion": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "rationale"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "rationale": {
+              "type": "string"
+            }
+          }
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "audience_count": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "total",
+            "status"
+          ],
+          "properties": {
+            "total": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "status": {
+              "enum": [
+                "ok",
+                "too_small",
+                "too_broad",
+                "unavailable"
+              ]
+            }
+          }
+        },
+        "restrictions_applied": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

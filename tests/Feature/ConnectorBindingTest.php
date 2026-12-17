@@ -6,8 +6,10 @@ namespace Tests\Feature;
 
 use App\Connectors\Contracts\AdLibrary;
 use App\Connectors\Contracts\KeywordPlanner;
+use App\Connectors\Contracts\LinkedInTargeting;
 use App\Connectors\Contracts\MetaTargeting;
 use App\Connectors\Contracts\ReviewsProvider;
+use App\Connectors\Live\LinkedInMarketingTargeting;
 use App\Connectors\Live\MetaMarketingTargeting;
 use App\Support\RuntimeMode;
 use Illuminate\Http\Client\Factory as HttpFactory;
@@ -19,7 +21,7 @@ final class ConnectorBindingTest extends TestCase
 {
     private function rebind(): void
     {
-        foreach ([MetaTargeting::class, AdLibrary::class, KeywordPlanner::class, ReviewsProvider::class] as $abstract) {
+        foreach ([MetaTargeting::class, AdLibrary::class, KeywordPlanner::class, ReviewsProvider::class, LinkedInTargeting::class] as $abstract) {
             $this->app->forgetInstance($abstract);
         }
     }
@@ -34,6 +36,52 @@ final class ConnectorBindingTest extends TestCase
         $this->assertTrue(app(KeywordPlanner::class)->isFake());
         $this->assertTrue(app(ReviewsProvider::class)->isFake());
         $this->assertTrue(app(RuntimeMode::class)->usesFakes());
+    }
+
+    public function test_linkedin_falls_back_to_the_fake_without_credentials_and_is_used_on_demo_installs(): void
+    {
+        config(['felt.fake_connectors' => false, 'felt.meta.access_token' => null, 'felt.linkedin.access_token' => null, 'felt.linkedin.refresh_token' => null]);
+        $this->rebind();
+
+        $this->assertTrue(app(LinkedInTargeting::class)->isFake());
+        // Meta is fake as well: a demo install, so the fake LinkedIn catalogue may be used.
+        $this->assertTrue(app(RuntimeMode::class)->linkedInUsable());
+    }
+
+    public function test_a_live_install_without_linkedin_credentials_does_not_use_the_linkedin_fake(): void
+    {
+        config([
+            'felt.fake_connectors' => false,
+            'felt.meta.access_token' => 'token', 'felt.meta.ad_account_id' => 'act_123',
+            'felt.linkedin.access_token' => null, 'felt.linkedin.refresh_token' => null,
+        ]);
+        $this->rebind();
+
+        $mode = app(RuntimeMode::class);
+        $this->assertTrue(app(LinkedInTargeting::class)->isFake());
+        $this->assertFalse($mode->linkedInUsable());
+        $this->assertArrayHasKey('linkedin_targeting', $mode->connectors());
+    }
+
+    public function test_forced_fakes_make_linkedin_usable_even_with_live_meta_keys(): void
+    {
+        config(['felt.fake_connectors' => true, 'felt.meta.access_token' => 'token', 'felt.meta.ad_account_id' => 'act_123']);
+        $this->rebind();
+
+        $this->assertTrue(app(LinkedInTargeting::class)->isFake());
+        $this->assertTrue(app(RuntimeMode::class)->linkedInUsable());
+    }
+
+    public function test_live_linkedin_targeting_is_used_with_an_access_token_or_a_refresh_token(): void
+    {
+        config(['felt.fake_connectors' => false, 'felt.linkedin.access_token' => 'li-token']);
+        $this->rebind();
+        $this->assertInstanceOf(LinkedInMarketingTargeting::class, app(LinkedInTargeting::class));
+        $this->assertTrue(app(RuntimeMode::class)->linkedInUsable());
+
+        config(['felt.linkedin.access_token' => null, 'felt.linkedin.client_id' => 'id', 'felt.linkedin.client_secret' => 'secret', 'felt.linkedin.refresh_token' => 'refresh']);
+        $this->rebind();
+        $this->assertInstanceOf(LinkedInMarketingTargeting::class, app(LinkedInTargeting::class));
     }
 
     public function test_live_meta_targeting_is_used_when_credentials_exist(): void

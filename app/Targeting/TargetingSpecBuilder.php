@@ -25,7 +25,7 @@ use Illuminate\Support\Str;
 
 /**
  * Builds a new targeting spec version for a project:
- * model draft per persona ► validated Meta block and Google block ► negative persona exclusions
+ * model draft per persona ► validated Meta, Google and LinkedIn blocks ► negative persona exclusions
  * ► special ad category restrictions ► reach estimates ► overlap analysis ► schema-validated write.
  */
 final class TargetingSpecBuilder
@@ -34,6 +34,7 @@ final class TargetingSpecBuilder
         private readonly StructuredOutput $llm,
         private readonly MetaSpecBuilder $meta,
         private readonly GoogleSpecBuilder $google,
+        private readonly LinkedInSpecBuilder $linkedIn,
         private readonly ReachChecker $reach,
         private readonly SpecialAdCategoryDetector $categories,
         private readonly SpecialAdCategoryPolicy $policy,
@@ -59,11 +60,12 @@ final class TargetingSpecBuilder
             ->values()
             ->all();
 
-        $primary = $this->platforms->primary($project);
+        $withLinkedIn = $this->linkedInFor($project, $categories, $warnings);
+        $primary = $this->platforms->primary($project, $withLinkedIn);
         $personas = $project->personas()->with('personaAttributes')->get();
 
         $specPersonas = [];
-        $contributions = ['meta_interests' => [], 'meta_behaviors' => [], 'google_negative_keywords' => []];
+        $contributions = ['meta_interests' => [], 'meta_behaviors' => [], 'google_negative_keywords' => [], 'linkedin' => []];
         // Exclusions drawn from a briefing-enriched negative persona are confidential-derived, too.
         $contributionClassification = DataClassification::Public;
 
@@ -79,21 +81,26 @@ final class TargetingSpecBuilder
                 'persona' => $this->personaContext($persona),
                 'special_ad_categories' => array_map(static fn (SpecialAdCategory $c): string => $c->value, $categories),
                 'keyword_ideas' => array_slice($keywordIdeas, 0, 30),
+                'linkedin' => $withLinkedIn ? 'requested' : 'not requested for this project',
             ], $classification)->data;
+            $linkedInDraft = $withLinkedIn && is_array($draft['linkedin'] ?? null) ? (array) $draft['linkedin'] : null;
 
             if ($persona->isNegative()) {
                 $interests = $this->meta->validated(array_values((array) $draft['meta']['exclusion_terms']), 'interests', $persona, $warnings);
                 $negatives = $this->google->negatives((array) $draft['google']['negative_keywords']);
+                $linkedInExclusions = $linkedInDraft !== null ? $this->linkedIn->exclusionContributions($persona, $linkedInDraft, $warnings) : [];
                 $contributions['meta_interests'] = array_merge($contributions['meta_interests'], $interests);
                 $contributions['google_negative_keywords'] = array_merge($contributions['google_negative_keywords'], $negatives);
-                if ($interests !== [] || $negatives !== []) {
+                $contributions['linkedin'] = array_merge($contributions['linkedin'], $linkedInExclusions);
+                if ($interests !== [] || $negatives !== [] || $linkedInExclusions !== []) {
                     $contributionClassification = DataClassification::highest($contributionClassification, $classification);
                 }
 
-                $specPersonas[] = $this->personaEntry($persona, $classification, null, null, null, [
+                $specPersonas[] = $this->personaEntry($persona, $classification, null, null, null, null, [
                     'meta_interests' => $interests,
                     'meta_behaviors' => [],
                     'google_negative_keywords' => $negatives,
+                    'linkedin' => $linkedInExclusions,
                 ]);
 
                 continue;
@@ -105,6 +112,7 @@ final class TargetingSpecBuilder
                 $primary,
                 $this->meta->build($project, $persona, (array) $draft['meta'], $warnings),
                 $this->google->build($project, $persona, (array) $draft['google'], $warnings),
+                $linkedInDraft !== null ? $this->linkedIn->build($project, $persona, $linkedInDraft, $warnings) : null,
                 null,
             );
 
@@ -114,7 +122,22 @@ final class TargetingSpecBuilder
         }
 
         foreach ($specPersonas as $i => $entry) {
-            if ($entry['is_negative'] || $entry['meta'] === null || $entry['google'] === null) {
+            if ($entry['is_negative']) {
+                continue;
+            }
+            $persona = $personas->firstWhere('public_id', $entry['id']);
+            if (is_array($entry['linkedin'])) {
+                $entry['linkedin'] = $this->linkedIn->applyExclusions($entry['linkedin'], $contributions['linkedin']);
+                if ($contributions['linkedin'] !== []) {
+                    $entry['classification'] = DataClassification::highest(DataClassification::from($entry['classification']), $contributionClassification)->value;
+                }
+                if ($persona instanceof Persona) {
+                    $entry['linkedin']['audience_count'] = $this->linkedIn->checkAudience($project, $persona, $entry['linkedin'], $warnings);
+                }
+            }
+            if ($entry['meta'] === null || $entry['google'] === null) {
+                $specPersonas[$i] = $entry;
+
                 continue;
             }
             $entry['meta'] = $this->applyExclusions($entry['meta'], $contributions['meta_interests']);
@@ -128,7 +151,6 @@ final class TargetingSpecBuilder
                 }
             }
 
-            $persona = $personas->firstWhere('public_id', $entry['id']);
             if ($persona instanceof Persona) {
                 $entry['meta']['reach_estimate'] = $this->reach->check($project, $persona, $entry['meta'], $warnings);
             }
@@ -162,10 +184,11 @@ final class TargetingSpecBuilder
     /**
      * @param  array<string, mixed>|null  $meta
      * @param  array<string, mixed>|null  $google
+     * @param  array<string, mixed>|null  $linkedin
      * @param  array<string, mixed>|null  $contributions
      * @return array<string, mixed>
      */
-    private function personaEntry(Persona $persona, DataClassification $classification, ?Platform $primary, ?array $meta, ?array $google, ?array $contributions): array
+    private function personaEntry(Persona $persona, DataClassification $classification, ?Platform $primary, ?array $meta, ?array $google, ?array $linkedin, ?array $contributions): array
     {
         return [
             'id' => $persona->public_id,
@@ -179,6 +202,7 @@ final class TargetingSpecBuilder
             'evidence' => $persona->evidenceCounts(),
             'meta' => $meta,
             'google' => $google,
+            'linkedin' => $linkedin,
             'exclusion_contributions' => $contributions,
         ];
     }
@@ -229,6 +253,43 @@ final class TargetingSpecBuilder
         }
 
         return array_values($merged);
+    }
+
+    /**
+     * Whether this spec gets LinkedIn targeting. A business or recruiting project on an install without
+     * LinkedIn access gets a warning instead of invented LinkedIn data.
+     *
+     * @param  list<SpecialAdCategory>  $categories
+     */
+    private function linkedInFor(Project $project, array $categories, WarningBag $warnings): bool
+    {
+        if (! $this->platforms->includesLinkedIn($project)) {
+            return false;
+        }
+
+        if (! $this->runtime->linkedInUsable()) {
+            $warnings->add(
+                WarningCode::LinkedInNotConfigured,
+                WarningSeverity::Warning,
+                'LinkedIn targeting was not built: no LinkedIn Marketing API access is configured (LINKEDIN_ACCESS_TOKEN or LINKEDIN_CLIENT_ID, LINKEDIN_CLIENT_SECRET and LINKEDIN_REFRESH_TOKEN).',
+                Platform::LinkedIn,
+            );
+
+            return false;
+        }
+
+        foreach ($categories as $category) {
+            $warnings->add(
+                WarningCode::SpecialAdCategory,
+                WarningSeverity::Info,
+                sprintf('LinkedIn has no "%s" category to declare. Review LinkedIn\'s advertising policies for it; felt never targets age or gender on LinkedIn.', $category->label()),
+                Platform::LinkedIn,
+                null,
+                ['category' => $category->value],
+            );
+        }
+
+        return true;
     }
 
     /**

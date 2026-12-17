@@ -6,6 +6,7 @@ namespace App\Llm\Clients;
 
 use App\Enums\DataClassification;
 use App\Fakes\FakeCatalog;
+use App\Fakes\FakeLinkedInCatalog;
 use App\Llm\Exceptions\ClassificationViolation;
 use App\Llm\Exceptions\LlmException;
 use App\Llm\LlmClient;
@@ -464,6 +465,48 @@ final class FakeLlm implements LlmClient
                 'ad_schedule' => $schedule,
                 'rationale' => 'High-intent terms as exact match, core category terms as phrase match.',
             ],
+            'linkedin' => ($context['linkedin'] ?? null) === 'requested' ? $this->linkedIn($project, $type, $index) : null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $project
+     * @return array<string, mixed>
+     */
+    private function linkedIn(array $project, string $type, int $index): array
+    {
+        $topic = FakeLinkedInCatalog::topic(FakeCatalog::detectTopic(($project['client_name'] ?? '').' '.($project['offer_description'] ?? '')));
+        $negative = $type === 'negative';
+        $recruiting = (((array) ($project['dimensions'] ?? []))['campaign_goal'] ?? '') === 'recruiting';
+
+        // Each persona gets its own window of titles; the first window holds the near miss (index 3) and the
+        // invented title (index 4), which validation replaces or drops.
+        $windows = [[0, 1, 3, 4], [1, 2], [0, 2], [2, 1, 0]];
+        $titles = array_map(static fn (int $i): string => $topic['job_titles'][$i % count($topic['job_titles'])], $windows[$index % count($windows)]);
+        $seniorities = match ($type) {
+            'decision_maker' => ['Director', 'CXO', 'Owner'],
+            'gatekeeper' => ['Manager', 'Senior'],
+            'user', 'influencer' => ['Senior', 'Manager'],
+            'applicant' => ['Entry', 'Senior'],
+            default => $topic['seniorities'],
+        };
+        $functions = $topic['job_functions'] === [] ? [] : [$topic['job_functions'][$index % count($topic['job_functions'])]];
+
+        return [
+            'job_title_terms' => $negative ? $topic['exclusion_titles'] : array_values(array_unique($titles)),
+            'skill_terms' => $negative ? [] : array_slice($topic['skills'], $index % 2, 2),
+            // Applicants are reached by what they do, wherever they work now: no industry filter.
+            'industry_terms' => $negative || $recruiting ? [] : $topic['industries'],
+            'job_function_terms' => $negative ? [] : $functions,
+            'seniority_terms' => $negative ? [] : $seniorities,
+            'company_size_terms' => $negative ? [] : $topic['company_sizes'],
+            'exclusion_title_terms' => $negative ? [] : array_slice($topic['exclusion_titles'], 0, 1),
+            'audience_expansion' => $recruiting
+                ? ['enabled' => true, 'rationale' => 'The local pool of qualified professionals is small; expansion adds members with similar profiles.']
+                : ['enabled' => false, 'rationale' => 'The validated titles already describe the buying group; expansion would add loosely related members.'],
+            'rationale' => $recruiting
+                ? 'Reach qualified professionals in the region by job title, skills and career stage.'
+                : 'Reach the buying group by role and seniority in the target industries.',
         ];
     }
 

@@ -47,7 +47,7 @@
     @if (($data['special_ad_categories'] ?? []) !== [])
         <div class="mb-5 rounded-md border border-danger/20 bg-danger-bg px-4 py-3 text-sm text-danger" role="note">
             <p class="font-medium">Special ad category: {{ collect($data['special_ad_categories'])->map(fn ($c) => \App\Enums\SpecialAdCategory::from($c)->label())->implode(', ') }}</p>
-            <p class="mt-0.5">Declare it on the Meta campaign. Restricted options were removed from the spec; see “Restrictions applied” per persona.</p>
+            <p class="mt-0.5">Declare it on the Meta campaign.@if (collect($data['personas'] ?? [])->contains(fn ($p) => is_array($p['linkedin'] ?? null))) LinkedIn has no such declaration; check its advertising policies (see warnings).@endif Restricted options were removed from the spec; see “Restrictions applied” per persona.</p>
         </div>
     @endif
 
@@ -77,7 +77,7 @@
 
                 @if ($entry['is_negative'])
                     @php $c = $entry['exclusion_contributions'] ?? []; @endphp
-                    <div class="grid gap-6 px-5 py-4 md:grid-cols-2">
+                    <div @class(['grid gap-6 px-5 py-4 md:grid-cols-2', 'lg:grid-cols-3' => ($c['linkedin'] ?? []) !== []])>
                         <div>
                             <h3 class="section-title font-sans">Excluded on Meta</h3>
                             <ul class="mt-2 space-y-1 text-sm">
@@ -98,6 +98,16 @@
                                 @endforelse
                             </p>
                         </div>
+                        @if (($c['linkedin'] ?? []) !== [])
+                            <div>
+                                <h3 class="section-title font-sans">Excluded on LinkedIn</h3>
+                                <ul class="mt-2 space-y-1 text-sm">
+                                    @foreach ($c['linkedin'] as $e)
+                                        <li>{{ $e['name'] }} <span class="text-xs text-ink-faint">· {{ \App\Targeting\LinkedInSpecBuilder::facetLabel($e['facet']) }}</span></li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
                     </div>
                 @else
                     <div class="grid divide-y divide-line lg:grid-cols-2 lg:divide-x lg:divide-y-0">
@@ -328,6 +338,9 @@
                             @endif
                         </div>
                     </div>
+                    @if (is_array($entry['linkedin'] ?? null))
+                        @include('livewire.projects.show.targeting-linkedin', ['li' => $entry['linkedin']])
+                    @endif
                 @endif
             </section>
         @endforeach
