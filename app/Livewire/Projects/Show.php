@@ -18,6 +18,7 @@ use App\Models\Warning;
 use App\Personas\PersonaRefiner;
 use App\Projects\ProjectActionNotAllowed;
 use App\Projects\ProjectRunner;
+use App\Targeting\SpecDiffer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
@@ -36,6 +37,7 @@ use Livewire\WithFileUploads;
  * @property-read Collection<int, Signal> $signals
  * @property-read Collection<int, TargetingSpec> $specs
  * @property-read TargetingSpec|null $spec
+ * @property-read array<string, mixed>|null $diff
  * @property-read Collection<int, Warning> $warnings
  * @property-read bool $canGeneratePersonas
  * @property-read bool $canBuildSpec
@@ -57,6 +59,10 @@ final class Show extends Component
 
     #[Url(as: 'v', except: 0)]
     public int $version = 0;
+
+    /** Spec version the shown version is compared with on the targeting tab (0 = no comparison). */
+    #[Url(as: 'cmp', except: 0)]
+    public int $compare = 0;
 
     #[Url(as: 'kind', except: '')]
     public string $signalKind = '';
@@ -102,6 +108,7 @@ final class Show extends Component
     {
         $this->act(fn () => $runner->buildSpec($this->project));
         $this->version = 0;
+        $this->compare = 0;
     }
 
     public function delete(): void
@@ -206,7 +213,7 @@ final class Show extends Component
     public function refreshStatus(): void
     {
         $this->project->refresh();
-        unset($this->sources, $this->personas, $this->specs, $this->spec, $this->warnings, $this->signals, $this->signalCounts, $this->customerImport);
+        unset($this->sources, $this->personas, $this->specs, $this->spec, $this->diff, $this->warnings, $this->signals, $this->signalCounts, $this->customerImport);
     }
 
     /**
@@ -276,6 +283,23 @@ final class Show extends Component
         return $this->version > 0
             ? $query->where('version', $this->version)->first() ?? $this->project->latestSpec
             : $this->project->latestSpec;
+    }
+
+    /**
+     * Changes from the compared version to the shown one, or null when nothing (valid) is selected.
+     *
+     * @return array<string, mixed>|null
+     */
+    #[Computed]
+    public function diff(): ?array
+    {
+        $spec = $this->spec;
+        if ($spec === null || $this->compare < 1 || $this->compare === $spec->version) {
+            return null;
+        }
+        $baseline = $this->project->targetingSpecs()->where('version', $this->compare)->first();
+
+        return $baseline !== null ? app(SpecDiffer::class)->compare($baseline, $spec) : null;
     }
 
     /**

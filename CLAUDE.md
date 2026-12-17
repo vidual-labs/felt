@@ -5,7 +5,8 @@
 felt is the vidual labs tool for **outside-in audience research**. For one client of an agency it
 collects public signals (website, web research, keyword data, reviews, competitor ads), derives
 3–6 personas whose attributes carry evidence levels, and produces a **platform-ready targeting spec
-for Meta and Google** (versioned JSON, web report, PDF, token-protected API). Single agency
+for Meta and Google, plus LinkedIn for B2B/B2G and recruiting** (versioned JSON, web report, PDF,
+token-protected API). Single agency
 installation, DACH by default. Standalone: no code shared with other vidual labs tools.
 
 ## Stack and commands
@@ -42,7 +43,8 @@ app/
   Customers/       CsvReader, ColumnDetector, CustomerAggregator (k-anonymous), CustomerSegmenter (k-means), CustomerImporter
   Connectors/      Contracts (interfaces), Live (HTTP implementations), Fake (deterministic), Data (DTOs)
   Enums/           Domain enums incl. the five project dimensions, EvidenceLevel, DataClassification
-  Fakes/           FakeCatalog: topics, Meta options (ids start with 990), populations for fakes
+  Fakes/           FakeCatalog: topics, Meta options (ids start with 990), populations for fakes;
+                   FakeLinkedInCatalog: LinkedIn entities (URNs with 990 ids), members per location, topics
   Http/Controllers Report/PDF, JSON download, Api/*
   Jobs/            RunSourceJob (batched), FinishResearchJob, GeneratePersonasJob, BuildTargetingSpecJob
   Livewire/        Auth/Login, Projects/{Index,Form,Show}, Settings/ApiTokens
@@ -51,11 +53,13 @@ app/
   Personas/        PersonaTypePlanner, PersonaGenerator, PersonaRefiner, EvidenceLevelResolver, PersonaEngine
   Projects/        ProjectRunner (operator actions, ordering rules)
   Research/        ResearchPlanner, ResearchPipeline, Handlers/* (one per source type), SignalWriter
-  Targeting/       TargetingSpecBuilder, Meta/GoogleSpecBuilder, MetaInterestValidator, SensitiveAttributeGuard,
-                   SpecialAdCategory{Detector,Policy}, ReachChecker, PersonaOverlapAnalyzer, SpecSchemaValidator
+  Targeting/       TargetingSpecBuilder, Meta/Google/LinkedInSpecBuilder, MetaInterestValidator,
+                   LinkedInOptionValidator, PlatformRecommender, SensitiveAttributeGuard,
+                   SpecialAdCategory{Detector,Policy}, ReachChecker, PersonaOverlapAnalyzer, SpecSchemaValidator,
+                   SpecDiffer (version comparison for the targeting tab and the diff API)
   Support/         Region, Competitor, JsonSchemaValidator, RuntimeMode, SpecFormat
 resources/prompts/ Prompt templates (system / `=== user ===` / user, `{{ var }}`)
-resources/schemas/ targeting-spec.v1.json, llm/*.json (structured output schemas)
+resources/schemas/ targeting-spec.v1.json, targeting-spec.v2.json (current), llm/*.json (structured output schemas)
 resources/views/   layouts, livewire/*, components/*, partials/head (favicons + theme bootstrap),
                    landing/ (public page at "/"), reports/project.blade.php (web + PDF)
 .github/           logo(-dark).svg; media/build.mjs generates the animated README diagrams (light + dark)
@@ -83,7 +87,10 @@ docs/PLAN.md       Architecture plan and decisions from phase 0
   deleted after aggregation, on failure, with the project and by the reaper. Aggregates are
   `client_confidential` (local model only); without a local model they are used as statistics only.
 - Specs are immutable once stored; a rebuild creates the next version. Every spec is validated against
-  `targeting-spec.v1.json` before it is written.
+  the schema of its `schema_version` (`SpecSchemaValidator::SCHEMAS`; new specs use `targeting-spec.v2.json`)
+  before it is written.
+- `SpecDiffer` works on the stored spec arrays only and treats missing keys as empty, so versions of different
+  schema versions can be compared. When a spec field is added, add it to the differ and its tests.
 
 ## Domain rules
 
@@ -94,13 +101,20 @@ docs/PLAN.md       Architecture plan and decisions from phase 0
   of the positive personas.
 - Evidence: `sourced` needs ≥1 real linked signal, `plausible` ≥2, otherwise `hypothesis`. Model claims are
   only ever downgraded, never upgraded. Every signal keeps source URL and retrieval time.
-- **Never output an unvalidated Meta interest.** Every interest/behaviour is checked via targeting search,
-  replaced by the closest real option (`MetaInterestValidator::MIN_SIMILARITY`) or dropped, with a warning.
+- **Never output an unvalidated Meta interest or LinkedIn entity.** Every interest/behaviour is checked via
+  targeting search, replaced by the closest real option (`MetaInterestValidator::MIN_SIMILARITY`) or dropped,
+  with a warning. LinkedIn titles/skills go through typeahead, listed facets (functions, seniorities,
+  industries, company sizes, locales) through the full list (`LinkedInOptionValidator`); every entity keeps
+  its URN and `validated: true`.
+- LinkedIn is built only for B2B/B2G and recruiting (`PlatformRecommender::includesLinkedIn`) and only when
+  `RuntimeMode::linkedInUsable()`: live LinkedIn keys, or a demo install (Meta fake too or fakes forced). A live
+  install without LinkedIn keys skips the block with a `linkedin_not_configured` warning; the fake catalogue
+  never reaches a client spec. LinkedIn has no radius/postal code targeting and felt never sets age or gender.
 - Sensitive segments (health, religion, politics, sexual orientation, ethnicity, trade union membership) are never targeted:
   `SensitiveAttributeGuard` excludes them and a critical warning is stored.
 - Special ad categories (employment, housing, financial products, social issues/politics) are detected and
   `SpecialAdCategoryPolicy` removes restricted options (age, gender, postal codes, exclusions, lookalikes).
-- Reach thresholds per reach dimension live in `config/felt.php`.
+- Reach thresholds per reach dimension live in `config/felt.php` (`reach_thresholds`, `linkedin_audience_thresholds`).
 
 ## Conventions
 
@@ -122,15 +136,17 @@ docs/PLAN.md       Architecture plan and decisions from phase 0
 - The mark (`components/felt-mark`) is three felt layers read as the modelling process: dots (signals) →
   two pills (personas) → one sheet (spec). Keep `.github/logo*.svg`, `public/favicon.*` and the landing copy in sync.
 
-## Status (v0.2) and roadmap
+## Status (v0.3) and roadmap
 
 Done: project setup with five dimensions, queued research with progress, persona engine with evidence,
 Meta + Google targeting spec with validation, reach and volume checks, warnings, web/PDF/JSON/API outputs,
 fakes for every connector and model, demo data,
-CSV customer import with local aggregation and segmentation, public landing page, dark mode.
+CSV customer import with local aggregation and segmentation, public landing page, dark mode,
+comparison of two spec versions (targeting tab and `GET /api/projects/{id}/spec/diff`),
+LinkedIn targeting for B2B/B2G and recruiting (spec schema 2.0.0; schema 1.0.0 specs stay readable).
 
-Out of scope for v0.2 (roadmap):
-- LinkedIn and TikTok targeting
+Out of scope for v0.3 (roadmap):
+- TikTok targeting
 - Hashed custom audience upload
 - Creating audiences directly in ad accounts
 - Nextcloud export

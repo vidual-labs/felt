@@ -214,6 +214,29 @@ final class ProjectFlowTest extends TestCase
         $first->update(['spec' => ['tampered' => true]]);
     }
 
+    public function test_two_spec_versions_can_be_compared_on_the_targeting_tab(): void
+    {
+        $project = Project::factory()->create();
+        $component = Livewire::test(Show::class, ['project' => $project])->call('runAll');
+        $spec = $project->refresh()->latestSpec->spec ?? [];
+        $spec['spec_version'] = 2;
+        $spec['project']['dimensions']['ticket_size'] = $spec['project']['dimensions']['ticket_size'] === 'high' ? 'low' : 'high';
+        $project->targetingSpecs()->create(['version' => 2, 'schema_version' => $spec['schema_version'], 'spec' => $spec]);
+
+        $component->call('refreshStatus')->set('tab', 'targeting')
+            ->assertSee('Compare with')
+            ->assertDontSee('Changes from v1 to v2')
+            ->set('compare', 1)
+            ->assertSee('Changes from v1 to v2')
+            ->assertSee('Ticket size')
+            ->assertSee(route('api.projects.spec.diff', ['project' => $project, 'from' => 1, 'to' => 2]))
+            ->set('compare', 2)
+            ->assertDontSee('Changes from v2 to v2')
+            ->set('compare', 1)
+            ->call('buildSpec')
+            ->assertSet('compare', 0);
+    }
+
     public function test_steps_cannot_run_out_of_order(): void
     {
         $project = Project::factory()->create();

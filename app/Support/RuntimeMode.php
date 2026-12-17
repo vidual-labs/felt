@@ -6,6 +6,7 @@ namespace App\Support;
 
 use App\Connectors\Contracts\AdLibrary;
 use App\Connectors\Contracts\KeywordPlanner;
+use App\Connectors\Contracts\LinkedInTargeting;
 use App\Connectors\Contracts\MetaTargeting;
 use App\Connectors\Contracts\ReviewsProvider;
 use App\Connectors\Contracts\WebsiteCrawler;
@@ -29,6 +30,7 @@ final class RuntimeMode
             'meta_targeting' => $this->container->make(MetaTargeting::class)->isFake(),
             'meta_ad_library' => $this->container->make(AdLibrary::class)->isFake(),
             'google_keyword_planner' => $this->container->make(KeywordPlanner::class)->isFake(),
+            'linkedin_targeting' => $this->container->make(LinkedInTargeting::class)->isFake(),
             'google_places' => $this->container->make(ReviewsProvider::class)->isFake(),
             'website_crawler' => $this->container->make(WebsiteCrawler::class)->isFake(),
         ];
@@ -55,7 +57,24 @@ final class RuntimeMode
     {
         $llm = $this->llm();
 
-        return in_array(true, $this->connectors(), true) || $llm['cloud_fake'] || $llm['local_fake'];
+        // A fake LinkedIn connector on an otherwise live install is never used (see linkedInUsable()).
+        $connectors = $this->connectors();
+        if (! $this->linkedInUsable()) {
+            unset($connectors['linkedin_targeting']);
+        }
+
+        return in_array(true, $connectors, true) || $llm['cloud_fake'] || $llm['local_fake'];
+    }
+
+    /**
+     * Whether LinkedIn targeting can be built: with live LinkedIn access, or on a demo install where Meta
+     * targeting is fake as well. A live install without LinkedIn keys must not ship invented LinkedIn URNs.
+     */
+    public function linkedInUsable(): bool
+    {
+        return ! $this->container->make(LinkedInTargeting::class)->isFake()
+            || (bool) config('felt.fake_connectors')
+            || $this->container->make(MetaTargeting::class)->isFake();
     }
 
     public function summary(): string

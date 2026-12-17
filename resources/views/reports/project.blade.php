@@ -92,7 +92,7 @@
         <tr><td>Regions</td><td>{{ collect($project->regionList())->map->describe()->implode('; ') }}</td></tr>
         <tr><td>Language</td><td>{{ Locale::languageName($project->language) }}</td></tr>
         @if (($data['special_ad_categories'] ?? []) !== [])
-            <tr><td>Special ad category</td><td><span class="badge critical">{{ collect($data['special_ad_categories'])->map(fn ($c) => \App\Enums\SpecialAdCategory::from($c)->label())->implode(', ') }}</span> Declare on the Meta campaign; restricted targeting removed.</td></tr>
+            <tr><td>Special ad category</td><td><span class="badge critical">{{ collect($data['special_ad_categories'])->map(fn ($c) => \App\Enums\SpecialAdCategory::from($c)->label())->implode(', ') }}</span> Declare on the Meta campaign (LinkedIn has its own policy for these categories); restricted targeting removed.</td></tr>
         @endif
     </table>
 
@@ -191,6 +191,10 @@
                 <p>{{ collect(array_merge($c['meta_interests'] ?? [], $c['meta_behaviors'] ?? []))->pluck('name')->implode(', ') ?: 'None' }}</p>
                 <h4>Negative keywords on Google</h4>
                 <p>@forelse ($c['google_negative_keywords'] ?? [] as $kw)<span class="chip">{{ $kw['text'] }}</span>@empty None @endforelse</p>
+                @if (($c['linkedin'] ?? []) !== [])
+                    <h4>Excluded on LinkedIn</h4>
+                    <p>{{ collect($c['linkedin'])->map(fn ($e) => $e['name'].' ('.\App\Targeting\LinkedInSpecBuilder::facetLabel($e['facet']).')')->implode(', ') }}</p>
+                @endif
             @else
                 @if ($m = $entry['meta'])
                     <h4>Meta · {{ F::reachStatus($m['reach_estimate']['status'] ?? null) }} ({{ F::reach($m['reach_estimate'] ?? null) }})</h4>
@@ -246,6 +250,27 @@
                         <p class="faint">Segment suggestions (not API-validated): {{ collect($g['in_market_segments'])->merge($g['affinity_segments'])->pluck('name')->implode(', ') }}</p>
                     @endif
                 @endif
+
+                @if (is_array($l = $entry['linkedin'] ?? null))
+                    <h4>LinkedIn · {{ F::audienceStatus($l['audience_count']['status'] ?? null) }} ({{ F::audienceCount($l['audience_count'] ?? null) }})</h4>
+                    <table class="kv">
+                        @foreach (['job_titles' => 'Job titles', 'skills' => 'Skills', 'job_functions' => 'Job functions', 'seniorities' => 'Seniority', 'industries' => 'Industries', 'company_sizes' => 'Company size'] as $key => $label)
+                            @if (($l[$key] ?? []) !== [])
+                                <tr><td>{{ $label }}</td><td>{{ collect($l[$key])->pluck('name')->implode(', ') }}</td></tr>
+                            @endif
+                        @endforeach
+                        <tr><td>Locations</td><td>{{ collect($l['locations'])->pluck('name')->implode('; ') ?: 'none' }}@if ($l['unresolved_locations'] !== []) <span class="badge warning">not resolved: {{ implode(', ', $l['unresolved_locations']) }}</span>@endif</td></tr>
+                        <tr><td>Profile language</td><td>{{ collect($l['interface_locales'])->pluck('name')->implode(', ') ?: 'all' }}</td></tr>
+                        @if ($l['exclusions'] !== [])
+                            <tr><td>Exclusions</td><td>{{ collect($l['exclusions'])->pluck('name')->implode(', ') }}</td></tr>
+                        @endif
+                        <tr><td>Audience expansion</td><td>{{ $l['audience_expansion']['enabled'] ? 'On' : 'Off' }}@if ($l['audience_expansion']['rationale'] !== '') — {{ $l['audience_expansion']['rationale'] }}@endif</td></tr>
+                        @if (($l['restrictions_applied'] ?? []) !== [])
+                            <tr><td>Restrictions</td><td>{{ implode(' ', $l['restrictions_applied']) }}</td></tr>
+                        @endif
+                    </table>
+                    <p class="faint">Job titles, skills and job functions together describe the role (any of them matches); the other groups narrow it. Every option was checked against LinkedIn's targeting search.</p>
+                @endif
             @endif
         </div>
     @endforeach
@@ -258,7 +283,7 @@
     @endforelse
 
     <h2>Method</h2>
-    <p class="muted">felt researched public signals (website, web research with citations, keyword data, reviews, ad library) and kept the source URL and retrieval time for each. Personas were generated from those signals; every attribute carries an evidence level. Every Meta interest was checked against the Meta targeting search and replaced by the closest real option or dropped. Sensitive attributes (health, religion, politics, sexual orientation, ethnicity, trade union membership) are never used for targeting. Client data from the confidential briefing and from the customer list was processed by a local model only; customer data was reduced to aggregates of at least 5 customers before any use.</p>
+    <p class="muted">felt researched public signals (website, web research with citations, keyword data, reviews, ad library) and kept the source URL and retrieval time for each. Personas were generated from those signals; every attribute carries an evidence level. Every Meta interest and every LinkedIn targeting option was checked against the platform's targeting search and replaced by the closest real option or dropped. Sensitive attributes (health, religion, politics, sexual orientation, ethnicity, trade union membership) are never used for targeting. Client data from the confidential briefing and from the customer list was processed by a local model only; customer data was reduced to aggregates of at least 5 customers before any use.</p>
     <p class="faint">Connectors: {{ collect($data['provenance']['connectors'] ?? [])->map(fn ($mode, $name) => str_replace('_', ' ', $name).' '.$mode)->implode(', ') }} · Models: cloud {{ $data['provenance']['llm']['cloud'] ?? '–' }}, local {{ $data['provenance']['llm']['local'] ?? '–' }}</p>
 </div>
 </body>

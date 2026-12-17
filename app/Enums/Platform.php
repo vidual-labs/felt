@@ -10,12 +10,14 @@ enum Platform: string
 
     case Meta = 'meta';
     case Google = 'google';
+    case LinkedIn = 'linkedin';
 
     public function label(): string
     {
         return match ($this) {
             self::Meta => 'Meta',
             self::Google => 'Google',
+            self::LinkedIn => 'LinkedIn',
         };
     }
 }
