@@ -5,7 +5,8 @@
 felt is the vidual labs tool for **outside-in audience research**. For one client of an agency it
 collects public signals (website, web research, keyword data, reviews, competitor ads), derives
 3–6 personas whose attributes carry evidence levels, and produces a **platform-ready targeting spec
-for Meta and Google, plus LinkedIn for B2B/B2G and recruiting** (versioned JSON, web report, PDF,
+for Meta and Google, plus LinkedIn for B2B/B2G and recruiting and TikTok (secondary) for B2C/B2B2C,
+non-profit and recruiting** (versioned JSON, web report, PDF,
 token-protected API). Single agency
 installation, DACH by default. Standalone: no code shared with other vidual labs tools.
 
@@ -46,7 +47,8 @@ app/
   Connectors/      Contracts (interfaces), Live (HTTP implementations), Fake (deterministic), Data (DTOs)
   Enums/           Domain enums incl. the five project dimensions, EvidenceLevel, DataClassification
   Fakes/           FakeCatalog: topics, Meta options (ids start with 990), populations for fakes;
-                   FakeLinkedInCatalog: LinkedIn entities (URNs with 990 ids), members per location, topics
+                   FakeLinkedInCatalog: LinkedIn entities (URNs with 990 ids), members per location, topics;
+                   FakeTikTokCatalog: TikTok interest/action categories, locations (ids start with 990), users, topics
   Http/Controllers Report/PDF, JSON download, hashed customer list ZIP, Api/*
   Jobs/            RunSourceJob (batched), FinishResearchJob, GeneratePersonasJob, BuildTargetingSpecJob
   Livewire/        Auth/Login, Projects/{Index,Form,Show}, Settings/ApiTokens
@@ -55,13 +57,13 @@ app/
   Personas/        PersonaTypePlanner, PersonaGenerator, PersonaRefiner, EvidenceLevelResolver, PersonaEngine
   Projects/        ProjectRunner (operator actions, ordering rules)
   Research/        ResearchPlanner, ResearchPipeline, Handlers/* (one per source type), SignalWriter
-  Targeting/       TargetingSpecBuilder, Meta/Google/LinkedInSpecBuilder, MetaInterestValidator,
-                   LinkedInOptionValidator, PlatformRecommender, SensitiveAttributeGuard,
+  Targeting/       TargetingSpecBuilder, Meta/Google/LinkedIn/TikTokSpecBuilder, MetaInterestValidator,
+                   LinkedInOptionValidator, TikTokOptionValidator, PlatformRecommender, SensitiveAttributeGuard,
                    SpecialAdCategory{Detector,Policy}, ReachChecker, PersonaOverlapAnalyzer, SpecSchemaValidator,
                    SpecDiffer (version comparison for the targeting tab and the diff API)
   Support/         Region, Competitor, JsonSchemaValidator, RuntimeMode, SpecFormat
 resources/prompts/ Prompt templates (system / `=== user ===` / user, `{{ var }}`)
-resources/schemas/ targeting-spec.v1/v2.json, targeting-spec.v3.json (current), llm/*.json (structured output schemas)
+resources/schemas/ targeting-spec.v1/v2/v3.json, targeting-spec.v4.json (current), llm/*.json (structured output schemas)
 resources/views/   layouts, livewire/*, components/*, partials/head (favicons + theme bootstrap),
                    landing/ (public page at "/"), reports/project.blade.php (web + PDF)
 .github/           logo(-dark).svg; media/build.mjs generates the animated README diagrams (light + dark)
@@ -94,7 +96,7 @@ docs/PLAN.md       Architecture plan and decisions from phase 0
   sending. Neither the file nor the hashes are stored. The customer import itself still never reads identifier
   columns. Segment assignment uses the stored `SegmentModel` (centroids are segment means, never single rows).
 - Specs are immutable once stored; a rebuild creates the next version. Every spec is validated against
-  the schema of its `schema_version` (`SpecSchemaValidator::SCHEMAS`; new specs use `targeting-spec.v3.json`)
+  the schema of its `schema_version` (`SpecSchemaValidator::SCHEMAS`; new specs use `targeting-spec.v4.json`)
   before it is written.
 - `SpecDiffer` works on the stored spec arrays only and treats missing keys as empty, so versions of different
   schema versions can be compared. When a spec field is added, add it to the differ and its tests.
@@ -108,7 +110,7 @@ docs/PLAN.md       Architecture plan and decisions from phase 0
   of the positive personas.
 - Evidence: `sourced` needs ≥1 real linked signal, `plausible` ≥2, otherwise `hypothesis`. Model claims are
   only ever downgraded, never upgraded. Every signal keeps source URL and retrieval time.
-- **Never output an unvalidated Meta interest or LinkedIn entity.** Every interest/behaviour is checked via
+- **Never output an unvalidated Meta interest, LinkedIn entity or TikTok option.** Every interest/behaviour is checked via
   targeting search, replaced by the closest real option (`MetaInterestValidator::MIN_SIMILARITY`) or dropped,
   with a warning. LinkedIn titles/skills go through typeahead, listed facets (functions, seniorities,
   industries, company sizes, locales) through the full list (`LinkedInOptionValidator`); every entity keeps
@@ -117,11 +119,19 @@ docs/PLAN.md       Architecture plan and decisions from phase 0
   `RuntimeMode::linkedInUsable()`: live LinkedIn keys, or a demo install (Meta fake too or fakes forced). A live
   install without LinkedIn keys skips the block with a `linkedin_not_configured` warning; the fake catalogue
   never reaches a client spec. LinkedIn has no radius/postal code targeting and felt never sets age or gender.
+- TikTok is built only for B2C, B2B2C, non-profit and recruiting (`PlatformRecommender::includesTikTok`), never
+  as lead platform, and only when `RuntimeMode::tikTokUsable()` (same rule as LinkedIn; otherwise a
+  `tiktok_not_configured` warning). Interest and action categories are matched against TikTok's full lists
+  (`TikTokOptionValidator`); age groups and gender come from the persona's Meta block. TikTok does not allow
+  political ads: such projects get no TikTok block and a critical `tiktok_not_allowed` warning. Housing,
+  employment and credit open age and gender (`TikTokSpecBuilder::applyCategories`). The live connector is only
+  tested with `Http::fake`; its response field names are read leniently.
 - Sensitive segments (health, religion, politics, sexual orientation, ethnicity, trade union membership) are never targeted:
   `SensitiveAttributeGuard` excludes them and a critical warning is stored.
 - Special ad categories (employment, housing, financial products, social issues/politics) are detected and
   `SpecialAdCategoryPolicy` removes restricted options (age, gender, postal codes, exclusions, lookalikes).
-- Reach thresholds per reach dimension live in `config/felt.php` (`reach_thresholds`, `linkedin_audience_thresholds`).
+- Reach thresholds per reach dimension live in `config/felt.php` (`reach_thresholds`, `linkedin_audience_thresholds`,
+  `tiktok_audience_thresholds`).
 
 ## Conventions
 
@@ -143,7 +153,7 @@ docs/PLAN.md       Architecture plan and decisions from phase 0
 - The mark (`components/felt-mark`) is three felt layers read as the modelling process: dots (signals) →
   two pills (personas) → one sheet (spec). Keep `.github/logo*.svg`, `public/favicon.*` and the landing copy in sync.
 
-## Status (v0.4) and roadmap
+## Status (v0.5) and roadmap
 
 Done: project setup with five dimensions, queued research with progress, persona engine with evidence,
 Meta + Google targeting spec with validation, reach and volume checks, warnings, web/PDF/JSON/API outputs,
@@ -151,11 +161,11 @@ fakes for every connector and model, demo data,
 CSV customer import with local aggregation and segmentation, public landing page, dark mode,
 comparison of two spec versions (targeting tab and `GET /api/projects/{id}/spec/diff`),
 LinkedIn targeting for B2B/B2G and recruiting (spec schema 2.0.0),
-hashed customer lists for Meta, Google and LinkedIn with a `custom_audiences` spec block (spec schema 3.0.0;
-schema 1.0.0 and 2.0.0 specs stay readable).
+hashed customer lists for Meta, Google, LinkedIn and TikTok with a `custom_audiences` spec block (spec schema 3.0.0),
+TikTok targeting as a secondary platform for B2C/B2B2C, non-profit and recruiting (spec schema 4.0.0;
+schema 1.0.0 to 3.0.0 specs stay readable).
 
-Out of scope for v0.4 (roadmap):
-- TikTok targeting
+Out of scope for v0.5 (roadmap):
 - Creating audiences directly in ad accounts (including uploading the hashed lists through platform APIs)
 - Nextcloud export
 - Feedback loop from vigilo / Lodgely performance data

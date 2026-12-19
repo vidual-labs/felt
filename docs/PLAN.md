@@ -1,6 +1,6 @@
 # felt – Plan
 
-Status: started as the phase 0 (recon) plan for v0.1 and kept as the design reference since; current as of v0.4.
+Status: started as the phase 0 (recon) plan for v0.1 and kept as the design reference since; current as of v0.5.
 Keep it in sync when the design changes. Section 1 records the versions checked for v0.1.
 
 ## 1. Versions checked (2026-12-12)
@@ -95,7 +95,7 @@ Signals and persona attributes carry a `DataClassification`. Any LLM request who
 - A run starts only through `Project::claimRun()`, which sets a new `run_id`; every job carries it and does nothing once it is no longer current. The scheduled `felt:reap-stuck` releases stalled runs.
 - `RunSourceJob` resolves the connector for its `SourceType`, writes `Signal`s, updates `progress`/`message`. A failed source does not fail the batch (`allowFailures`); its error is shown in the UI.
 - `GeneratePersonasJob`: `PersonaTypePlanner` (dimensions ► 3–6 persona types incl. one negative) ► `PersonaGenerator` (public signals ► CloudLlm) ► optional `PersonaRefiner` (confidential briefing and customer aggregates ► LocalLlm only; matches customer segments to personas and builds personas for uncovered segments).
-- `BuildTargetingSpecJob` (`TargetingSpecBuilder`): targeting draft per persona (LLM, `targeting_draft` prompt) ► `MetaSpecBuilder` / `GoogleSpecBuilder` / `LinkedInSpecBuilder` ► `MetaInterestValidator` and `LinkedInOptionValidator` (targeting search, replace/drop) ► `SensitiveAttributeGuard` ► negative persona exclusions ► `SpecialAdCategoryPolicy` ► reach estimates, LinkedIn audience counts and keyword metrics ► `PersonaOverlapAnalyzer` ► `CustomerAudiencePlanner` (customer lists) ► `TargetingSpecWriter` (schema validation, new version, warnings).
+- `BuildTargetingSpecJob` (`TargetingSpecBuilder`): targeting draft per persona (LLM, `targeting_draft` prompt) ► `MetaSpecBuilder` / `GoogleSpecBuilder` / `LinkedInSpecBuilder` / `TikTokSpecBuilder` ► `MetaInterestValidator`, `LinkedInOptionValidator` and `TikTokOptionValidator` (targeting search or option lists, replace/drop) ► `SensitiveAttributeGuard` ► negative persona exclusions ► `SpecialAdCategoryPolicy` ► TikTok special ad category rules ► reach estimates, LinkedIn audience counts, TikTok audience sizes and keyword metrics ► `PersonaOverlapAnalyzer` ► `CustomerAudiencePlanner` (customer lists) ► `TargetingSpecWriter` (schema validation, new version, warnings).
 
 ### Customer data (optional)
 
@@ -120,7 +120,7 @@ The import never reads identifier columns. The hashed list export is the one pla
 | meta_ad_library | competitors given and Meta is a recommended platform |
 | keyword_planner | always (search demand), seeds from offer and website |
 
-Platform recommendation: Meta for B2C, B2B2C, non-profit, recruiting, awareness, app installs, events; Google Search for considered/complex decisions, leads and sales. Since v0.3, B2B/B2G projects with the goal leads, awareness, events or recruiting lead with LinkedIn, and LinkedIn is built for every B2B/B2G and recruiting project. Both are produced in the spec unless a persona is negative; the spec flags the primary platform per persona.
+Platform recommendation: Meta for B2C, B2B2C, non-profit, recruiting, awareness, app installs, events; Google Search for considered/complex decisions, leads and sales. Since v0.3, B2B/B2G projects with the goal leads, awareness, events or recruiting lead with LinkedIn, and LinkedIn is built for every B2B/B2G and recruiting project. Since v0.5, TikTok is built for B2C, B2B2C, non-profit and recruiting projects, always as a secondary platform (never the lead platform). Meta and Google are produced in the spec unless a persona is negative; the spec flags the primary platform per persona.
 
 ### Which persona types (PersonaTypePlanner)
 
@@ -156,12 +156,13 @@ Each connector is an interface in `app/Connectors/Contracts` with a live impleme
 | `KeywordPlanner` | `GoogleAdsKeywordPlanner` | Google Ads REST `generateKeywordIdeas`, `generateKeywordHistoricalMetrics` |
 | `MetaTargeting` | `MetaMarketingTargeting` | Graph API `act_{id}/targetingsearch`, `search?type=adlocale`, `act_{id}/delivery_estimate` |
 | `LinkedInTargeting` (v0.3) | `LinkedInMarketingTargeting` | LinkedIn Marketing API (versioned REST) `adTargetingEntities` (typeahead and facet lists), `audienceCounts` |
+| `TikTokTargeting` (v0.5) | `TikTokMarketingTargeting` | TikTok API for Business v1.3 `tool/interest_category`, `tool/action_category`, `tool/region`, `tool/language`, `ad/audience_size/estimate` (`Access-Token` header) |
 
-The LinkedIn binding is the one exception to the automatic fallback: without LinkedIn keys the fake is bound, but it is only *used* on demo installs (`RuntimeMode::linkedInUsable()`). A live install skips LinkedIn with a `linkedin_not_configured` warning.
+The LinkedIn and TikTok bindings are the exceptions to the automatic fallback: without keys the fake is bound, but it is only *used* on demo installs (`RuntimeMode::linkedInUsable()`, `RuntimeMode::tikTokUsable()`). A live install skips the platform with a `linkedin_not_configured` or `tiktok_not_configured` warning. The TikTok endpoint paths come from TikTok's official SDK; the response fields inside `data` are not confirmed against a live account yet and are read leniently (an unreadable audience size is reported as unavailable).
 
-## 6. Targeting spec JSON (schema v1.0.0 → v3.0.0)
+## 6. Targeting spec JSON (schema v1.0.0 → v4.0.0)
 
-New specs use schema 3.0.0 (`resources/schemas/targeting-spec.v3.json`). The v1.0.0 layout below is the base; the
+New specs use schema 4.0.0 (`resources/schemas/targeting-spec.v4.json`). The v1.0.0 layout below is the base; the
 versions after it only add fields (see the end of this section). Schema files use JSON Schema 2020-12. v1.0.0 top level:
 
 ```json
@@ -196,6 +197,8 @@ Hard rules enforced in code and by the schema: every Meta interest/behavior/excl
 
 **Schema v3.0.0 (v0.4):** `resources/schemas/targeting-spec.v3.json` adds a top-level `custom_audiences` block (null without customer data): `source`, `classification` (`client_confidential`), `identifiers`, `hashing` (`sha256`) and `lists`. Each list has `id`, `name`, `segment`, `persona_id`, `customers`, `uses` (`exclusion`, `lookalike_seed` or `persona_seed`, each with `persona_ids`) and `files` per platform (`file`, `min_size`, `below_minimum`, `notes`). The spec describes the lists only; the hashed files are built on demand and never stored. v1 and v2 specs stay readable, and `SpecDiffer` compares across versions (missing keys read as empty).
 
+**Schema v4.0.0 (v0.5):** `resources/schemas/targeting-spec.v4.json` adds `personas[].tiktok` (null when TikTok is not built, always null for the negative persona) with `locations`, `unresolved_locations`, `languages`, `interests` (every option: `id`, `name`, `type`, `"validated": true`), `age_groups` (`AGE_18_24` … `AGE_55_100`), `gender` (`GENDER_UNLIMITED`, `GENDER_MALE`, `GENDER_FEMALE`), `video_interactions` and `creator_interactions` (each `categories`, `user_actions`, `period_days`), `excluded_custom_audiences`, `targeting_expansion`, `rationale`, `audience_size` (`lower`, `upper`, `status`) and `restrictions_applied`. `tiktok` is allowed as a warning platform and as a customer list file platform, but not as `primary_platform`.
+
 ## 7. Warnings
 
 | Code | Severity | When |
@@ -212,11 +215,15 @@ Hard rules enforced in code and by the schema: every Meta interest/behavior/excl
 | linkedin_option_replaced / linkedin_option_dropped | info / warning | LinkedIn title, skill or attribute did not exist in the Marketing API |
 | linkedin_location_unresolved | warning | region (or postal codes) not found as a LinkedIn location; the country is used |
 | linkedin_not_configured | warning | LinkedIn would apply but the install has no LinkedIn access |
+| tiktok_option_replaced / tiktok_option_dropped | info / warning | TikTok interest or behaviour category did not exist in the API's lists |
+| tiktok_location_unresolved | warning | region (or postal codes) not found as a TikTok location; the country is used |
+| tiktok_not_configured | warning | TikTok would apply but the install has no TikTok access |
+| tiktok_not_allowed | critical | social issues/politics project: TikTok does not allow political ads, no TikTok block |
 | briefing_not_used | warning | a confidential briefing exists, but there is no local model to use it |
 | customer_data_statistics_only | warning | customer data exists, but without a local model it is used as statistics only |
 | customer_regions | info | where the imported customers are, to check against the target regions |
 | customer_segment_not_covered | info | a customer segment is described by no persona |
-| customer_list_too_small | warning | a customer list that a persona uses is below a platform's minimum (Meta 100, Google 100, LinkedIn 300) |
+| customer_list_too_small | warning | a customer list that a persona uses is below a platform's minimum (Meta 100, Google 100, LinkedIn 300, TikTok 1,000) |
 | customer_list_segments_unavailable | info | customer data imported before v0.4 has no segment model; per-segment lists need a new import |
 
 ## 8. Outputs
@@ -236,8 +243,8 @@ Out of scope for v0.1, and where those items stand now:
 | Customer data upload and local clustering | Done, first released as 0.2.0 (CSV import, k-anonymous aggregates, k-means segments) |
 | Comparison of two spec versions | Done in v0.3 (targeting tab and `GET /api/projects/{id}/spec/diff`) |
 | LinkedIn | Done in v0.3 for B2B/B2G and recruiting (spec schema 2.0.0) |
-| Hashed custom audience upload | Done in v0.4 as hashed files to download for Meta, Google and LinkedIn (spec schema 3.0.0, `custom_audiences`) |
-| TikTok targeting | Open |
+| Hashed custom audience upload | Done in v0.4 as hashed files to download for Meta, Google and LinkedIn (spec schema 3.0.0, `custom_audiences`); TikTok files since v0.5 |
+| TikTok targeting | Done in v0.5 for B2C, B2B2C, non-profit and recruiting, as a secondary platform (spec schema 4.0.0); live connector not yet verified against a live account |
 | Creating audiences in ad accounts (including uploading the hashed lists through the platform APIs) | Open |
 | Nextcloud export | Open |
 | Feedback loop from vigilo / Lodgely performance data | Open |

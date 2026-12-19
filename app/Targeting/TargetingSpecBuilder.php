@@ -26,7 +26,7 @@ use Illuminate\Support\Str;
 
 /**
  * Builds a new targeting spec version for a project:
- * model draft per persona ► validated Meta, Google and LinkedIn blocks ► negative persona exclusions
+ * model draft per persona ► validated Meta, Google, LinkedIn and TikTok blocks ► negative persona exclusions
  * ► special ad category restrictions ► reach estimates ► overlap analysis ► schema-validated write.
  */
 final class TargetingSpecBuilder
@@ -36,6 +36,7 @@ final class TargetingSpecBuilder
         private readonly MetaSpecBuilder $meta,
         private readonly GoogleSpecBuilder $google,
         private readonly LinkedInSpecBuilder $linkedIn,
+        private readonly TikTokSpecBuilder $tikTok,
         private readonly ReachChecker $reach,
         private readonly SpecialAdCategoryDetector $categories,
         private readonly SpecialAdCategoryPolicy $policy,
@@ -63,6 +64,7 @@ final class TargetingSpecBuilder
             ->all();
 
         $withLinkedIn = $this->linkedInFor($project, $categories, $warnings);
+        $withTikTok = $this->tikTokFor($project, $categories, $warnings);
         $primary = $this->platforms->primary($project, $withLinkedIn);
         $personas = $project->personas()->with('personaAttributes')->get();
 
@@ -84,6 +86,7 @@ final class TargetingSpecBuilder
                 'special_ad_categories' => array_map(static fn (SpecialAdCategory $c): string => $c->value, $categories),
                 'keyword_ideas' => array_slice($keywordIdeas, 0, 30),
                 'linkedin' => $withLinkedIn ? 'requested' : 'not requested for this project',
+                'tiktok' => $withTikTok ? 'requested' : 'not requested for this project',
             ], $classification)->data;
             $linkedInDraft = $withLinkedIn && is_array($draft['linkedin'] ?? null) ? (array) $draft['linkedin'] : null;
 
@@ -98,7 +101,7 @@ final class TargetingSpecBuilder
                     $contributionClassification = DataClassification::highest($contributionClassification, $classification);
                 }
 
-                $specPersonas[] = $this->personaEntry($persona, $classification, null, null, null, null, [
+                $specPersonas[] = $this->personaEntry($persona, $classification, null, null, null, null, null, [
                     'meta_interests' => $interests,
                     'meta_behaviors' => [],
                     'google_negative_keywords' => $negatives,
@@ -108,13 +111,16 @@ final class TargetingSpecBuilder
                 continue;
             }
 
+            $meta = $this->meta->build($project, $persona, (array) $draft['meta'], $warnings);
             $specPersonas[] = $this->personaEntry(
                 $persona,
                 $classification,
                 $primary,
-                $this->meta->build($project, $persona, (array) $draft['meta'], $warnings),
+                $meta,
                 $this->google->build($project, $persona, (array) $draft['google'], $warnings),
                 $linkedInDraft !== null ? $this->linkedIn->build($project, $persona, $linkedInDraft, $warnings) : null,
+                // Without a TikTok draft the block still gets locations, language, age and gender (broad targeting).
+                $withTikTok ? $this->tikTok->build($project, $persona, is_array($draft['tiktok'] ?? null) ? (array) $draft['tiktok'] : [], $meta, $warnings) : null,
                 null,
             );
 
@@ -135,6 +141,12 @@ final class TargetingSpecBuilder
                 }
                 if ($persona instanceof Persona) {
                     $entry['linkedin']['audience_count'] = $this->linkedIn->checkAudience($project, $persona, $entry['linkedin'], $warnings);
+                }
+            }
+            if (is_array($entry['tiktok'])) {
+                $entry['tiktok'] = $this->tikTok->applyCategories($entry['tiktok'], $categories);
+                if ($persona instanceof Persona) {
+                    $entry['tiktok']['audience_size'] = $this->tikTok->checkAudience($project, $persona, $entry['tiktok'], $warnings);
                 }
             }
             if ($entry['meta'] === null || $entry['google'] === null) {
@@ -177,7 +189,7 @@ final class TargetingSpecBuilder
             ],
             'special_ad_categories' => array_map(static fn (SpecialAdCategory $c): string => $c->value, $categories),
             'personas' => $specPersonas,
-            'custom_audiences' => $this->audiences->specBlock($project, $specPersonas, $withLinkedIn, $categories, $warnings),
+            'custom_audiences' => $this->audiences->specBlock($project, $specPersonas, $withLinkedIn, $withTikTok, $categories, $warnings),
             'warnings' => [],
         ];
 
@@ -188,10 +200,11 @@ final class TargetingSpecBuilder
      * @param  array<string, mixed>|null  $meta
      * @param  array<string, mixed>|null  $google
      * @param  array<string, mixed>|null  $linkedin
+     * @param  array<string, mixed>|null  $tiktok
      * @param  array<string, mixed>|null  $contributions
      * @return array<string, mixed>
      */
-    private function personaEntry(Persona $persona, DataClassification $classification, ?Platform $primary, ?array $meta, ?array $google, ?array $linkedin, ?array $contributions): array
+    private function personaEntry(Persona $persona, DataClassification $classification, ?Platform $primary, ?array $meta, ?array $google, ?array $linkedin, ?array $tiktok, ?array $contributions): array
     {
         return [
             'id' => $persona->public_id,
@@ -206,6 +219,7 @@ final class TargetingSpecBuilder
             'meta' => $meta,
             'google' => $google,
             'linkedin' => $linkedin,
+            'tiktok' => $tiktok,
             'exclusion_contributions' => $contributions,
         ];
     }
@@ -290,6 +304,45 @@ final class TargetingSpecBuilder
                 null,
                 ['category' => $category->value],
             );
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether this spec gets TikTok targeting: consumer, non-profit and recruiting projects on an install
+     * with TikTok access. TikTok does not allow political ads, so a project in that category gets none.
+     *
+     * @param  list<SpecialAdCategory>  $categories
+     */
+    private function tikTokFor(Project $project, array $categories, WarningBag $warnings): bool
+    {
+        if (! $this->platforms->includesTikTok($project)) {
+            return false;
+        }
+
+        if (in_array(SpecialAdCategory::SocialIssuesPolitics, $categories, true)) {
+            $warnings->add(
+                WarningCode::TikTokNotAllowed,
+                WarningSeverity::Critical,
+                'TikTok targeting was not built: TikTok does not allow ads about social issues, elections or politics.',
+                Platform::TikTok,
+                null,
+                ['category' => SpecialAdCategory::SocialIssuesPolitics->value],
+            );
+
+            return false;
+        }
+
+        if (! $this->runtime->tikTokUsable()) {
+            $warnings->add(
+                WarningCode::TikTokNotConfigured,
+                WarningSeverity::Warning,
+                'TikTok targeting was not built: no TikTok API for Business access is configured (TIKTOK_ACCESS_TOKEN and TIKTOK_ADVERTISER_ID).',
+                Platform::TikTok,
+            );
+
+            return false;
         }
 
         return true;

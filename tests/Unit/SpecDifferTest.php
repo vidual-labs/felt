@@ -235,6 +235,43 @@ final class SpecDifferTest extends TestCase
         $this->assertSame('added', $diff['personas'][1]['status']);
     }
 
+    public function test_tiktok_blocks_are_compared(): void
+    {
+        $option = static fn (string $id, string $name, string $type): array => ['id' => $id, 'name' => $name, 'type' => $type, 'validated' => true, 'source_term' => $name, 'match' => 'exact'];
+        $tiktok = static fn (array $interests, array $ages, string $gender, ?int $upper): array => [
+            'locations' => [$option('990623', 'München', 'city')], 'unresolved_locations' => [], 'languages' => [$option('de', 'German', 'language')],
+            'age_groups' => $ages, 'gender' => $gender, 'interests' => $interests,
+            'video_interactions' => ['categories' => [$option('9905011', 'Food & Drink', 'video_interaction')], 'user_actions' => ['WATCHED_TO_END'], 'period_days' => 15],
+            'creator_interactions' => ['categories' => [], 'user_actions' => ['FOLLOWING'], 'period_days' => 15],
+            'excluded_custom_audiences' => [], 'targeting_expansion' => ['enabled' => false, 'rationale' => ''], 'rationale' => '',
+            'audience_size' => ['lower' => $upper === null ? null : (int) ($upper * 0.8), 'upper' => $upper, 'status' => $upper === null ? 'unavailable' : 'ok'],
+            'restrictions_applied' => [],
+        ];
+
+        // A v3 spec has no TikTok key at all: the block appearing is one change.
+        $v3 = TargetingSpecFactory::minimalSpec();
+        $v4 = $v3;
+        $v4['schema_version'] = '4.0.0';
+        $v4['personas'][0]['tiktok'] = $tiktok([$option('990404', 'Wine', 'interest')], ['AGE_25_34'], 'GENDER_UNLIMITED', null);
+
+        $changes = (new SpecDiffer)->diff($v3, $v4)['personas'][0]['changes'];
+        $included = self::change($changes, 'tiktok', 'included');
+        $this->assertSame([false, true], [$included['from'] ?? null, $included['to'] ?? null]);
+        $this->assertCount(1, $changes);
+
+        $next = $v4;
+        $next['personas'][0]['tiktok'] = $tiktok([$option('990404', 'Wine', 'interest'), $option('990406', 'Nightlife', 'interest')], ['AGE_25_34', 'AGE_55_100'], 'GENDER_FEMALE', 50_000);
+
+        $changes = (new SpecDiffer)->diff($v4, $next)['personas'][0]['changes'];
+        $this->assertSame([['key' => '990406', 'label' => 'Nightlife']], self::change($changes, 'tiktok', 'interests')['added'] ?? null);
+        $this->assertSame([['key' => 'AGE_55_100', 'label' => '55+']], self::change($changes, 'tiktok', 'age_groups')['added'] ?? null);
+        $gender = self::change($changes, 'tiktok', 'gender');
+        $this->assertSame('Women', SpecFormat::diffValue('gender', $gender['to'] ?? null));
+        $size = self::change($changes, 'tiktok', 'audience_size');
+        $this->assertSame('Reach OK · 40k – 50k people', SpecFormat::diffValue('audience_size', $size['to'] ?? null));
+        $this->assertNull(self::change($changes, 'tiktok', 'video_interactions'));
+    }
+
     public function test_missing_sections_compare_without_errors(): void
     {
         $diff = (new SpecDiffer)->diff([], TargetingSpecFactory::minimalSpec());

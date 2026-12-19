@@ -9,8 +9,10 @@ use App\Connectors\Contracts\KeywordPlanner;
 use App\Connectors\Contracts\LinkedInTargeting;
 use App\Connectors\Contracts\MetaTargeting;
 use App\Connectors\Contracts\ReviewsProvider;
+use App\Connectors\Contracts\TikTokTargeting;
 use App\Connectors\Live\LinkedInMarketingTargeting;
 use App\Connectors\Live\MetaMarketingTargeting;
+use App\Connectors\Live\TikTokMarketingTargeting;
 use App\Support\RuntimeMode;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Client\Request;
@@ -21,7 +23,7 @@ final class ConnectorBindingTest extends TestCase
 {
     private function rebind(): void
     {
-        foreach ([MetaTargeting::class, AdLibrary::class, KeywordPlanner::class, ReviewsProvider::class, LinkedInTargeting::class] as $abstract) {
+        foreach ([MetaTargeting::class, AdLibrary::class, KeywordPlanner::class, ReviewsProvider::class, LinkedInTargeting::class, TikTokTargeting::class] as $abstract) {
             $this->app->forgetInstance($abstract);
         }
     }
@@ -82,6 +84,32 @@ final class ConnectorBindingTest extends TestCase
         config(['felt.linkedin.access_token' => null, 'felt.linkedin.client_id' => 'id', 'felt.linkedin.client_secret' => 'secret', 'felt.linkedin.refresh_token' => 'refresh']);
         $this->rebind();
         $this->assertInstanceOf(LinkedInMarketingTargeting::class, app(LinkedInTargeting::class));
+    }
+
+    public function test_tiktok_uses_its_fake_only_on_demo_installs(): void
+    {
+        config(['felt.fake_connectors' => false, 'felt.meta.access_token' => null, 'felt.tiktok.access_token' => null]);
+        $this->rebind();
+        $this->assertTrue(app(TikTokTargeting::class)->isFake());
+        $this->assertTrue(app(RuntimeMode::class)->tikTokUsable());
+
+        // Meta live, no TikTok keys: the fake TikTok catalogue must not be used.
+        config(['felt.meta.access_token' => 'token', 'felt.meta.ad_account_id' => 'act_123']);
+        $this->rebind();
+        $mode = app(RuntimeMode::class);
+        $this->assertTrue(app(TikTokTargeting::class)->isFake());
+        $this->assertFalse($mode->tikTokUsable());
+        $this->assertArrayHasKey('tiktok_targeting', $mode->connectors());
+
+        // An access token alone is not enough: TikTok needs the advertiser id too.
+        config(['felt.tiktok.access_token' => 'tt-token', 'felt.tiktok.advertiser_id' => null]);
+        $this->rebind();
+        $this->assertTrue(app(TikTokTargeting::class)->isFake());
+
+        config(['felt.tiktok.advertiser_id' => '7012345678901234567']);
+        $this->rebind();
+        $this->assertInstanceOf(TikTokMarketingTargeting::class, app(TikTokTargeting::class));
+        $this->assertTrue(app(RuntimeMode::class)->tikTokUsable());
     }
 
     public function test_live_meta_targeting_is_used_when_credentials_exist(): void

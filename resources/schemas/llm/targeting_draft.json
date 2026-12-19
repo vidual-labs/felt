@@ -6,7 +6,8 @@
   "required": [
     "meta",
     "google",
-    "linkedin"
+    "linkedin",
+    "tiktok"
   ],
   "properties": {
     "meta": {
@@ -485,6 +486,74 @@
               }
             },
             "audience_expansion": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "enabled",
+                "rationale"
+              ],
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "rationale": {
+                  "type": "string",
+                  "maxLength": 400
+                }
+              }
+            },
+            "rationale": {
+              "type": "string",
+              "maxLength": 600
+            }
+          }
+        }
+      ]
+    },
+    "tiktok": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "interest_terms",
+            "video_interaction_terms",
+            "creator_interaction_terms",
+            "targeting_expansion",
+            "rationale"
+          ],
+          "properties": {
+            "interest_terms": {
+              "type": "array",
+              "maxItems": 10,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            },
+            "video_interaction_terms": {
+              "type": "array",
+              "maxItems": 5,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            },
+            "creator_interaction_terms": {
+              "type": "array",
+              "maxItems": 5,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            },
+            "targeting_expansion": {
               "type": "object",
               "additionalProperties": false,
               "required": [

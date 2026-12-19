@@ -47,7 +47,7 @@
     @if (($data['special_ad_categories'] ?? []) !== [])
         <div class="mb-5 rounded-md border border-danger/20 bg-danger-bg px-4 py-3 text-sm text-danger" role="note">
             <p class="font-medium">Special ad category: {{ collect($data['special_ad_categories'])->map(fn ($c) => \App\Enums\SpecialAdCategory::from($c)->label())->implode(', ') }}</p>
-            <p class="mt-0.5">Declare it on the Meta campaign.@if (collect($data['personas'] ?? [])->contains(fn ($p) => is_array($p['linkedin'] ?? null))) LinkedIn has no such declaration; check its advertising policies (see warnings).@endif Restricted options were removed from the spec; see “Restrictions applied” per persona.</p>
+            <p class="mt-0.5">Declare it on the Meta campaign.@if (collect($data['personas'] ?? [])->contains(fn ($p) => is_array($p['linkedin'] ?? null))) LinkedIn has no such declaration; check its advertising policies (see warnings).@endif @if (collect($data['personas'] ?? [])->contains(fn ($p) => is_array($p['tiktok'] ?? null))) Declare it on the TikTok campaign as well where TikTok offers it.@endif Restricted options were removed from the spec; see “Restrictions applied” per persona.</p>
         </div>
     @endif
 
@@ -343,6 +343,9 @@
                     </div>
                     @if (is_array($entry['linkedin'] ?? null))
                         @include('livewire.projects.show.targeting-linkedin', ['li' => $entry['linkedin']])
+                    @endif
+                    @if (is_array($entry['tiktok'] ?? null))
+                        @include('livewire.projects.show.targeting-tiktok', ['tt' => $entry['tiktok']])
                     @endif
                 @endif
             </section>

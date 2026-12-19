@@ -83,6 +83,42 @@ final class SpecSchemaValidatorTest extends TestCase
         $this->assertNotSame([], $this->validator()->errors($spec));
     }
 
+    public function test_a_v4_spec_needs_the_tiktok_key_and_refuses_tiktok_as_lead_platform(): void
+    {
+        $option = static fn (string $id, string $name, string $type): array => ['id' => $id, 'name' => $name, 'type' => $type, 'validated' => true, 'source_term' => $name, 'match' => 'exact'];
+        $spec = TargetingSpecFactory::minimalSpec();
+        $spec['schema_version'] = '4.0.0';
+        $spec['personas'][0]['linkedin'] = null;
+        $spec['custom_audiences'] = null;
+        $this->assertNotSame([], $this->validator()->errors($spec));
+
+        $spec['personas'][0]['tiktok'] = null;
+        $this->assertSame([], $this->validator()->errors($spec));
+
+        $spec['personas'][0]['tiktok'] = [
+            'locations' => [$option('990601', 'Germany', 'country')], 'unresolved_locations' => [], 'languages' => [$option('de', 'German', 'language')],
+            'age_groups' => ['AGE_18_24', 'AGE_25_34'], 'gender' => 'GENDER_UNLIMITED', 'interests' => [$option('990404', 'Wine', 'interest')],
+            'video_interactions' => ['categories' => [], 'user_actions' => ['WATCHED_TO_END', 'LIKED'], 'period_days' => 15],
+            'creator_interactions' => ['categories' => [$option('9905012', 'Food & Drink', 'creator_interaction')], 'user_actions' => ['FOLLOWING'], 'period_days' => 15],
+            'excluded_custom_audiences' => [], 'targeting_expansion' => ['enabled' => false, 'rationale' => ''], 'rationale' => '',
+            'audience_size' => ['lower' => 80_000, 'upper' => 100_000, 'status' => 'ok'], 'restrictions_applied' => [],
+        ];
+        $this->assertSame([], $this->validator()->errors($spec));
+        $this->validator()->assertValid($spec);
+
+        // TikTok is never the lead platform, and its age groups are TikTok's own.
+        $lead = $spec;
+        $lead['personas'][0]['primary_platform'] = 'tiktok';
+        $this->assertNotSame([], $this->validator()->errors($lead));
+        $ages = $spec;
+        $ages['personas'][0]['tiktok']['age_groups'] = ['AGE_13_17'];
+        $this->assertNotSame([], $this->validator()->errors($ages));
+
+        $spec['personas'][0]['tiktok']['creator_interactions']['categories'][0]['validated'] = false;
+        $this->expectException(InvalidSpecException::class);
+        $this->validator()->assertValid($spec);
+    }
+
     public function test_a_v2_spec_with_an_unvalidated_linkedin_entity_is_refused(): void
     {
         $entity = ['urn' => 'urn:li:title:1', 'name' => 'Warehouse Manager', 'facet' => 'titles', 'validated' => true, 'source_term' => 'Warehouse Manager', 'match' => 'exact'];

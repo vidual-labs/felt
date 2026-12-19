@@ -9,12 +9,14 @@ use App\Connectors\Contracts\KeywordPlanner;
 use App\Connectors\Contracts\LinkedInTargeting;
 use App\Connectors\Contracts\MetaTargeting;
 use App\Connectors\Contracts\ReviewsProvider;
+use App\Connectors\Contracts\TikTokTargeting;
 use App\Connectors\Contracts\WebsiteCrawler;
 use App\Connectors\Fake\FakeAdLibrary;
 use App\Connectors\Fake\FakeKeywordPlanner;
 use App\Connectors\Fake\FakeLinkedInTargeting;
 use App\Connectors\Fake\FakeMetaTargeting;
 use App\Connectors\Fake\FakeReviewsProvider;
+use App\Connectors\Fake\FakeTikTokTargeting;
 use App\Connectors\Fake\FakeWebsiteCrawler;
 use App\Connectors\Live\GoogleAdsKeywordPlanner;
 use App\Connectors\Live\GooglePlacesReviewsProvider;
@@ -22,6 +24,7 @@ use App\Connectors\Live\HttpWebsiteCrawler;
 use App\Connectors\Live\LinkedInMarketingTargeting;
 use App\Connectors\Live\MetaAdLibrary;
 use App\Connectors\Live\MetaMarketingTargeting;
+use App\Connectors\Live\TikTokMarketingTargeting;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\ServiceProvider;
@@ -91,6 +94,19 @@ final class ConnectorServiceProvider extends ServiceProvider
                 clientSecret: $refresh ? (string) $l['client_secret'] : null,
                 refreshToken: $refresh ? (string) $l['refresh_token'] : null,
             );
+        });
+
+        $this->app->singleton(TikTokTargeting::class, function (Application $app): TikTokTargeting {
+            $t = (array) config('felt.tiktok');
+
+            return $this->forceFakes($app) || empty($t['access_token']) || empty($t['advertiser_id'])
+                ? new FakeTikTokTargeting
+                : new TikTokMarketingTargeting(
+                    http: $app->make(HttpFactory::class),
+                    cache: $app->make('cache.store'),
+                    accessToken: (string) $t['access_token'],
+                    advertiserId: preg_replace('/\D/', '', (string) $t['advertiser_id']) ?? '',
+                );
         });
 
         $this->app->singleton(KeywordPlanner::class, function (Application $app): KeywordPlanner {

@@ -199,6 +199,7 @@ final class SpecDiffer
             $this->platformChanges('meta', 'Meta', $a['meta'] ?? null, $b['meta'] ?? null, $this->metaChanges(...)),
             $this->platformChanges('google', 'Google', $a['google'] ?? null, $b['google'] ?? null, $this->googleChanges(...)),
             $this->platformChanges('linkedin', 'LinkedIn', $a['linkedin'] ?? null, $b['linkedin'] ?? null, $this->linkedInChanges(...)),
+            $this->platformChanges('tiktok', 'TikTok', $a['tiktok'] ?? null, $b['tiktok'] ?? null, $this->tikTokChanges(...)),
             $this->exclusionChanges($this->map($a['exclusion_contributions'] ?? null), $this->map($b['exclusion_contributions'] ?? null)),
         ));
     }
@@ -309,6 +310,33 @@ final class SpecDiffer
         $changes[] = $this->value('linkedin', 'audience_expansion', 'Audience expansion', $expansion($a['audience_expansion'] ?? null), $expansion($b['audience_expansion'] ?? null));
         $changes[] = $this->value('linkedin', 'audience_count', 'Audience count', $count($a['audience_count'] ?? null), $count($b['audience_count'] ?? null));
         $changes[] = $this->set('linkedin', 'restrictions_applied', 'Restrictions applied', $this->scalarItems($a['restrictions_applied'] ?? null), $this->scalarItems($b['restrictions_applied'] ?? null));
+
+        return $changes;
+    }
+
+    /**
+     * @param  array<string, mixed>  $a
+     * @param  array<string, mixed>  $b
+     * @return list<Change|null>
+     */
+    private function tikTokChanges(array $a, array $b): array
+    {
+        $option = fn (array $o): array => $this->item($this->string($o['id'] ?? null), $this->string($o['name'] ?? null));
+        $categories = fn (mixed $block): mixed => $this->map($block)['categories'] ?? null;
+        $changes = [];
+        foreach (['locations' => 'Locations', 'languages' => 'Languages', 'interests' => 'Interests'] as $field => $label) {
+            $changes[] = $this->set('tiktok', $field, $label, $this->items($a[$field] ?? null, $option), $this->items($b[$field] ?? null, $option));
+        }
+        $changes[] = $this->set('tiktok', 'video_interactions', 'Video interactions', $this->items($categories($a['video_interactions'] ?? null), $option), $this->items($categories($b['video_interactions'] ?? null), $option));
+        $changes[] = $this->set('tiktok', 'creator_interactions', 'Creator interactions', $this->items($categories($a['creator_interactions'] ?? null), $option), $this->items($categories($b['creator_interactions'] ?? null), $option));
+        $ageGroups = fn (mixed $groups): array => array_map(fn (array $i): array => $this->item($i['key'], SpecFormat::ageRange($i['key'])), $this->scalarItems($groups));
+        $changes[] = $this->set('tiktok', 'age_groups', 'Age groups', $ageGroups($a['age_groups'] ?? null), $ageGroups($b['age_groups'] ?? null));
+        $changes[] = $this->value('tiktok', 'gender', 'Gender', $a['gender'] ?? null, $b['gender'] ?? null);
+        $changes[] = $this->set('tiktok', 'excluded_custom_audiences', 'Excluded customer lists', $this->scalarItems($a['excluded_custom_audiences'] ?? null), $this->scalarItems($b['excluded_custom_audiences'] ?? null));
+        $expansion = fn (mixed $e): mixed => $this->map($e)['enabled'] ?? null;
+        $changes[] = $this->value('tiktok', 'targeting_expansion', 'Targeting expansion', $expansion($a['targeting_expansion'] ?? null), $expansion($b['targeting_expansion'] ?? null));
+        $changes[] = $this->value('tiktok', 'audience_size', 'Audience size', $this->reach($a['audience_size'] ?? null), $this->reach($b['audience_size'] ?? null));
+        $changes[] = $this->set('tiktok', 'restrictions_applied', 'Restrictions applied', $this->scalarItems($a['restrictions_applied'] ?? null), $this->scalarItems($b['restrictions_applied'] ?? null));
 
         return $changes;
     }

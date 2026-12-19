@@ -9,6 +9,7 @@ use App\Connectors\Contracts\KeywordPlanner;
 use App\Connectors\Contracts\LinkedInTargeting;
 use App\Connectors\Contracts\MetaTargeting;
 use App\Connectors\Contracts\ReviewsProvider;
+use App\Connectors\Contracts\TikTokTargeting;
 use App\Connectors\Contracts\WebsiteCrawler;
 use App\Llm\LlmRouter;
 use Illuminate\Contracts\Container\Container;
@@ -31,6 +32,7 @@ final class RuntimeMode
             'meta_ad_library' => $this->container->make(AdLibrary::class)->isFake(),
             'google_keyword_planner' => $this->container->make(KeywordPlanner::class)->isFake(),
             'linkedin_targeting' => $this->container->make(LinkedInTargeting::class)->isFake(),
+            'tiktok_targeting' => $this->container->make(TikTokTargeting::class)->isFake(),
             'google_places' => $this->container->make(ReviewsProvider::class)->isFake(),
             'website_crawler' => $this->container->make(WebsiteCrawler::class)->isFake(),
         ];
@@ -57,10 +59,13 @@ final class RuntimeMode
     {
         $llm = $this->llm();
 
-        // A fake LinkedIn connector on an otherwise live install is never used (see linkedInUsable()).
+        // A fake LinkedIn or TikTok connector on an otherwise live install is never used (see linkedInUsable()).
         $connectors = $this->connectors();
         if (! $this->linkedInUsable()) {
             unset($connectors['linkedin_targeting']);
+        }
+        if (! $this->tikTokUsable()) {
+            unset($connectors['tiktok_targeting']);
         }
 
         return in_array(true, $connectors, true) || $llm['cloud_fake'] || $llm['local_fake'];
@@ -73,6 +78,17 @@ final class RuntimeMode
     public function linkedInUsable(): bool
     {
         return ! $this->container->make(LinkedInTargeting::class)->isFake()
+            || (bool) config('felt.fake_connectors')
+            || $this->container->make(MetaTargeting::class)->isFake();
+    }
+
+    /**
+     * Whether TikTok targeting can be built: with live TikTok access, or on a demo install where Meta
+     * targeting is fake as well. A live install without TikTok keys must not ship invented TikTok ids.
+     */
+    public function tikTokUsable(): bool
+    {
+        return ! $this->container->make(TikTokTargeting::class)->isFake()
             || (bool) config('felt.fake_connectors')
             || $this->container->make(MetaTargeting::class)->isFake();
     }
