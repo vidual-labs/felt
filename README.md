@@ -187,6 +187,22 @@ docker compose exec app php artisan felt:token you@agency.de  # create an API to
 docker compose logs -f worker                              # follow research jobs
 ```
 
+### On a server behind HTTPS (Cloudflare Tunnel, Caddy, nginx)
+
+When TLS ends at a proxy in front of felt, tell felt to trust that proxy, or it builds `http://` links inside
+an `https://` page and the browser blocks the UI's requests. In `.env`:
+
+```dotenv
+APP_URL=https://felt.example.agency
+FELT_PORT=127.0.0.1:8000        # only the proxy on this host can reach felt
+FELT_TRUSTED_PROXIES=*
+SESSION_SECURE_COOKIE=true
+```
+
+Point the proxy at `http://localhost:8000` (for a Cloudflare Tunnel: a public hostname with service type
+HTTP and URL `localhost:8000`). Keep `FELT_PORT` on `127.0.0.1` whenever `FELT_TRUSTED_PROXIES=*`: anyone
+who can reach the port directly could otherwise set the forwarded headers themselves.
+
 ### Local development
 
 ```bash
@@ -219,7 +235,8 @@ else is optional or has a sensible default.
 | `APP_KEY` | Encryption key; required. Also encrypts the confidential briefing at rest. |
 | `APP_URL` | Public URL; used for links in the API (`spec_url`). |
 | `APP_LOCALE`, `APP_FALLBACK_LOCALE`, `APP_FAKER_LOCALE` | Laravel locale settings (UI is English). |
-| `FELT_PORT` | Host port Docker Compose publishes the app on (default `8000`). |
+| `FELT_PORT` | Host port Docker Compose publishes the app on (default `8000`). `127.0.0.1:8000` keeps it local to the host, for a proxy on the same machine. |
+| `FELT_TRUSTED_PROXIES` | Reverse proxies whose `X-Forwarded-*` headers are trusted: empty (default) = none, `*` = any, or comma-separated addresses / CIDR ranges. Set it when HTTPS ends at a proxy; see [On a server behind HTTPS](#on-a-server-behind-https-cloudflare-tunnel-caddy-nginx). |
 | `FELT_API_TOKEN_DAYS` | Days until a new API token expires (default `180`; `0` = never). Tokens created before this setting existed do not expire; revoke and recreate them. |
 | `FELT_LANDING_ENABLED` | `true` (default) shows the public landing page at `/` to guests; `false` sends `/` to the login form. Signed-in operators always go to their clients. |
 | `PHP_CLI_SERVER_WORKERS` | Parallel PHP workers for the web server in the container. |
@@ -234,6 +251,7 @@ else is optional or has a sensible default.
 | `REDIS_CLIENT`, `REDIS_HOST`, `REDIS_PASSWORD`, `REDIS_PORT` | Redis connection. Compose overrides the host with `redis`. |
 | `QUEUE_CONNECTION`, `CACHE_STORE`, `SESSION_DRIVER` | `redis` in Docker. `sync` / `database` also work for local tinkering. |
 | `SESSION_LIFETIME`, `SESSION_ENCRYPT` | Session lifetime in minutes; sessions are encrypted. |
+| `SESSION_SECURE_COOKIE` | `true` sends the session cookie over HTTPS only. Set it whenever felt is served over HTTPS. |
 
 ### Operator account
 
