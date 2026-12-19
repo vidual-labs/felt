@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Projects;
 
+use App\Audiences\CustomerAudiencePlanner;
 use App\Customers\CustomerImporter;
 use App\Customers\CustomerImportException;
 use App\Enums\SignalKind;
@@ -194,6 +195,19 @@ final class Show extends Component
         return $this->project->customerImport()->first();
     }
 
+    /**
+     * The hashed customer lists the export would build.
+     *
+     * @return list<array{id: string, name: string, segment: int|null, persona_id: string|null, customers: int}>
+     */
+    #[Computed]
+    public function customerLists(): array
+    {
+        $import = $this->customerImport;
+
+        return $import !== null && $import->isReady() ? app(CustomerAudiencePlanner::class)->lists($import) : [];
+    }
+
     /** Whether customer data can go through the local model step (otherwise: statistics only). */
     #[Computed]
     public function customerModelStep(): bool
@@ -213,7 +227,7 @@ final class Show extends Component
     public function refreshStatus(): void
     {
         $this->project->refresh();
-        unset($this->sources, $this->personas, $this->specs, $this->spec, $this->diff, $this->warnings, $this->signals, $this->signalCounts, $this->customerImport);
+        unset($this->sources, $this->personas, $this->specs, $this->spec, $this->diff, $this->warnings, $this->signals, $this->signalCounts, $this->customerImport, $this->customerLists);
     }
 
     /**

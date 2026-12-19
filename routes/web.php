@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LogoutController;
+use App\Http\Controllers\ProjectAudienceExportController;
 use App\Http\Controllers\ProjectReportController;
 use App\Http\Controllers\ProjectSpecDownloadController;
 use App\Livewire\Auth\Login;
@@ -29,6 +30,9 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/projects/{project}/report', [ProjectReportController::class, 'show'])->name('projects.report');
     Route::get('/projects/{project}/report.pdf', [ProjectReportController::class, 'pdf'])->name('projects.report.pdf');
     Route::get('/projects/{project}/spec.json', ProjectSpecDownloadController::class)->name('projects.spec.download');
+    Route::post('/projects/{project}/customer-lists', ProjectAudienceExportController::class)
+        ->middleware('throttle:10,1')
+        ->name('projects.customer-lists');
 
     Route::livewire('/settings/tokens', ApiTokens::class)->name('settings.tokens');
 });

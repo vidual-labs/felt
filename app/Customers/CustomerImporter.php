@@ -108,12 +108,13 @@ final class CustomerImporter
             if ($aggregates['fields'] === []) {
                 throw new CustomerImportException('None of the selected columns had enough values to show. Check the column assignment and upload again.');
             }
-            $segments = $this->segmenter->segment($records);
+            $analysis = $this->segmenter->analyse($records);
 
             $import->update([
                 'status' => CustomerImportStatus::Ready,
                 'aggregates' => $aggregates,
-                'segments' => $segments,
+                'segments' => $analysis['segments'],
+                'segment_model' => $analysis['model']?->toArray(),
                 'row_count' => $aggregates['rows'],
                 'processed_at' => now(),
             ]);

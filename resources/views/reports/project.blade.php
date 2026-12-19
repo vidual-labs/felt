@@ -275,6 +275,23 @@
         </div>
     @endforeach
 
+    @if (is_array($audiences = $data['custom_audiences'] ?? null) && ($audiences['lists'] ?? []) !== [])
+        @php $names = collect($data['personas'] ?? [])->pluck('name', 'id'); $useLabels = ['exclusion' => 'Exclude from', 'lookalike_seed' => 'Lookalike seed for', 'persona_seed' => 'Seed for']; @endphp
+        <h2>Customer lists <span class="badge info" style="vertical-align:middle">confidential</span></h2>
+        <p class="muted">Hashed lists from the imported customer data, uploaded by the agency to each platform. felt builds them on demand and does not store them.</p>
+        <table>
+            <tr><th>List</th><th>Customers</th><th>Use</th><th>Files</th></tr>
+            @foreach ($audiences['lists'] as $list)
+                <tr>
+                    <td>{{ $list['name'] }}</td>
+                    <td>{{ number_format($list['customers']) }}</td>
+                    <td>@forelse ($list['uses'] as $use){{ $useLabels[$use['use']] ?? $use['use'] }} {{ collect($use['persona_ids'])->map(fn ($id) => $names[$id] ?? $id)->implode(', ') }}@if (! $loop->last)<br>@endif @empty — @endforelse</td>
+                    <td>{{ collect($list['files'])->map(fn ($f) => \App\Enums\Platform::from($f['platform'])->label().($f['below_minimum'] ? ' (below minimum)' : ''))->implode(', ') }}</td>
+                </tr>
+            @endforeach
+        </table>
+    @endif
+
     <h2>Warnings</h2>
     @forelse ($warnings as $warning)
         <p><span class="badge {{ $warning->severity->value }}">{{ $warning->severity->label() }}</span> {{ $warning->message }}@if ($warning->persona) <span class="faint">({{ $warning->persona->name }})</span>@endif</p>

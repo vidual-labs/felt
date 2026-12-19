@@ -30,14 +30,27 @@ final class CustomerSegmenter
      */
     public function segment(array $records): array
     {
+        return $this->analyse($records)['segments'];
+    }
+
+    /**
+     * Segments plus the model that assigns further customers to them: the feature scaling and one centroid
+     * per kept segment, each the mean of at least {@see CustomerAggregator::MIN_GROUP} * 2 customers.
+     *
+     * @param  list<array<string, string|int|float|null>>  $records
+     * @return array{segments: list<array<string, mixed>>, model: SegmentModel|null}
+     */
+    public function analyse(array $records): array
+    {
+        $none = ['segments' => [], 'model' => null];
         $n = count($records);
         if ($n < self::MIN_ROWS) {
-            return [];
+            return $none;
         }
 
-        [$vectors, $features] = $this->vectorize($records);
+        [$vectors, $features, $stats] = $this->vectorize($records);
         if (count($features['numeric']) + count($features['categorical']) < 2) {
-            return [];
+            return $none;
         }
 
         $this->seed = 42;
@@ -53,30 +66,74 @@ final class CustomerSegmenter
             }
         }
         if ($best === null || $bestScore < 0.05) {
-            return []; // no real structure: one homogeneous customer base
+            return $none; // no real structure: one homogeneous customer base
         }
 
         $minSize = max(2 * CustomerAggregator::MIN_GROUP, (int) ceil($n * 0.05));
         $groups = [];
         foreach ($best as $i => $cluster) {
-            $groups[$cluster][] = $records[$i];
+            $groups[$cluster][] = $i;
         }
         usort($groups, static fn (array $a, array $b): int => count($b) <=> count($a));
 
         $segments = [];
-        foreach ($groups as $members) {
-            if (count($members) < $minSize) {
+        $centroids = [];
+        foreach ($groups as $indices) {
+            if (count($indices) < $minSize) {
                 continue;
             }
+            $members = array_map(static fn (int $i): array => $records[$i], $indices);
+            $centroids[] = $this->mean(array_map(static fn (int $i): array => $vectors[$i], $indices));
             $segments[] = $this->describe($members, $records, $features, count($segments));
         }
 
-        return count($segments) >= 2 ? $segments : [];
+        if (count($segments) < 2) {
+            return $none;
+        }
+
+        return ['segments' => $segments, 'model' => new SegmentModel($stats, $features['categorical'], $centroids)];
+    }
+
+    /**
+     * The index of the nearest segment of the model for one customer record.
+     *
+     * @param  array<string, string|int|float|null>  $record
+     */
+    public function assign(SegmentModel $model, array $record): int
+    {
+        $vector = $this->vector($record, $model->numeric, $model->categorical);
+        $nearest = 0;
+        $nearestDistance = INF;
+        foreach ($model->centroids as $index => $centroid) {
+            $d = $this->distance($vector, $centroid);
+            if ($d < $nearestDistance) {
+                $nearest = $index;
+                $nearestDistance = $d;
+            }
+        }
+
+        return $nearest;
+    }
+
+    /**
+     * @param  list<list<float>>  $vectors
+     * @return list<float>
+     */
+    private function mean(array $vectors): array
+    {
+        $mean = array_fill(0, count($vectors[0]), 0.0);
+        foreach ($vectors as $vector) {
+            foreach ($vector as $d => $value) {
+                $mean[$d] += $value / count($vectors);
+            }
+        }
+
+        return array_values(array_map(static fn (float $v): float => round($v, 6), $mean));
     }
 
     /**
      * @param  list<array<string, string|int|float|null>>  $records
-     * @return array{0: list<list<float>>, 1: array{numeric: list<string>, categorical: array<string, list<string>>}}
+     * @return array{0: list<list<float>>, 1: array{numeric: list<string>, categorical: array<string, list<string>>}, 2: array<string, array{0: float, 1: float}>}
      */
     private function vectorize(array $records): array
     {
@@ -115,23 +172,31 @@ final class CustomerSegmenter
             }
         }
 
-        $vectors = [];
-        foreach ($records as $record) {
-            $v = [];
-            foreach ($numeric as $key) {
-                [$mean, $sd] = $stats[$key];
-                $v[] = isset($record[$key]) && ! is_string($record[$key]) ? ($this->scale($key, (float) $record[$key]) - $mean) / $sd : 0.0;
+        $vectors = array_map(fn (array $record): array => $this->vector($record, $stats, $categorical), $records);
+
+        return [$vectors, ['numeric' => $numeric, 'categorical' => $categorical], $stats];
+    }
+
+    /**
+     * @param  array<string, string|int|float|null>  $record
+     * @param  array<string, array{0: float, 1: float}>  $stats  numeric feature => [mean, standard deviation]
+     * @param  array<string, list<string>>  $categorical  categorical feature => top values (lower case)
+     * @return list<float>
+     */
+    private function vector(array $record, array $stats, array $categorical): array
+    {
+        $v = [];
+        foreach ($stats as $key => [$mean, $sd]) {
+            $v[] = isset($record[$key]) && ! is_string($record[$key]) ? ($this->scale($key, (float) $record[$key]) - $mean) / $sd : 0.0;
+        }
+        foreach ($categorical as $key => $top) {
+            $value = isset($record[$key]) ? mb_strtolower((string) $record[$key]) : null;
+            foreach ($top as $option) {
+                $v[] = $value === $option ? 0.8 : 0.0;
             }
-            foreach ($categorical as $key => $top) {
-                $value = isset($record[$key]) ? mb_strtolower((string) $record[$key]) : null;
-                foreach ($top as $option) {
-                    $v[] = $value === $option ? 0.8 : 0.0;
-                }
-            }
-            $vectors[] = $v;
         }
 
-        return [$vectors, ['numeric' => $numeric, 'categorical' => $categorical]];
+        return $v;
     }
 
     private function scale(string $key, float $value): float

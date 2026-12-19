@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Customers\SegmentModel;
 use App\Enums\CustomerImportStatus;
 use App\Support\Redact;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -26,6 +27,7 @@ use Illuminate\Support\Facades\Storage;
  * @property int|null $row_count
  * @property array{rows: int, fields: list<array<string, mixed>>, highlights: list<string>}|null $aggregates
  * @property list<array<string, mixed>>|null $segments
+ * @property array<string, mixed>|null $segment_model see {@see SegmentModel}
  * @property string|null $error
  * @property Carbon|null $processed_at
  * @property Carbon $created_at
@@ -37,7 +39,7 @@ class CustomerImport extends Model
     public const DISK = 'local';
 
     protected $fillable = [
-        'status', 'filename', 'raw_path', 'columns', 'mapping', 'row_count', 'aggregates', 'segments', 'error', 'processed_at',
+        'status', 'filename', 'raw_path', 'columns', 'mapping', 'row_count', 'aggregates', 'segments', 'segment_model', 'error', 'processed_at',
     ];
 
     /**
@@ -52,6 +54,7 @@ class CustomerImport extends Model
             'row_count' => 'integer',
             'aggregates' => 'encrypted:array',
             'segments' => 'encrypted:array',
+            'segment_model' => 'encrypted:array',
             'processed_at' => 'datetime',
         ];
     }
@@ -91,6 +94,12 @@ class CustomerImport extends Model
     public function segmentList(): array
     {
         return array_values($this->segments ?? []);
+    }
+
+    /** The model that places customers in the stored segments; null for imports made before it existed. */
+    public function assignmentModel(): ?SegmentModel
+    {
+        return $this->segmentList() === [] ? null : SegmentModel::fromArray($this->segment_model);
     }
 
     /**

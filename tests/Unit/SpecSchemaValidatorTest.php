@@ -56,6 +56,33 @@ final class SpecSchemaValidatorTest extends TestCase
         $this->assertSame([], $this->validator()->errors($v2));
     }
 
+    public function test_a_v3_spec_needs_the_custom_audiences_block(): void
+    {
+        $spec = TargetingSpecFactory::minimalSpec();
+        $spec['schema_version'] = '3.0.0';
+        $spec['personas'][0]['linkedin'] = null;
+        $this->assertNotSame([], $this->validator()->errors($spec));
+
+        $spec['custom_audiences'] = null;
+        $this->assertSame([], $this->validator()->errors($spec));
+
+        $spec['custom_audiences'] = [
+            'source' => 'imported customer data',
+            'classification' => 'client_confidential',
+            'identifiers' => ['email', 'first_name', 'last_name', 'postal_code', 'country'],
+            'hashing' => 'sha256',
+            'lists' => [[
+                'id' => 'all-customers', 'name' => 'All customers', 'segment' => null, 'persona_id' => null, 'customers' => 150,
+                'uses' => [['use' => 'exclusion', 'persona_ids' => ['p1']]],
+                'files' => [['platform' => 'meta', 'file' => 'meta/all-customers.csv', 'min_size' => 100, 'below_minimum' => false, 'notes' => []]],
+            ]],
+        ];
+        $this->assertSame([], $this->validator()->errors($spec));
+
+        $spec['custom_audiences']['lists'][0]['uses'][0]['use'] = 'retargeting';
+        $this->assertNotSame([], $this->validator()->errors($spec));
+    }
+
     public function test_a_v2_spec_with_an_unvalidated_linkedin_entity_is_refused(): void
     {
         $entity = ['urn' => 'urn:li:title:1', 'name' => 'Warehouse Manager', 'facet' => 'titles', 'validated' => true, 'source_term' => 'Warehouse Manager', 'match' => 'exact'];

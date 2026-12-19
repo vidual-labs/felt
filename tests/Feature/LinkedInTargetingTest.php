@@ -47,7 +47,7 @@ final class LinkedInTargetingTest extends TestCase
         $project = Project::factory()->b2bComplex()->create();
         $spec = $this->runPipeline($project);
 
-        $this->assertSame('2.0.0', $spec['schema_version']);
+        $this->assertSame('3.0.0', $spec['schema_version']);
         $this->assertSame([], app(SpecSchemaValidator::class)->errors($spec));
 
         $positives = array_values(array_filter($spec['personas'], static fn (array $p): bool => ! $p['is_negative']));

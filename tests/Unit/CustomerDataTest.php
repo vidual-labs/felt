@@ -10,6 +10,7 @@ use App\Customers\CustomerAggregator;
 use App\Customers\CustomerImportException;
 use App\Customers\CustomerSegmenter;
 use App\Customers\CustomerValue;
+use App\Customers\SegmentModel;
 use App\Enums\CustomerField;
 use Carbon\CarbonImmutable;
 use Tests\Support\CustomerCsv;
@@ -163,6 +164,25 @@ final class CustomerDataTest extends TestCase
         $this->assertGreaterThanOrEqual(10, min([PHP_INT_MAX, ...array_column($segments, 'size')]));
         $traits = implode(' | ', array_merge(...array_column($segments, 'traits')));
         $this->assertStringContainsString('Gastronomie', $traits);
+    }
+
+    public function test_the_segment_model_places_every_customer_in_its_own_segment(): void
+    {
+        $records = $this->records(CustomerCsv::make(150));
+        $segmenter = new CustomerSegmenter;
+        $analysis = $segmenter->analyse($records);
+        $this->assertNotNull($analysis['model']);
+        $this->assertCount(count($analysis['segments']), $analysis['model']->centroids);
+
+        // Stored and read back (as the import does), the model still assigns the same way.
+        $model = SegmentModel::fromArray(json_decode((string) json_encode($analysis['model']->toArray()), true));
+        $this->assertNotNull($model);
+        $counts = array_count_values(array_map(static fn (array $r): int => $segmenter->assign($model, $r), $records));
+        ksort($counts);
+        $this->assertSame(array_column($analysis['segments'], 'size'), array_values($counts));
+
+        $this->assertNull(SegmentModel::fromArray(null));
+        $this->assertNull(SegmentModel::fromArray(['numeric' => [], 'categorical' => [], 'centroids' => []]));
     }
 
     public function test_no_segments_for_small_or_uniform_customer_bases(): void

@@ -28,6 +28,8 @@ enum WarningCode: string
     case LinkedInOptionDropped = 'linkedin_option_dropped';
     case LinkedInLocationUnresolved = 'linkedin_location_unresolved';
     case LinkedInNotConfigured = 'linkedin_not_configured';
+    case CustomerListTooSmall = 'customer_list_too_small';
+    case CustomerListSegmentsUnavailable = 'customer_list_segments_unavailable';
 
     public function label(): string
     {
@@ -52,6 +54,8 @@ enum WarningCode: string
             self::LinkedInOptionDropped => 'LinkedIn option dropped',
             self::LinkedInLocationUnresolved => 'LinkedIn location not found',
             self::LinkedInNotConfigured => 'LinkedIn not configured',
+            self::CustomerListTooSmall => 'Customer list too small',
+            self::CustomerListSegmentsUnavailable => 'No per-segment customer lists',
         };
     }
 }

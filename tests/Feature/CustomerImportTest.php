@@ -86,6 +86,18 @@ final class CustomerImportTest extends TestCase
         return collect($personas);
     }
 
+    /**
+     * @param  array<string, mixed>  $spec
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function customerLists(array $spec): Collection
+    {
+        /** @var array{lists: list<array<string, mixed>>} $audiences */
+        $audiences = $spec['custom_audiences'];
+
+        return collect($audiences['lists']);
+    }
+
     public function test_the_upload_is_kept_only_encrypted_until_the_columns_are_confirmed(): void
     {
         $import = $this->upload(Project::factory()->create());
@@ -195,9 +207,27 @@ final class CustomerImportTest extends TestCase
         $spec = $this->spec($project);
         $entry = $this->specPersonas($spec)->firstWhere('id', $fromSegment->public_id) ?? [];
         $this->assertSame('client_confidential', $entry['classification'] ?? null);
-        $positive = $this->specPersonas($spec)->firstWhere('is_negative', false) ?? [];
-        $this->assertSame(150, $positive['meta']['lookalikes'][0]['estimated_seed_size'] ?? null);
         $this->assertContains('customer_regions', array_column($spec['warnings'], 'code'));
+
+        // A persona standing for a segment is seeded with that segment's list; the others with all customers.
+        $segmentPersonas = array_column($segments, 'persona_id');
+        $matched = $this->specPersonas($spec)->firstWhere('id', $segments[0]['persona_id']) ?? [];
+        $this->assertSame($segments[0]['size'], $matched['meta']['lookalikes'][0]['estimated_seed_size'] ?? null);
+        $this->assertStringContainsString('Segment A', $matched['meta']['lookalikes'][0]['seed_source'] ?? '');
+        $other = $this->specPersonas($spec)->first(static fn (array $p): bool => ! $p['is_negative'] && ! in_array($p['id'], $segmentPersonas, true)) ?? [];
+        $this->assertSame(150, $other['meta']['lookalikes'][0]['estimated_seed_size'] ?? null);
+
+        // The spec lists the customer lists: all customers to exclude and seed, one per segment for its persona.
+        $lists = $this->customerLists($spec);
+        $this->assertSame(['all-customers', 'segment-a', 'segment-b'], $lists->pluck('id')->all());
+        $all = $lists->firstWhere('id', 'all-customers') ?? [];
+        $this->assertSame(150, $all['customers']);
+        $this->assertSame(['exclusion', 'lookalike_seed'], array_column($all['uses'], 'use'));
+        $this->assertContains($other['id'], $all['uses'][0]['persona_ids']);
+        $this->assertSame(['meta/all-customers.csv', 'google/all-customers.csv'], array_column($all['files'], 'file'));
+        $segmentB = $lists->firstWhere('id', 'segment-b') ?? [];
+        $this->assertSame([['use' => 'persona_seed', 'persona_ids' => [$fromSegment->public_id]]], $segmentB['uses']);
+        $this->assertSame('client_confidential', $spec['custom_audiences']['classification']);
     }
 
     public function test_without_a_local_model_customer_data_is_used_as_statistics_only(): void

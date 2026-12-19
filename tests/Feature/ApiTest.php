@@ -56,7 +56,7 @@ final class ApiTest extends TestCase
 
         $response->assertOk()
             ->assertHeader('X-Felt-Spec-Version', '1')
-            ->assertJsonPath('schema_version', '2.0.0')
+            ->assertJsonPath('schema_version', '3.0.0')
             ->assertJsonPath('project.id', $project->public_id)
             ->assertJsonPath('spec_version', 1);
         $this->assertEquals($project->latestSpec?->spec, $response->json());
