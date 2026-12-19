@@ -197,6 +197,18 @@ Hard rules enforced in code and by the schema: every Meta interest/behavior/excl
 - Spec: `/projects/{id}/spec.json` (download, session auth) and `GET /api/projects/{id}/spec[?version=N]` (Sanctum token with `spec:read` ability). `GET /api/projects` lists projects.
 - Version comparison: "Compare with" on the targeting tab and `GET /api/projects/{id}/spec/diff[?from=N&to=M]` (same token; defaults to the latest version against the one before). Personas are matched by id, then by name, because regenerated personas get new ids.
 
-## 9. Out of scope for v0.1 (roadmap)
+## 9. Roadmap
 
-LinkedIn and TikTok; customer data upload and local clustering; hashed custom audience upload; creating audiences in ad accounts; Nextcloud export; feedback loop from vigilo/Lodgely.
+Out of scope for v0.1, and where those items stand now:
+
+| Item | Status |
+|------|--------|
+| Customer data upload and local clustering | Done, first released as 0.2.0 (CSV import, k-anonymous aggregates, k-means segments) |
+| Comparison of two spec versions | Done in v0.3 (targeting tab and `GET /api/projects/{id}/spec/diff`) |
+| LinkedIn | Done in v0.3 for B2B/B2G and recruiting (spec schema 2.0.0) |
+| Hashed custom audience upload | Done in v0.4 as hashed files to download for Meta, Google and LinkedIn (spec schema 3.0.0, `custom_audiences`) |
+| TikTok targeting | Open |
+| Creating audiences in ad accounts (including uploading the hashed lists through the platform APIs) | Open |
+| Nextcloud export | Open |
+| Feedback loop from vigilo / Lodgely performance data | Open |
+| PHPStan level 9 (needs typed DTOs instead of spec arrays) | Open |
