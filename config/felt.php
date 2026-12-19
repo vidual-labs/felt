@@ -15,9 +15,9 @@ declare(strict_types=1);
 
 return [
 
-    'version' => '0.3.0',
+    'version' => '0.4.0',
 
-    'spec_schema_version' => '2.0.0',
+    'spec_schema_version' => '3.0.0',
 
     'brand' => [
         // Source repository and the team behind felt, linked from the landing page and the app footer.
@@ -154,6 +154,16 @@ return [
     'min_monthly_search_volume' => (int) env('FELT_MIN_MONTHLY_SEARCH_VOLUME', 200),
 
     'lookalike_min_seed_size' => 1_000,
+
+    /*
+    | Smallest customer list each platform will serve ads to (matched people, so upload more rows than this):
+    | Meta 100, Google Customer Match 100, LinkedIn Matched Audiences 300.
+    */
+    'customer_list_min_sizes' => [
+        'meta' => 100,
+        'google' => 100,
+        'linkedin' => 300,
+    ],
 
     // Jaccard similarity of two personas' targeting above which an overlap warning is raised.
     'overlap_threshold' => 0.5,

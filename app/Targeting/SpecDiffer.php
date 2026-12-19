@@ -117,6 +117,11 @@ final class SpecDiffer
         $regionItem = fn (array $r): array => $this->item($this->string($r['type'] ?? '').'|'.$this->string($r['label'] ?? ''), $this->string($r['label'] ?? ''));
         $changes[] = $this->set('project', 'regions', 'Regions', $this->items($a['regions'] ?? null, $regionItem), $this->items($b['regions'] ?? null, $regionItem));
         $changes[] = $this->set('project', 'special_ad_categories', 'Special ad categories', $this->scalarItems($from['special_ad_categories'] ?? null), $this->scalarItems($to['special_ad_categories'] ?? null));
+        $listItem = fn (array $l): array => $this->item(
+            $this->string($l['id'] ?? '').'|'.$this->string($l['customers'] ?? ''),
+            sprintf('%s (%s customers)', $this->string($l['name'] ?? ''), number_format((int) ($l['customers'] ?? 0))),
+        );
+        $changes[] = $this->set('project', 'customer_lists', 'Customer lists', $this->items($this->map($from['custom_audiences'] ?? null)['lists'] ?? null, $listItem), $this->items($this->map($to['custom_audiences'] ?? null)['lists'] ?? null, $listItem));
         $changes[] = $this->value('project', 'uses_fakes', 'Built on fakes', $this->map($from['provenance'] ?? null)['uses_fakes'] ?? null, $this->map($to['provenance'] ?? null)['uses_fakes'] ?? null);
 
         return $this->clean($changes);

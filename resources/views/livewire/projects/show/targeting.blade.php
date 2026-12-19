@@ -56,6 +56,9 @@
     @endif
 
     <div class="space-y-8">
+        @if (is_array($audiences = $data['custom_audiences'] ?? null) && ($audiences['lists'] ?? []) !== [])
+            @include('livewire.projects.show.targeting-customer-lists')
+        @endif
         @foreach ($data['personas'] ?? [] as $entry)
             <section class="card overflow-hidden" wire:key="spec-{{ $entry['id'] }}" aria-labelledby="t-{{ $entry['id'] }}">
                 <header class="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">

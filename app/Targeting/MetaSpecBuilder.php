@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Targeting;
 
+use App\Audiences\CustomerAudiencePlanner;
 use App\Connectors\Contracts\MetaTargeting;
 use App\Enums\CampaignGoal;
 use App\Enums\PersonaType;
@@ -19,12 +20,16 @@ use App\Support\Region;
  */
 final class MetaSpecBuilder
 {
+    /** Start of the seed source of the lookalike built on the whole customer list. */
+    public const ALL_CUSTOMERS_SEED = 'Customer list: all customers';
+
     /** @var array<string, list<array{key: int, name: string}>> */
     private array $localeCache = [];
 
     public function __construct(
         private readonly MetaInterestValidator $validator,
         private readonly MetaTargeting $targeting,
+        private readonly CustomerAudiencePlanner $audiences,
     ) {}
 
     /**
@@ -126,12 +131,19 @@ final class MetaSpecBuilder
         }
 
         $first = reset($customerSeeds);
-        $seed = [
-            'seed_source' => sprintf('Customer list (%s customers in the imported customer data)', number_format((int) $customers->row_count)),
-            'percentage_tier' => is_array($first) ? (string) $first['percentage_tier'] : '1%',
-            'rationale' => 'Built from the client\'s actual customers; upload the hashed list in Ads Manager. Size taken from the imported data.',
-            'estimated_seed_size' => (int) $customers->row_count,
-        ];
+        $segmentList = $this->audiences->segmentListFor($customers, $persona);
+        $seed = $segmentList !== null
+            ? [
+                'seed_source' => sprintf('Customer list: %s (%s customers in the imported customer data, list "%s")', $segmentList['name'], number_format($segmentList['customers']), $segmentList['id']),
+                'rationale' => 'Built from the customer segment this persona stands for; upload the hashed segment list in Ads Manager. Size taken from the imported data.',
+                'estimated_seed_size' => $segmentList['customers'],
+            ]
+            : [
+                'seed_source' => sprintf('%s (%s customers in the imported customer data, list "%s")', self::ALL_CUSTOMERS_SEED, number_format((int) $customers->row_count), CustomerAudiencePlanner::ALL),
+                'rationale' => 'Built from the client\'s actual customers; upload the hashed list in Ads Manager. Size taken from the imported data.',
+                'estimated_seed_size' => (int) $customers->row_count,
+            ];
+        $seed['percentage_tier'] = is_array($first) ? (string) $first['percentage_tier'] : '1%';
 
         return [$seed, ...array_values(array_filter($drafts, static fn (array $d): bool => ! self::isCustomerSeed((string) ($d['seed_source'] ?? ''))))];
     }
@@ -155,7 +167,7 @@ final class MetaSpecBuilder
             return [];
         }
 
-        return ['Customer list of existing customers (hashed upload in Ads Manager)'];
+        return [sprintf('Customer list of existing customers (list "%s", hashed upload in Ads Manager)', CustomerAudiencePlanner::ALL)];
     }
 
     /**

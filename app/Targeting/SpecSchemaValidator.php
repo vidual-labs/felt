@@ -13,12 +13,13 @@ use App\Support\JsonSchemaValidator;
 final class SpecSchemaValidator
 {
     /** Schema of the specs felt writes now. */
-    public const SCHEMA = 'targeting-spec.v2';
+    public const SCHEMA = 'targeting-spec.v3';
 
     /** schema_version => schema file. */
     public const SCHEMAS = [
         '1.0.0' => 'targeting-spec.v1',
         '2.0.0' => 'targeting-spec.v2',
+        '3.0.0' => 'targeting-spec.v3',
     ];
 
     public function __construct(private readonly JsonSchemaValidator $validator) {}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Targeting;
 
+use App\Audiences\CustomerAudiencePlanner;
 use App\Enums\DataClassification;
 use App\Enums\Platform;
 use App\Enums\SignalKind;
@@ -43,6 +44,7 @@ final class TargetingSpecBuilder
         private readonly TargetingSpecWriter $writer,
         private readonly RuntimeMode $runtime,
         private readonly PersonaRefiner $refiner,
+        private readonly CustomerAudiencePlanner $audiences,
     ) {}
 
     public function build(Project $project): TargetingSpec
@@ -175,6 +177,7 @@ final class TargetingSpecBuilder
             ],
             'special_ad_categories' => array_map(static fn (SpecialAdCategory $c): string => $c->value, $categories),
             'personas' => $specPersonas,
+            'custom_audiences' => $this->audiences->specBlock($project, $specPersonas, $withLinkedIn, $categories, $warnings),
             'warnings' => [],
         ];
 

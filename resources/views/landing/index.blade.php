@@ -301,7 +301,7 @@
             <div class="code reveal" role="region" aria-label="Excerpt of a targeting spec">
                 <div class="code-bar"><i></i><i></i><i></i><span>weinbar-kellerkind.spec.v1.json</span></div>
 <pre><code>{
-  <span class="tk-k">"schema_version"</span>: <span class="tk-s">"2.0.0"</span>,
+  <span class="tk-k">"schema_version"</span>: <span class="tk-s">"3.0.0"</span>,
   <span class="tk-k">"personas"</span>: [{
     <span class="tk-k">"name"</span>: <span class="tk-s">"Discerning Regular Lena"</span>,
     <span class="tk-k">"evidence"</span>: {

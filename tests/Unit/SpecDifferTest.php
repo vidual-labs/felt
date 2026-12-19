@@ -122,6 +122,25 @@ final class SpecDifferTest extends TestCase
         $this->assertSame([['key' => 'employment', 'label' => 'employment']], $categories['added'] ?? null);
     }
 
+    public function test_customer_lists_are_compared_by_id_and_size(): void
+    {
+        $from = TargetingSpecFactory::minimalSpec(); // schema 1.0.0: no custom_audiences at all
+        $to = $from;
+        $to['custom_audiences'] = ['lists' => [
+            ['id' => 'all-customers', 'name' => 'All customers', 'customers' => 1200],
+            ['id' => 'segment-a', 'name' => 'Segment A', 'customers' => 700],
+        ]];
+        $later = $to;
+        $later['custom_audiences']['lists'][1]['customers'] = 650;
+
+        $added = self::change((new SpecDiffer)->diff($from, $to)['project_changes'], 'project', 'customer_lists');
+        $this->assertSame(['All customers (1,200 customers)', 'Segment A (700 customers)'], array_column($added['added'] ?? [], 'label'));
+
+        $resized = self::change((new SpecDiffer)->diff($to, $later)['project_changes'], 'project', 'customer_lists');
+        $this->assertSame(['Segment A (650 customers)'], array_column($resized['added'] ?? [], 'label'));
+        $this->assertSame(['Segment A (700 customers)'], array_column($resized['removed'] ?? [], 'label'));
+    }
+
     public function test_a_platform_section_that_appears_is_one_change(): void
     {
         $from = TargetingSpecFactory::minimalSpec();

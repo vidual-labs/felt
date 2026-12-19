@@ -185,6 +185,54 @@
                     </div>
                 @endif
             </section>
+
+            @if ($canEdit)
+                <section class="card mt-8 p-5" aria-labelledby="customer-lists-title">
+                    <h2 id="customer-lists-title" class="text-lg font-semibold">Hashed customer lists</h2>
+                    <p class="muted mt-1">Customer lists to upload to Meta, Google Customer Match{{ app(\App\Targeting\PlatformRecommender::class)->includesLinkedIn($project) ? ' and LinkedIn' : '' }}: to exclude existing customers, as a lookalike seed, and one per segment for its persona. Choose the customer file again, with its e-mail column (and names, postal code and country if you have them). felt hashes it with SHA-256 and hands you a ZIP. Nothing is stored.</p>
+
+                    <ul class="mt-3 divide-y divide-line rounded-md border border-line text-sm">
+                        @foreach ($this->customerLists as $list)
+                            <li class="flex items-baseline justify-between gap-3 px-3 py-2" wire:key="customer-list-{{ $list['id'] }}">
+                                <span class="min-w-0">
+                                    <span class="font-medium">{{ $list['name'] }}</span>
+                                    @if ($list['segment'] === null)
+                                        <span class="text-ink-soft">· exclusion and lookalike seed</span>
+                                    @elseif ($list['persona_id'] !== null && isset($personaNames[$list['persona_id']]))
+                                        <span class="text-ink-soft">· seed for “{{ $personaNames[$list['persona_id']] }}”</span>
+                                    @else
+                                        <span class="text-ink-soft">· no persona yet</span>
+                                    @endif
+                                </span>
+                                <span class="shrink-0 tabular-nums text-ink-soft">{{ number_format($list['customers']) }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                    @if ($import->segmentList() !== [] && $import->assignmentModel() === null)
+                        <p class="mt-2 text-sm text-warn">This customer data was imported before felt could sort customers into segments: upload it again above to get one list per segment.</p>
+                    @endif
+
+                    <form method="POST" action="{{ route('projects.customer-lists', $project) }}" enctype="multipart/form-data" class="mt-4 space-y-3">
+                        @csrf
+                        <div>
+                            <label for="customer-lists-file" class="block text-sm font-medium">Customer CSV file <span class="font-normal text-ink-soft">(the same export, at most 10 MB)</span></label>
+                            <input id="customer-lists-file" name="customer_file" type="file" required accept=".csv,.txt,text/csv,text/plain"
+                                   class="mt-1.5 block w-full text-sm file:mr-3 file:rounded-md file:border file:border-line-input file:bg-card file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-paper"
+                                   @error('customer_file', 'audiences') aria-invalid="true" aria-describedby="customer-lists-file-error" @enderror>
+                            @error('customer_file', 'audiences')<p id="customer-lists-file-error" class="field-error mt-1 text-sm text-danger">{{ $message }}</p>@enderror
+                        </div>
+                        <div>
+                            <label class="flex items-start gap-2 text-sm">
+                                <input type="checkbox" name="legal_basis" value="1" required class="mt-0.5"
+                                       @error('legal_basis', 'audiences') aria-invalid="true" aria-describedby="customer-lists-legal-error" @enderror>
+                                <span>The client may use these customers' contact data for advertising (consent or another legal basis) and has informed them, and the client's data processing agreement covers it.</span>
+                            </label>
+                            @error('legal_basis', 'audiences')<p id="customer-lists-legal-error" class="field-error mt-1 text-sm text-danger">{{ $message }}</p>@enderror
+                        </div>
+                        <button type="submit" class="btn-primary">Build hashed lists (ZIP)</button>
+                    </form>
+                </section>
+            @endif
         @endif
     </div>
 
@@ -215,6 +263,7 @@
                 <li>The uploaded file is stored encrypted until it is aggregated and then deleted.</li>
                 <li>Customer data is confidential: it only ever reaches the local model, never the cloud model.</li>
                 <li>Upload customer data only with a legal basis and a data processing agreement with the client.</li>
+                <li>Hashed lists are built from a file chosen for that purpose, in memory, and handed over as a ZIP. Neither the file nor the hashes are kept.</li>
             </ul>
         </div>
     </aside>
