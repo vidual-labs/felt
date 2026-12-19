@@ -1,6 +1,7 @@
-# felt v0.1 – Plan
+# felt – Plan
 
-Status: Phase 0 (recon) output. This document is the design reference for v0.1; keep it in sync when the design changes.
+Status: started as the phase 0 (recon) plan for v0.1 and kept as the design reference since; current as of v0.4.
+Keep it in sync when the design changes. Section 1 records the versions checked for v0.1.
 
 ## 1. Versions checked (2026-12-12)
 
@@ -31,12 +32,13 @@ users                 single agency operator account(s); no registration
 projects              client_name, website, offer_description, language, regions(json),
                       competitors(json), campaign_goal, market_relationship, reach,
                       decision_mode, ticket_size, confidential_notes (client_confidential),
-                      status, auto_continue, last_error
+                      status, auto_continue, run_id (current background run), last_error
 sources               project_id, type, target, status, progress(0-100), message, error,
                       uses_fake, signals_count, started_at, finished_at
 signals               project_id, source_id, kind, title, content, data(json),
                       source_url, retrieved_at, classification, weight(0..1)
-personas              project_id, type, name, headline, summary, position, generated_by
+personas              project_id, type, name, headline, summary, position,
+                      customer_segment? (segment it was built from), generated_by
 persona_attributes    persona_id, category, label, value, evidence_level, rationale,
                       classification
 persona_attribute_signal   pivot: persona_attribute_id, signal_id
@@ -44,6 +46,9 @@ targeting_specs       project_id, version (unique per project), schema_version, 
                       status, created_at        – spec is validated against the schema on save
 warnings              project_id, targeting_spec_id?, persona_id?, code, severity,
                       platform?, message, context(json)
+customer_imports      project_id (one per project), status, filename, raw_path? (encrypted upload
+                      until aggregated), columns (encrypted), mapping, row_count,
+                      aggregates / segments / segment_model (encrypted), error, processed_at
 personal_access_tokens     Sanctum
 jobs / job_batches / failed_jobs / cache / sessions    Laravel defaults
 ```
@@ -57,11 +62,12 @@ jobs / job_batches / failed_jobs / cache / sessions    Laravel defaults
 - `TicketSize`: low, medium, high
 - `SourceType`: website_crawl, google_reviews, meta_ad_library, keyword_planner, web_research
 - `SourceStatus`: pending, running, completed, failed, skipped
-- `SignalKind`: offer, audience, pain_point, motivation, objection, keyword, competitor_ad, review, demographic, channel, trend
+- `SignalKind`: offer, audience, pain_point, motivation, objection, keyword, competitor_ad, review, demographic, channel, trend, customer_data
 - `PersonaType`: buyer, decision_maker, user, influencer, gatekeeper, applicant, multiplier, existing_customer, negative
 - `EvidenceLevel`: sourced, plausible, hypothesis
 - `DataClassification`: public, client_confidential
-- `WarningCode`, `WarningSeverity` (info, warning, critical), `Platform` (meta, google)
+- `WarningCode`, `WarningSeverity` (info, warning, critical), `Platform` (meta, google, linkedin)
+- `CustomerImportStatus`: awaiting_mapping, processing, ready, failed; `CustomerField`: the meaning of a customer CSV column (identifiers are deliberately not in it)
 
 ### Evidence rules
 
@@ -86,9 +92,23 @@ Signals and persona attributes carry a `DataClassification`. Any LLM request who
                  FinishResearchJob  ── auto_continue? ──► GeneratePersonasJob ──► BuildTargetingSpecJob
 ```
 
+- A run starts only through `Project::claimRun()`, which sets a new `run_id`; every job carries it and does nothing once it is no longer current. The scheduled `felt:reap-stuck` releases stalled runs.
 - `RunSourceJob` resolves the connector for its `SourceType`, writes `Signal`s, updates `progress`/`message`. A failed source does not fail the batch (`allowFailures`); its error is shown in the UI.
-- `GeneratePersonasJob`: `PersonaTypePlanner` (dimensions ► 3–6 persona types incl. one negative) ► `PersonaGenerator` (public signals ► CloudLlm) ► optional `PersonaRefiner` (confidential notes ► LocalLlm only).
-- `BuildTargetingSpecJob`: `TargetingDraftGenerator` (LLM draft) ► `MetaSpecBuilder` / `GoogleSpecBuilder` ► `MetaInterestValidator` (targeting search, replace/drop) ► `SensitiveAttributeGuard` ► `SpecialAdCategoryPolicy` ► reach estimates and keyword metrics ► `PersonaOverlapAnalyzer` ► `TargetingSpecWriter` (schema validation, new version, warnings).
+- `GeneratePersonasJob`: `PersonaTypePlanner` (dimensions ► 3–6 persona types incl. one negative) ► `PersonaGenerator` (public signals ► CloudLlm) ► optional `PersonaRefiner` (confidential briefing and customer aggregates ► LocalLlm only; matches customer segments to personas and builds personas for uncovered segments).
+- `BuildTargetingSpecJob` (`TargetingSpecBuilder`): targeting draft per persona (LLM, `targeting_draft` prompt) ► `MetaSpecBuilder` / `GoogleSpecBuilder` / `LinkedInSpecBuilder` ► `MetaInterestValidator` and `LinkedInOptionValidator` (targeting search, replace/drop) ► `SensitiveAttributeGuard` ► negative persona exclusions ► `SpecialAdCategoryPolicy` ► reach estimates, LinkedIn audience counts and keyword metrics ► `PersonaOverlapAnalyzer` ► `CustomerAudiencePlanner` (customer lists) ► `TargetingSpecWriter` (schema validation, new version, warnings).
+
+### Customer data (optional)
+
+```
+[Upload CSV] ─► CustomerImporter::upload  (ColumnDetector suggests a mapping; identifier and sensitive
+                │                          columns are locked; file stored encrypted)
+[Confirm]   ─► AggregateCustomerImportJob ─► CustomerAggregator (groups ≥ 5) + CustomerSegmenter (k-means,
+                                             SegmentModel) ─► encrypted aggregates; raw file deleted
+[Build lists] ─► HashedAudienceExporter   (customer file posted again with a confirmed legal basis; read in
+                                           memory, normalised, SHA-256 hashed, ZIP streamed and deleted)
+```
+
+The import never reads identifier columns. The hashed list export is the one place identifiers are read, and nothing from it is stored. Customer aggregates are `client_confidential`; without a local model they are used as statistics only.
 
 ### Which sources run (ResearchPlanner)
 
@@ -139,9 +159,10 @@ Each connector is an interface in `app/Connectors/Contracts` with a live impleme
 
 The LinkedIn binding is the one exception to the automatic fallback: without LinkedIn keys the fake is bound, but it is only *used* on demo installs (`RuntimeMode::linkedInUsable()`). A live install skips LinkedIn with a `linkedin_not_configured` warning.
 
-## 6. Targeting spec JSON (schema v1.0.0)
+## 6. Targeting spec JSON (schema v1.0.0 → v3.0.0)
 
-Schema file: `resources/schemas/targeting-spec.v1.json` (JSON Schema 2020-12). Top level:
+New specs use schema 3.0.0 (`resources/schemas/targeting-spec.v3.json`). The v1.0.0 layout below is the base; the
+versions after it only add fields (see the end of this section). Schema files use JSON Schema 2020-12. v1.0.0 top level:
 
 ```json
 {
@@ -173,6 +194,8 @@ Hard rules enforced in code and by the schema: every Meta interest/behavior/excl
 
 **Schema v2.0.0 (v0.3):** `resources/schemas/targeting-spec.v2.json` adds `personas[].linkedin` (null when LinkedIn is not built) with `locations`, `unresolved_locations`, `interface_locales`, `job_titles`, `skills`, `job_functions`, `seniorities`, `industries`, `company_sizes`, `exclusions` (every entity: `urn`, `name`, `facet`, `"validated": true`), `audience_expansion`, `audience_count` and `restrictions_applied`, plus `exclusion_contributions.linkedin` on the negative persona and `linkedin` as a platform value. `SpecSchemaValidator` validates each spec against the schema of its own `schema_version`, so v1 specs stay readable.
 
+**Schema v3.0.0 (v0.4):** `resources/schemas/targeting-spec.v3.json` adds a top-level `custom_audiences` block (null without customer data): `source`, `classification` (`client_confidential`), `identifiers`, `hashing` (`sha256`) and `lists`. Each list has `id`, `name`, `segment`, `persona_id`, `customers`, `uses` (`exclusion`, `lookalike_seed` or `persona_seed`, each with `persona_ids`) and `files` per platform (`file`, `min_size`, `below_minimum`, `notes`). The spec describes the lists only; the hashed files are built on demand and never stored. v1 and v2 specs stay readable, and `SpecDiffer` compares across versions (missing keys read as empty).
+
 ## 7. Warnings
 
 | Code | Severity | When |
@@ -189,14 +212,33 @@ Hard rules enforced in code and by the schema: every Meta interest/behavior/excl
 | linkedin_option_replaced / linkedin_option_dropped | info / warning | LinkedIn title, skill or attribute did not exist in the Marketing API |
 | linkedin_location_unresolved | warning | region (or postal codes) not found as a LinkedIn location; the country is used |
 | linkedin_not_configured | warning | LinkedIn would apply but the install has no LinkedIn access |
+| briefing_not_used | warning | a confidential briefing exists, but there is no local model to use it |
+| customer_data_statistics_only | warning | customer data exists, but without a local model it is used as statistics only |
+| customer_regions | info | where the imported customers are, to check against the target regions |
+| customer_segment_not_covered | info | a customer segment is described by no persona |
+| customer_list_too_small | warning | a customer list that a persona uses is below a platform's minimum (Meta 100, Google 100, LinkedIn 300) |
+| customer_list_segments_unavailable | info | customer data imported before v0.4 has no segment model; per-segment lists need a new import |
 
 ## 8. Outputs
 
 - Persona cards: `/projects/{id}` (Personas tab).
 - Report: `/projects/{id}/report` (web) and `/projects/{id}/report.pdf` (dompdf).
 - Spec: `/projects/{id}/spec.json` (download, session auth) and `GET /api/projects/{id}/spec[?version=N]` (Sanctum token with `spec:read` ability). `GET /api/projects` lists projects.
+- Hashed customer lists: `POST /projects/{id}/customer-lists` (form on the Customers tab, session auth, legal-basis confirmation) returns a ZIP with `meta/`, `google/` and `linkedin/` CSVs and a README; nothing is stored.
 - Version comparison: "Compare with" on the targeting tab and `GET /api/projects/{id}/spec/diff[?from=N&to=M]` (same token; defaults to the latest version against the one before). Personas are matched by id, then by name, because regenerated personas get new ids.
 
-## 9. Out of scope for v0.1 (roadmap)
+## 9. Roadmap
 
-LinkedIn and TikTok; customer data upload and local clustering; hashed custom audience upload; creating audiences in ad accounts; Nextcloud export; feedback loop from vigilo/Lodgely.
+Out of scope for v0.1, and where those items stand now:
+
+| Item | Status |
+|------|--------|
+| Customer data upload and local clustering | Done, first released as 0.2.0 (CSV import, k-anonymous aggregates, k-means segments) |
+| Comparison of two spec versions | Done in v0.3 (targeting tab and `GET /api/projects/{id}/spec/diff`) |
+| LinkedIn | Done in v0.3 for B2B/B2G and recruiting (spec schema 2.0.0) |
+| Hashed custom audience upload | Done in v0.4 as hashed files to download for Meta, Google and LinkedIn (spec schema 3.0.0, `custom_audiences`) |
+| TikTok targeting | Open |
+| Creating audiences in ad accounts (including uploading the hashed lists through the platform APIs) | Open |
+| Nextcloud export | Open |
+| Feedback loop from vigilo / Lodgely performance data | Open |
+| PHPStan level 9 (needs typed DTOs instead of spec arrays) | Open |
