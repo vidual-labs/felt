@@ -189,7 +189,7 @@
             @if ($canEdit)
                 <section class="card mt-8 p-5" aria-labelledby="customer-lists-title">
                     <h2 id="customer-lists-title" class="text-lg font-semibold">Hashed customer lists</h2>
-                    <p class="muted mt-1">Customer lists to upload to Meta, Google Customer Match{{ app(\App\Targeting\PlatformRecommender::class)->includesLinkedIn($project) ? ' and LinkedIn' : '' }}: to exclude existing customers, as a lookalike seed, and one per segment for its persona. Choose the customer file again, with its e-mail column (and names, postal code and country if you have them). felt hashes it with SHA-256 and hands you a ZIP. Nothing is stored.</p>
+                    <p class="muted mt-1">@php($listPlatforms = collect(\App\Audiences\CustomerAudiencePlanner::platforms(app(\App\Targeting\PlatformRecommender::class)->includesLinkedIn($project), app(\App\Targeting\PlatformRecommender::class)->includesTikTok($project)))->map(fn ($p) => $p === \App\Enums\Platform::Google ? 'Google Customer Match' : $p->label()))Customer lists to upload to {{ $listPlatforms->count() > 1 ? $listPlatforms->slice(0, -1)->implode(', ').' and '.$listPlatforms->last() : $listPlatforms->first() }}: to exclude existing customers, as a lookalike seed, and one per segment for its persona. Choose the customer file again, with its e-mail column (and names, postal code and country if you have them). felt hashes it with SHA-256 and hands you a ZIP. Nothing is stored.</p>
 
                     <ul class="mt-3 divide-y divide-line rounded-md border border-line text-sm">
                         @foreach ($this->customerLists as $list)

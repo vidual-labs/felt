@@ -271,6 +271,28 @@
                     </table>
                     <p class="faint">Job titles, skills and job functions together describe the role (any of them matches); the other groups narrow it. Every option was checked against LinkedIn's targeting search.</p>
                 @endif
+
+                @if (is_array($t = $entry['tiktok'] ?? null))
+                    <h4>TikTok (secondary) · {{ F::reachStatus($t['audience_size']['status'] ?? null) }} ({{ F::reach($t['audience_size'] ?? null) }})</h4>
+                    <table class="kv">
+                        @foreach (['interests' => ['Interests', $t['interests']], 'video' => ['Watched videos about', $t['video_interactions']['categories']], 'creator' => ['Follows creators of', $t['creator_interactions']['categories']]] as [$label, $options])
+                            @if ($options !== [])
+                                <tr><td>{{ $label }}</td><td>{{ collect($options)->pluck('name')->implode(', ') }}</td></tr>
+                            @endif
+                        @endforeach
+                        <tr><td>Locations</td><td>{{ collect($t['locations'])->pluck('name')->implode('; ') ?: 'none' }}@if ($t['unresolved_locations'] !== []) <span class="badge warning">not resolved: {{ implode(', ', $t['unresolved_locations']) }}</span>@endif</td></tr>
+                        <tr><td>Language</td><td>{{ collect($t['languages'])->pluck('name')->implode(', ') ?: 'all' }}</td></tr>
+                        <tr><td>Age · gender</td><td>{{ collect($t['age_groups'])->map(fn ($g) => F::ageRange($g))->implode(', ') }} · {{ F::tikTokGender($t['gender']) }}</td></tr>
+                        @if ($t['excluded_custom_audiences'] !== [])
+                            <tr><td>Exclude</td><td>{{ implode('; ', $t['excluded_custom_audiences']) }}</td></tr>
+                        @endif
+                        <tr><td>Targeting expansion</td><td>{{ $t['targeting_expansion']['enabled'] ? 'On' : 'Off' }}@if ($t['targeting_expansion']['rationale'] !== '') — {{ $t['targeting_expansion']['rationale'] }}@endif</td></tr>
+                        @if (($t['restrictions_applied'] ?? []) !== [])
+                            <tr><td>Restrictions</td><td>{{ implode(' ', $t['restrictions_applied']) }}</td></tr>
+                        @endif
+                    </table>
+                    <p class="faint">Interests and behaviours: any of them matches. Every category was checked against TikTok's targeting options.</p>
+                @endif
             @endif
         </div>
     @endforeach

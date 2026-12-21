@@ -7,6 +7,7 @@ namespace App\Llm\Clients;
 use App\Enums\DataClassification;
 use App\Fakes\FakeCatalog;
 use App\Fakes\FakeLinkedInCatalog;
+use App\Fakes\FakeTikTokCatalog;
 use App\Llm\Exceptions\ClassificationViolation;
 use App\Llm\Exceptions\LlmException;
 use App\Llm\LlmClient;
@@ -466,6 +467,34 @@ final class FakeLlm implements LlmClient
                 'rationale' => 'High-intent terms as exact match, core category terms as phrase match.',
             ],
             'linkedin' => ($context['linkedin'] ?? null) === 'requested' ? $this->linkedIn($project, $type, $index) : null,
+            'tiktok' => ($context['tiktok'] ?? null) === 'requested' && $type !== 'negative' ? $this->tikTok($project, $index) : null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $project
+     * @return array<string, mixed>
+     */
+    private function tikTok(array $project, int $index): array
+    {
+        $topic = FakeTikTokCatalog::topic(FakeCatalog::detectTopic(($project['client_name'] ?? '').' '.($project['offer_description'] ?? '')));
+        $recruiting = (((array) ($project['dimensions'] ?? []))['campaign_goal'] ?? '') === 'recruiting';
+
+        // The first persona gets the near miss (index 3) and the invented term (index 4), which validation
+        // replaces or drops; the others get a window of real categories.
+        $windows = [[0, 1, 3, 4], [1, 2], [0, 2], [2, 0, 1]];
+        $interests = array_map(static fn (int $i): string => $topic['interests'][$i % count($topic['interests'])], $windows[$index % count($windows)]);
+
+        return [
+            'interest_terms' => array_values(array_unique($interests)),
+            'video_interaction_terms' => array_slice($topic['videos'], $index % 2, 2),
+            'creator_interaction_terms' => $index % 2 === 0 ? $topic['creators'] : [],
+            'targeting_expansion' => $recruiting
+                ? ['enabled' => true, 'rationale' => 'Qualified candidates are a small group; expansion finds similar users who do not show the interests yet.']
+                : ['enabled' => false, 'rationale' => 'The validated categories are already broad; expansion would dilute them.'],
+            'rationale' => $recruiting
+                ? 'Reach potential applicants where they spend time: career and job content, plus the categories of their field.'
+                : 'Reach the persona through the content categories it watches and the creators it follows.',
         ];
     }
 

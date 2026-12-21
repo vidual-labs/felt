@@ -73,6 +73,7 @@ final class HashedAudienceExporter
 
         $peopleCount = count($people);
         $withLinkedIn = $this->platforms->includesLinkedIn($project);
+        $withTikTok = $this->platforms->includesTikTok($project);
         $lists = $this->planner->lists($import);
         $files = [];
         $counts = [];
@@ -86,7 +87,7 @@ final class HashedAudienceExporter
             if ($list['segment'] !== null && count($members) < CustomerAggregator::MIN_GROUP) {
                 continue;
             }
-            foreach (CustomerAudiencePlanner::platforms($withLinkedIn) as $platform) {
+            foreach (CustomerAudiencePlanner::platforms($withLinkedIn, $withTikTok) as $platform) {
                 [$csv, $rows] = $this->file($platform, $members);
                 $files[CustomerAudiencePlanner::file($platform, $list['id'])] = $csv;
                 $counts[$list['id']]['name'] = $list['name'];
@@ -101,7 +102,7 @@ final class HashedAudienceExporter
             'lists' => $counts,
             'segment_note' => $segmentNote,
         ];
-        $files['README.txt'] = $this->readme($project, $columns, $counts, $segmentNote, $defaultCountry, $withLinkedIn);
+        $files['README.txt'] = $this->readme($project, $columns, $counts, $segmentNote, $defaultCountry, $withLinkedIn, $withTikTok);
 
         return ['path' => $this->zip($files), 'summary' => $summary];
     }
@@ -294,8 +295,8 @@ final class HashedAudienceExporter
                     $address ? (string) $p['country'] : '',
                     $address ? (string) $p['postal_code'] : '',
                 ],
-                // LinkedIn: hashed e-mail only.
-                Platform::LinkedIn => $p['email'] !== null ? [$h($p['email'])] : null,
+                // LinkedIn and TikTok: hashed e-mail only.
+                Platform::LinkedIn, Platform::TikTok => $p['email'] !== null ? [$h($p['email'])] : null,
             };
             if ($line !== null) {
                 $lines[] = implode(',', $line);
@@ -306,6 +307,7 @@ final class HashedAudienceExporter
             Platform::Meta => 'email,fn,ln,zip,country',
             Platform::Google => 'Email,First Name,Last Name,Country,Zip',
             Platform::LinkedIn => 'email',
+            Platform::TikTok => 'Email_SHA256',
         };
 
         return [$header."\n".implode("\n", $lines).($lines === [] ? '' : "\n"), count($lines)];
@@ -315,7 +317,7 @@ final class HashedAudienceExporter
      * @param  array<string, int>  $columns
      * @param  array<string, array<string, int|string>>  $counts
      */
-    private function readme(Project $project, array $columns, array $counts, ?string $segmentNote, ?string $defaultCountry, bool $withLinkedIn): string
+    private function readme(Project $project, array $columns, array $counts, ?string $segmentNote, ?string $defaultCountry, bool $withLinkedIn, bool $withTikTok): string
     {
         $minimums = (array) config('felt.customer_list_min_sizes');
         $out = [];
@@ -338,7 +340,7 @@ final class HashedAudienceExporter
         $out[] = 'Rows per file:';
         foreach ($counts as $id => $count) {
             $parts = [];
-            foreach (CustomerAudiencePlanner::platforms($withLinkedIn) as $platform) {
+            foreach (CustomerAudiencePlanner::platforms($withLinkedIn, $withTikTok) as $platform) {
                 $rows = (int) ($count[$platform->value] ?? 0);
                 $minimum = (int) ($minimums[$platform->value] ?? 100);
                 $parts[] = sprintf('%s %s%s', $platform->label(), number_format($rows), $rows < $minimum ? sprintf(' (below the %s minimum of %d matched people)', $platform->label(), $minimum) : '');
@@ -350,6 +352,9 @@ final class HashedAudienceExporter
         $out[] = 'Google (Audience manager > Customer list): google/*.csv; country and postal code stay unhashed, as Google requires.';
         if ($withLinkedIn) {
             $out[] = 'LinkedIn (Campaign Manager > Audiences > Contact list): linkedin/*.csv, hashed e-mail only.';
+        }
+        if ($withTikTok) {
+            $out[] = 'TikTok (Ads Manager > Assets > Audiences > Custom audience > Customer file): tiktok/*.csv, hashed e-mail only (ID type "Email", SHA-256).';
         }
         $out[] = '';
         $out[] = 'Only upload customer data the client may use for advertising, and keep the platforms\' customer list terms.';

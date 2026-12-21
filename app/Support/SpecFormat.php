@@ -87,12 +87,22 @@ final class SpecFormat
 
     public static function ageRange(string $range): string
     {
-        // AGE_RANGE_25_34 → 25–34, AGE_RANGE_65_UP → 65+
-        if (preg_match('/^AGE_RANGE_(\d+)_(\d+|UP)$/', $range, $m) === 1) {
-            return $m[2] === 'UP' ? $m[1].'+' : $m[1].'–'.$m[2];
+        // Google: AGE_RANGE_25_34 → 25–34, AGE_RANGE_65_UP → 65+; TikTok: AGE_25_34 → 25–34, AGE_55_100 → 55+
+        if (preg_match('/^AGE_(?:RANGE_)?(\d+)_(\d+|UP)$/', $range, $m) === 1) {
+            return $m[2] === 'UP' || $m[2] === '100' ? $m[1].'+' : $m[1].'–'.$m[2];
         }
 
         return $range;
+    }
+
+    /** TikTok gender: GENDER_UNLIMITED → All, GENDER_FEMALE → Women. */
+    public static function tikTokGender(?string $gender): string
+    {
+        return match ($gender) {
+            'GENDER_MALE' => 'Men',
+            'GENDER_FEMALE' => 'Women',
+            default => 'All',
+        };
     }
 
     public static function enumLabel(string $value): string
@@ -111,13 +121,13 @@ final class SpecFormat
         if (is_bool($value)) {
             return match ($field) {
                 'included' => $value ? 'Included' : 'Not included',
-                'audience_expansion' => $value ? 'On' : 'Off',
+                'audience_expansion', 'targeting_expansion' => $value ? 'On' : 'Off',
                 default => $value ? 'Yes' : 'No',
             };
         }
         if (is_array($value)) {
             return match ($field) {
-                'reach_estimate' => self::reachStatus(is_string($value['status'] ?? null) ? $value['status'] : null).' · '.self::reach($value),
+                'reach_estimate', 'audience_size' => self::reachStatus(is_string($value['status'] ?? null) ? $value['status'] : null).' · '.self::reach($value),
                 'age' => ($value['min'] ?? '?').'–'.($value['max'] ?? '?').(($value['max'] ?? 0) >= 65 ? '+' : ''),
                 'genders' => $value === [] ? 'All' : implode(', ', array_map(static fn (mixed $g): string => $g === 1 ? 'Men' : ($g === 2 ? 'Women' : (is_scalar($g) ? (string) $g : '?')), $value)),
                 'evidence' => implode(' · ', array_map(static fn (mixed $n, int|string $level): string => (is_scalar($n) ? (string) $n : '0').' '.$level, $value, array_keys($value))),
@@ -133,6 +143,7 @@ final class SpecFormat
         }
 
         return match ($field) {
+            'gender' => self::tikTokGender((string) $value),
             'primary_platform' => Platform::tryFrom((string) $value)?->label() ?? self::enumLabel((string) $value),
             'audience_strategy' => self::strategy((string) $value),
             'placements' => $value === 'advantage_plus' ? 'Advantage+ placements' : 'Manual placements',

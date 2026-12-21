@@ -105,7 +105,11 @@ final class CustomerListExportTest extends TestCase
         $files = $this->files($response);
 
         $this->assertSame(
-            ['meta/all-customers.csv', 'google/all-customers.csv', 'meta/segment-a.csv', 'google/segment-a.csv', 'meta/segment-b.csv', 'google/segment-b.csv', 'README.txt'],
+            [
+                'meta/all-customers.csv', 'google/all-customers.csv', 'tiktok/all-customers.csv',
+                'meta/segment-a.csv', 'google/segment-a.csv', 'tiktok/segment-a.csv',
+                'meta/segment-b.csv', 'google/segment-b.csv', 'tiktok/segment-b.csv', 'README.txt',
+            ],
             array_keys($files),
         );
 
@@ -133,6 +137,11 @@ final class CustomerListExportTest extends TestCase
         $this->assertSame('Email,First Name,Last Name,Country,Zip', strtok($files['google/all-customers.csv'], "\n"));
         $this->assertSame([hash('sha256', 'person0@'.CustomerCsv::SECRET_EMAIL_DOMAIN), hash('sha256', 'vorname'), hash('sha256', 'nachname'), 'DE', '10100'], $google[0]);
 
+        // TikTok (consumer project): hashed e-mail only, under TikTok's column name.
+        $this->assertSame("Email_SHA256\n".hash('sha256', 'person0@'.CustomerCsv::SECRET_EMAIL_DOMAIN), implode("\n", array_slice(explode("\n", $files['tiktok/all-customers.csv']), 0, 2)));
+        $this->assertStringContainsString('TikTok (Ads Manager', $files['README.txt']);
+        $this->assertStringContainsString('below the TikTok minimum of 1000', $files['README.txt']);
+
         // Every customer lands in the segment that the import put them in.
         $this->assertCount($segments[0]['size'], self::rows($files['meta/segment-a.csv']));
         $this->assertCount($segments[1]['size'], self::rows($files['meta/segment-b.csv']));
@@ -151,6 +160,7 @@ final class CustomerListExportTest extends TestCase
         $this->importReady($project);
 
         $files = $this->files($this->export($project, CustomerCsv::make(150))->assertOk());
+        $this->assertArrayNotHasKey('tiktok/all-customers.csv', $files);
 
         $this->assertSame("email\n".hash('sha256', 'person0@'.CustomerCsv::SECRET_EMAIL_DOMAIN), implode("\n", array_slice(explode("\n", $files['linkedin/all-customers.csv']), 0, 2)));
 
@@ -192,7 +202,7 @@ final class CustomerListExportTest extends TestCase
 
         $files = $this->files($this->export($project, $csv)->assertOk());
 
-        $this->assertSame(['meta/all-customers.csv', 'google/all-customers.csv', 'README.txt'], array_keys($files));
+        $this->assertSame(['meta/all-customers.csv', 'google/all-customers.csv', 'tiktok/all-customers.csv', 'README.txt'], array_keys($files));
         $meta = self::rows($files['meta/all-customers.csv']);
         $this->assertCount(30, $meta);
         $this->assertSame([hash('sha256', 'person.0@example.com'), '', '', '', ''], $meta[0]);
@@ -207,7 +217,7 @@ final class CustomerListExportTest extends TestCase
 
         $files = $this->files($this->export($project, CustomerCsv::make(150))->assertOk());
 
-        $this->assertSame(['meta/all-customers.csv', 'google/all-customers.csv', 'README.txt'], array_keys($files));
+        $this->assertSame(['meta/all-customers.csv', 'google/all-customers.csv', 'tiktok/all-customers.csv', 'README.txt'], array_keys($files));
         $this->assertStringContainsString('Upload it again under Customers', $files['README.txt']);
         Livewire::test(Show::class, ['project' => $project, 'tab' => 'customers'])
             ->assertSee('upload it again above to get one list per segment');

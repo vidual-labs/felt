@@ -81,7 +81,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>felt · Outside-in audience research for agencies</title>
-    <meta name="description" content="felt researches a client's market from public signals, derives personas whose every attribute carries evidence, and exports a validated targeting spec for Meta, Google and LinkedIn.">
+    <meta name="description" content="felt researches a client's market from public signals, derives personas whose every attribute carries evidence, and exports a validated targeting spec for Meta, Google, LinkedIn and TikTok.">
     @include('partials.head')
     <script>document.documentElement.classList.add('js');</script>
     @include('landing.partials.styles')
@@ -119,7 +119,7 @@
         <div class="hero-copy">
             <span class="eyebrow">Outside-in audience research · for agencies</span>
             <h1 id="hero-title">Personas you can defend.<br>Targeting you can ship.</h1>
-            <p class="lede">felt researches a client's market from public signals (their website, web research, search demand, reviews and competitor ads), derives 3–6 personas where every attribute shows its evidence, and hands you a validated targeting spec for Meta and Google, plus LinkedIn for B2B and recruiting.</p>
+            <p class="lede">felt researches a client's market from public signals (their website, web research, search demand, reviews and competitor ads), derives 3–6 personas where every attribute shows its evidence, and hands you a validated targeting spec for Meta and Google, plus LinkedIn for B2B and recruiting and TikTok for consumer audiences.</p>
             <div class="hero-cta">
                 <a href="{{ route('login') }}" class="btn btn-primary">Sign in
                     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
@@ -234,8 +234,8 @@
             <div class="flow-step">
                 <div class="flow-art"><div class="art-spec" aria-hidden="true"><span>interest · 9901…01</span><span>[keyword] · 2.9k/mo</span><span>reach · ok</span></div></div>
                 <span class="flow-n">04 · Spec</span>
-                <h3>Meta, Google, LinkedIn</h3>
-                <p>Validated interests and LinkedIn job titles with real IDs, keywords with volume and CPC, geo, exclusions, reach estimates and policy warnings.</p>
+                <h3>Meta, Google, LinkedIn, TikTok</h3>
+                <p>Validated interests, TikTok categories and LinkedIn job titles with real IDs, keywords with volume and CPC, geo, exclusions, reach estimates and policy warnings.</p>
             </div>
         </div>
     </section>
@@ -301,7 +301,7 @@
             <div class="code reveal" role="region" aria-label="Excerpt of a targeting spec">
                 <div class="code-bar"><i></i><i></i><i></i><span>weinbar-kellerkind.spec.v1.json</span></div>
 <pre><code>{
-  <span class="tk-k">"schema_version"</span>: <span class="tk-s">"3.0.0"</span>,
+  <span class="tk-k">"schema_version"</span>: <span class="tk-s">"4.0.0"</span>,
   <span class="tk-k">"personas"</span>: [{
     <span class="tk-k">"name"</span>: <span class="tk-s">"Discerning Regular Lena"</span>,
     <span class="tk-k">"evidence"</span>: {
@@ -382,7 +382,7 @@
             <div class="reveal">
                 <span class="eyebrow">Self-host</span>
                 <h2 class="h2" id="host-title">One agency, one installation, your servers.</h2>
-                <p class="lede">Laravel, PostgreSQL and Redis in Docker Compose. Bring an Anthropic key for the cloud model, a local OpenAI-compatible model for confidential input, and Meta, Google and LinkedIn credentials when you are ready. Until then, felt runs on fakes.</p>
+                <p class="lede">Laravel, PostgreSQL and Redis in Docker Compose. Bring an Anthropic key for the cloud model, a local OpenAI-compatible model for confidential input, and Meta, Google, LinkedIn and TikTok credentials when you are ready. Until then, felt runs on fakes.</p>
                 <div class="hero-cta">
                     <a href="{{ $github }}" class="btn btn-line" target="_blank" rel="noopener noreferrer">{!! $gh !!} Read the setup guide</a>
                 </div>

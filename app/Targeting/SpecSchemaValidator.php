@@ -13,13 +13,14 @@ use App\Support\JsonSchemaValidator;
 final class SpecSchemaValidator
 {
     /** Schema of the specs felt writes now. */
-    public const SCHEMA = 'targeting-spec.v3';
+    public const SCHEMA = 'targeting-spec.v4';
 
     /** schema_version => schema file. */
     public const SCHEMAS = [
         '1.0.0' => 'targeting-spec.v1',
         '2.0.0' => 'targeting-spec.v2',
         '3.0.0' => 'targeting-spec.v3',
+        '4.0.0' => 'targeting-spec.v4',
     ];
 
     public function __construct(private readonly JsonSchemaValidator $validator) {}
@@ -58,6 +59,9 @@ final class SpecSchemaValidator
             }
             if (is_array($persona['linkedin'] ?? null)) {
                 LinkedInOptionValidator::assertAllValidated($persona['linkedin']);
+            }
+            if (is_array($persona['tiktok'] ?? null)) {
+                TikTokOptionValidator::assertAllValidated($persona['tiktok']);
             }
             if (is_array($persona['exclusion_contributions'] ?? null)) {
                 LinkedInOptionValidator::assertAllValidated(['exclusions' => $persona['exclusion_contributions']['linkedin'] ?? []]);

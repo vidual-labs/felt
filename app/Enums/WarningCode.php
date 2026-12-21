@@ -30,6 +30,11 @@ enum WarningCode: string
     case LinkedInNotConfigured = 'linkedin_not_configured';
     case CustomerListTooSmall = 'customer_list_too_small';
     case CustomerListSegmentsUnavailable = 'customer_list_segments_unavailable';
+    case TikTokOptionReplaced = 'tiktok_option_replaced';
+    case TikTokOptionDropped = 'tiktok_option_dropped';
+    case TikTokLocationUnresolved = 'tiktok_location_unresolved';
+    case TikTokNotConfigured = 'tiktok_not_configured';
+    case TikTokNotAllowed = 'tiktok_not_allowed';
 
     public function label(): string
     {
@@ -56,6 +61,11 @@ enum WarningCode: string
             self::LinkedInNotConfigured => 'LinkedIn not configured',
             self::CustomerListTooSmall => 'Customer list too small',
             self::CustomerListSegmentsUnavailable => 'No per-segment customer lists',
+            self::TikTokOptionReplaced => 'TikTok option replaced',
+            self::TikTokOptionDropped => 'TikTok option dropped',
+            self::TikTokLocationUnresolved => 'TikTok location not found',
+            self::TikTokNotConfigured => 'TikTok not configured',
+            self::TikTokNotAllowed => 'TikTok not allowed',
         };
     }
 }

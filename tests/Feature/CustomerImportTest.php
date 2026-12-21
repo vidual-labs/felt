@@ -224,7 +224,9 @@ final class CustomerImportTest extends TestCase
         $this->assertSame(150, $all['customers']);
         $this->assertSame(['exclusion', 'lookalike_seed'], array_column($all['uses'], 'use'));
         $this->assertContains($other['id'], $all['uses'][0]['persona_ids']);
-        $this->assertSame(['meta/all-customers.csv', 'google/all-customers.csv'], array_column($all['files'], 'file'));
+        $this->assertSame(['meta/all-customers.csv', 'google/all-customers.csv', 'tiktok/all-customers.csv'], array_column($all['files'], 'file'));
+        $tikTokFile = $all['files'][2];
+        $this->assertSame([1000, true], [$tikTokFile['min_size'], $tikTokFile['below_minimum']]);
         $segmentB = $lists->firstWhere('id', 'segment-b') ?? [];
         $this->assertSame([['use' => 'persona_seed', 'persona_ids' => [$fromSegment->public_id]]], $segmentB['uses']);
         $this->assertSame('client_confidential', $spec['custom_audiences']['classification']);

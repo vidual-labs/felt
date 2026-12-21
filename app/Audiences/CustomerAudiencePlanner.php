@@ -56,13 +56,18 @@ final class CustomerAudiencePlanner
     }
 
     /**
-     * Platforms that get a file. LinkedIn only for projects that get LinkedIn targeting.
+     * Platforms that get a file. LinkedIn and TikTok only for projects that get targeting on them.
      *
      * @return list<Platform>
      */
-    public static function platforms(bool $withLinkedIn): array
+    public static function platforms(bool $withLinkedIn, bool $withTikTok = false): array
     {
-        return $withLinkedIn ? [Platform::Meta, Platform::Google, Platform::LinkedIn] : [Platform::Meta, Platform::Google];
+        return array_values(array_filter([
+            Platform::Meta,
+            Platform::Google,
+            $withLinkedIn ? Platform::LinkedIn : null,
+            $withTikTok ? Platform::TikTok : null,
+        ]));
     }
 
     public static function file(Platform $platform, string $listId): string
@@ -78,7 +83,7 @@ final class CustomerAudiencePlanner
      * @param  list<SpecialAdCategory>  $categories
      * @return array<string, mixed>|null
      */
-    public function specBlock(Project $project, array $specPersonas, bool $withLinkedIn, array $categories, WarningBag $warnings): ?array
+    public function specBlock(Project $project, array $specPersonas, bool $withLinkedIn, bool $withTikTok, array $categories, WarningBag $warnings): ?array
     {
         $import = $project->readyCustomerImport();
         if ($import === null) {
@@ -103,7 +108,7 @@ final class CustomerAudiencePlanner
 
         $restricting = array_filter($categories, static fn (SpecialAdCategory $c): bool => $c->restrictsDetailedTargeting()) !== [];
         $minimums = (array) config('felt.customer_list_min_sizes');
-        $platforms = self::platforms($withLinkedIn);
+        $platforms = self::platforms($withLinkedIn, $withTikTok);
         $personaIds = array_column($specPersonas, 'id');
 
         $lists = [];
@@ -173,6 +178,7 @@ final class CustomerAudiencePlanner
                 : [],
             Platform::Google => ['Customer Match needs an eligible account (policy compliance and spend history). Country and postal code stay unhashed, as Google requires.'],
             Platform::LinkedIn => ['LinkedIn matches the hashed e-mail addresses only.'],
+            Platform::TikTok => ['TikTok matches the hashed e-mail addresses only: upload the file as a customer file with the ID type "Email" (SHA-256).'],
         };
     }
 

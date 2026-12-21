@@ -15,9 +15,9 @@ declare(strict_types=1);
 
 return [
 
-    'version' => '0.4.0',
+    'version' => '0.5.0',
 
-    'spec_schema_version' => '3.0.0',
+    'spec_schema_version' => '4.0.0',
 
     'brand' => [
         // Source repository and the team behind felt, linked from the landing page and the app footer.
@@ -120,6 +120,13 @@ return [
         'api_version' => env('LINKEDIN_API_VERSION', '202611'),
     ],
 
+    // TikTok API for Business (Marketing API v1.3): a long-lived access token of an app authorised for the
+    // advertiser, and the advertiser id.
+    'tiktok' => [
+        'access_token' => env('TIKTOK_ACCESS_TOKEN'),
+        'advertiser_id' => env('TIKTOK_ADVERTISER_ID'),
+    ],
+
     'crawler' => [
         'max_pages' => (int) env('FELT_CRAWLER_MAX_PAGES', 8),
         'timeout' => (int) env('FELT_CRAWLER_TIMEOUT', 15),
@@ -151,18 +158,31 @@ return [
 
     'linkedin_min_audience' => 300,
 
+    /*
+    | TikTok audience size (upper bound of the estimate, users 18+) by project reach. TikTok's user base in
+    | DACH is smaller than Meta's, so the ranges are lower than reach_thresholds.
+    */
+    'tiktok_audience_thresholds' => [
+        'hyperlocal' => ['min' => 5_000, 'max' => 400_000],
+        'regional' => ['min' => 20_000, 'max' => 2_000_000],
+        'national' => ['min' => 80_000, 'max' => 15_000_000],
+        'dach' => ['min' => 80_000, 'max' => 20_000_000],
+        'international' => ['min' => 200_000, 'max' => 100_000_000],
+    ],
+
     'min_monthly_search_volume' => (int) env('FELT_MIN_MONTHLY_SEARCH_VOLUME', 200),
 
     'lookalike_min_seed_size' => 1_000,
 
     /*
     | Smallest customer list each platform will serve ads to (matched people, so upload more rows than this):
-    | Meta 100, Google Customer Match 100, LinkedIn Matched Audiences 300.
+    | Meta 100, Google Customer Match 100, LinkedIn Matched Audiences 300, TikTok customer file 1,000.
     */
     'customer_list_min_sizes' => [
         'meta' => 100,
         'google' => 100,
         'linkedin' => 300,
+        'tiktok' => 1_000,
     ],
 
     // Jaccard similarity of two personas' targeting above which an overlap warning is raised.

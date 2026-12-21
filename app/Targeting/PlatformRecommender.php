@@ -21,6 +21,16 @@ final class PlatformRecommender
     }
 
     /**
+     * TikTok targeting is built for consumer and non-profit audiences and for recruiting. It is always a
+     * secondary platform: never the lead platform of a persona.
+     */
+    public function includesTikTok(Project $project): bool
+    {
+        return in_array($project->market_relationship, [MarketRelationship::B2C, MarketRelationship::B2B2C, MarketRelationship::NonProfit], true)
+            || $project->campaign_goal === CampaignGoal::Recruiting;
+    }
+
+    /**
      * @param  bool  $withLinkedIn  false when the spec has no LinkedIn targeting (no LinkedIn access)
      */
     public function primary(Project $project, bool $withLinkedIn = true): Platform
