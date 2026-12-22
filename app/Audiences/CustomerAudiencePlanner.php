@@ -43,13 +43,12 @@ final class CustomerAudiencePlanner
         }
 
         foreach ($import->segmentList() as $segment) {
-            $name = (string) ($segment['name'] ?? 'Segment');
             $lists[] = [
-                'id' => Str::slug($name),
-                'name' => $name,
-                'segment' => (int) ($segment['index'] ?? 0),
-                'persona_id' => isset($segment['persona_id']) ? (string) $segment['persona_id'] : null,
-                'customers' => (int) ($segment['size'] ?? 0),
+                'id' => Str::slug($segment['name']),
+                'name' => $segment['name'],
+                'segment' => $segment['index'],
+                'persona_id' => $segment['persona_id'],
+                'customers' => $segment['size'],
             ];
         }
 

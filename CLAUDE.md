@@ -54,7 +54,8 @@ app/
   Livewire/        Auth/Login, Projects/{Index,Form,Show}, Settings/ApiTokens
   Llm/             LlmRouter, LlmClient, Clients/{CloudLlm,LocalLlm,FakeLlm}, StructuredOutput, PromptRenderer
   Models/          Project, Source, Signal, Persona, PersonaAttribute, TargetingSpec, Warning, User
-  Personas/        PersonaTypePlanner, PersonaGenerator, PersonaRefiner, EvidenceLevelResolver, PersonaEngine
+  Personas/        PersonaTypePlanner, PersonaGenerator, PersonaRefiner, EvidenceLevelResolver, PersonaEngine,
+                   Drafts/* (typed model drafts)
   Projects/        ProjectRunner (operator actions, ordering rules)
   Research/        ResearchPlanner, ResearchPipeline, Handlers/* (one per source type), SignalWriter
   Targeting/       TargetingSpecBuilder, Meta/Google/LinkedIn/TikTokSpecBuilder, MetaInterestValidator,
@@ -173,5 +174,5 @@ Out of scope for v0.5 (roadmap):
 - Feedback loop from vigilo / Lodgely performance data
 - PHPStan level 9: in progress. New code must pass it; older errors sit in `phpstan-baseline.neon`, which only
   shrinks (after fixing some: `vendor/bin/phpstan analyse --generate-baseline`). Model drafts
-  (`Targeting/Drafts`) and platform blocks (`Targeting/Blocks`) are typed; personas, connectors, customer data,
-  `FakeLlm` and the tests are left
+  (`Targeting/Drafts`, `Personas/Drafts`) and platform blocks (`Targeting/Blocks`) are typed; connectors, customer
+  data, `FakeLlm` and the tests are left

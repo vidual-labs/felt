@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use BackedEnum;
 use UnexpectedValueException;
 
 /**
@@ -27,12 +28,38 @@ final readonly class ArrayReader
     /** JSON schema counts 30.0 as an integer, so whole floats are accepted. */
     public function int(string $key): int
     {
-        $value = $this->data[$key] ?? null;
-        if (is_float($value) && floor($value) === $value) {
-            $value = (int) $value;
+        return self::asInt($this->data[$key] ?? null) ?? $this->fail($key, 'an integer');
+    }
+
+    public function nullableInt(string $key): ?int
+    {
+        return isset($this->data[$key]) ? $this->int($key) : null;
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function ints(string $key): array
+    {
+        $result = [];
+        foreach ($this->array($key) as $value) {
+            $result[] = self::asInt($value) ?? $this->fail($key, 'a list of integers');
         }
 
-        return is_int($value) ? $value : $this->fail($key, 'an integer');
+        return $result;
+    }
+
+    /**
+     * A case of a string-backed enum.
+     *
+     * @template T of BackedEnum
+     *
+     * @param  class-string<T>  $enum
+     * @return T
+     */
+    public function enum(string $key, string $enum): BackedEnum
+    {
+        return $enum::tryFrom($this->string($key)) ?? $this->fail($key, 'a value of '.class_basename($enum));
     }
 
     public function bool(string $key): bool
@@ -92,6 +119,25 @@ final readonly class ArrayReader
         }
 
         return $result;
+    }
+
+    /**
+     * A list of nested objects, empty when the key is missing or null.
+     *
+     * @return list<self>
+     */
+    public function optionalObjects(string $key): array
+    {
+        return isset($this->data[$key]) ? $this->objects($key) : [];
+    }
+
+    private static function asInt(mixed $value): ?int
+    {
+        if (is_float($value) && floor($value) === $value) {
+            return (int) $value;
+        }
+
+        return is_int($value) ? $value : null;
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Enums\PersonaType;
 use App\Support\ArrayReader;
 use Closure;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -21,6 +22,8 @@ final class ArrayReaderTest extends TestCase
             'terms' => [' Wine ', '', 'Food'],
             'nested' => ['items' => [['id' => 1], ['id' => 2]]],
             'none' => null,
+            'ids' => [3, 4.0],
+            'type' => 'negative',
         ]);
 
         $this->assertSame('Wine bar', $reader->string('name'));
@@ -31,6 +34,12 @@ final class ArrayReaderTest extends TestCase
         $this->assertSame([1, 2], array_map(static fn (ArrayReader $r): int => $r->int('id'), $reader->object('nested')->objects('items')));
         $this->assertNull($reader->nullableObject('none'));
         $this->assertNull($reader->nullableObject('missing'));
+        $this->assertSame([3, 4], $reader->ints('ids'));
+        $this->assertSame(30, $reader->nullableInt('age'));
+        $this->assertNull($reader->nullableInt('none'));
+        $this->assertSame(PersonaType::Negative, $reader->enum('type', PersonaType::class));
+        $this->assertCount(2, $reader->object('nested')->optionalObjects('items'));
+        $this->assertSame([], $reader->optionalObjects('missing'));
     }
 
     /**
@@ -61,6 +70,9 @@ final class ArrayReaderTest extends TestCase
             'string as bool' => [static fn (ArrayReader $r): bool => $r->bool('age'), 'meta.age'],
             'mixed list' => [static fn (ArrayReader $r): array => $r->strings('terms'), 'meta.terms'],
             'list with a non-object' => [static fn (ArrayReader $r): array => $r->objects('items'), 'meta.items'],
+            'mixed list as ints' => [static fn (ArrayReader $r): array => $r->ints('terms'), 'meta.terms'],
+            'unknown enum value' => [static fn (ArrayReader $r): PersonaType => $r->enum('age', PersonaType::class), 'meta.age'],
+            'wrong nullable int' => [static fn (ArrayReader $r): ?int => $r->nullableInt('age'), 'meta.age'],
             'missing object' => [static fn (ArrayReader $r): ArrayReader => $r->object('nothing'), 'meta.nothing'],
         ];
     }

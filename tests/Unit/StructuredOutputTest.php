@@ -65,6 +65,7 @@ final class StructuredOutputTest extends TestCase
         $this->assertCount(1, PersonaGenerator::checkPersonaSet($set('buyer', 'user', 'influencer')));
         $this->assertCount(1, PersonaGenerator::checkPersonaSet($set('buyer', 'negative', 'negative')));
         $this->assertCount(2, PersonaGenerator::checkPersonaSet($set('buyer', 'user')));
+        $this->assertSame([], PersonaGenerator::checkPersonaSet(['personas' => [['type' => 'negative'], ['name' => 'No type'], 'not a persona']]));
     }
 
     public function test_it_gives_up_after_the_configured_retries(): void

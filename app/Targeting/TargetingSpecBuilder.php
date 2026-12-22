@@ -355,7 +355,7 @@ final class TargetingSpecBuilder
         }
 
         foreach ($customers->segmentList() as $segment) {
-            if (($segment['coverage'] ?? null) !== 'not_covered') {
+            if ($segment['coverage'] !== 'not_covered') {
                 continue;
             }
             $warnings->add(
@@ -364,8 +364,8 @@ final class TargetingSpecBuilder
                 sprintf(
                     '%s (%d%% of customers%s) is not described by any persona. Consider it for a separate campaign or persona.',
                     $segment['name'],
-                    (int) round((float) $segment['share'] * 100),
-                    $segment['traits'] !== [] ? ': '.implode('; ', array_slice((array) $segment['traits'], 0, 2)) : '',
+                    (int) round($segment['share'] * 100),
+                    $segment['traits'] !== [] ? ': '.implode('; ', array_slice($segment['traits'], 0, 2)) : '',
                 ),
             );
         }
