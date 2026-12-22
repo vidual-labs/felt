@@ -14,6 +14,8 @@ use App\Connectors\Data\TikTokOption;
  * Interest and action categories are matched against their full lists. An exact name is kept, otherwise the
  * closest real category above MetaInterestValidator::MIN_SIMILARITY replaces it, otherwise the term is
  * dropped. Sensitive categories ("Religion & Spirituality", …) are excluded even if they exist.
+ *
+ * @phpstan-type ValidatedOption array{id: string, name: string, type: string, validated: true, source_term: string, match: string}
  */
 final class TikTokOptionValidator
 {
@@ -30,7 +32,7 @@ final class TikTokOptionValidator
 
     /**
      * @param  list<string>  $terms
-     * @return array{items: list<array<string, mixed>>, events: list<array{term: string, type: string, outcome: string, replacement?: string, category?: string}>}
+     * @return array{items: list<ValidatedOption>, events: list<array{term: string, type: string, outcome: string, replacement?: string, category?: string}>}
      */
     public function validate(array $terms, string $type): array
     {
@@ -83,7 +85,7 @@ final class TikTokOptionValidator
 
     /**
      * @param  'exact'|'replaced'  $match
-     * @return array{id: string, name: string, type: string, validated: true, source_term: string, match: string}
+     * @return ValidatedOption
      */
     public static function item(TikTokOption $option, string $term, string $match): array
     {

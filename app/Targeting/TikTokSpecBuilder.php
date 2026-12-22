@@ -15,6 +15,7 @@ use App\Models\Persona;
 use App\Models\Project;
 use App\Support\Region;
 use App\Targeting\Blocks\MetaBlock;
+use App\Targeting\Blocks\TikTokBlock;
 use App\Targeting\Drafts\TikTokDraft;
 
 /**
@@ -24,6 +25,8 @@ use App\Targeting\Drafts\TikTokDraft;
  * Age and gender come from the persona's Meta block, so both platforms describe the same people. TikTok has
  * no interest exclusions, no radius and (in DACH) no postal code targeting. Interests and behaviours are
  * combined with OR; locations, language, age and gender with AND.
+ *
+ * @phpstan-import-type ValidatedOption from TikTokOptionValidator
  */
 final class TikTokSpecBuilder
 {
@@ -39,7 +42,7 @@ final class TikTokSpecBuilder
 
     public const ACTION_PERIOD_DAYS = 15;
 
-    /** @var array<string, list<array<string, mixed>>> */
+    /** @var array<string, list<ValidatedOption>> */
     private array $languageCache = [];
 
     /** @var list<TikTokOption>|null */
@@ -52,52 +55,48 @@ final class TikTokSpecBuilder
 
     /**
      * @param  MetaBlock  $meta  the persona's finished Meta block (age, gender, customer list exclusion)
-     * @return array<string, mixed>
      */
-    public function build(Project $project, Persona $persona, TikTokDraft $draft, MetaBlock $meta, WarningBag $warnings): array
+    public function build(Project $project, Persona $persona, TikTokDraft $draft, MetaBlock $meta, WarningBag $warnings): TikTokBlock
     {
         [$locations, $unresolved, $restrictions] = $this->locations($project, $persona, $warnings);
 
-        return [
-            'locations' => $locations,
-            'unresolved_locations' => $unresolved,
-            'languages' => $this->languages($project->language),
-            'age_groups' => self::ageGroups($meta->ageMin, $meta->ageMax),
-            'gender' => match ($meta->genders) {
+        return new TikTokBlock(
+            locations: $locations,
+            unresolvedLocations: $unresolved,
+            languages: $this->languages($project->language),
+            ageGroups: self::ageGroups($meta->ageMin, $meta->ageMax),
+            gender: match ($meta->genders) {
                 [1] => 'GENDER_MALE',
                 [2] => 'GENDER_FEMALE',
                 default => 'GENDER_UNLIMITED',
             },
-            'interests' => $this->validated($draft->interestTerms, 'interest', $persona, $warnings),
-            'video_interactions' => [
+            interests: $this->validated($draft->interestTerms, 'interest', $persona, $warnings),
+            videoInteractions: [
                 'categories' => $this->validated($draft->videoInteractionTerms, 'video_interaction', $persona, $warnings),
                 'user_actions' => self::VIDEO_ACTIONS,
                 'period_days' => self::ACTION_PERIOD_DAYS,
             ],
-            'creator_interactions' => [
+            creatorInteractions: [
                 'categories' => $this->validated($draft->creatorInteractionTerms, 'creator_interaction', $persona, $warnings),
                 'user_actions' => self::CREATOR_ACTIONS,
                 'period_days' => self::ACTION_PERIOD_DAYS,
             ],
-            'excluded_custom_audiences' => $meta->exclusions['custom_audiences'] === []
+            excludedCustomAudiences: $meta->exclusions['custom_audiences'] === []
                 ? []
                 : [sprintf('Customer list of existing customers (list "%s", customer file in TikTok Ads Manager)', CustomerAudiencePlanner::ALL)],
-            'targeting_expansion' => $draft->targetingExpansion,
-            'rationale' => $draft->rationale,
-            'audience_size' => ['lower' => null, 'upper' => null, 'status' => 'unavailable'],
-            'restrictions_applied' => $restrictions,
-        ];
+            targetingExpansion: $draft->targetingExpansion,
+            rationale: $draft->rationale,
+            restrictionsApplied: $restrictions,
+        );
     }
 
     /**
      * TikTok's rules for housing, employment and credit ads: all adults, all genders, broad interests only.
      * Political ads are not allowed on TikTok at all; the spec builder skips TikTok for them.
      *
-     * @param  array<string, mixed>  $tiktok
      * @param  list<SpecialAdCategory>  $categories
-     * @return array<string, mixed>
      */
-    public function applyCategories(array $tiktok, array $categories): array
+    public function applyCategories(TikTokBlock $tiktok, array $categories): TikTokBlock
     {
         $restricting = array_values(array_filter($categories, static fn (SpecialAdCategory $c): bool => $c->restrictsDetailedTargeting()));
         if ($restricting === []) {
@@ -106,31 +105,30 @@ final class TikTokSpecBuilder
 
         $applied = [];
         $all = array_keys(self::AGE_GROUPS);
-        if ($tiktok['age_groups'] !== $all) {
+        if ($tiktok->ageGroups !== $all) {
             $applied[] = 'Age groups widened to all adults (18+).';
         }
-        $tiktok['age_groups'] = $all;
-        if ($tiktok['gender'] !== 'GENDER_UNLIMITED') {
+        if ($tiktok->gender !== 'GENDER_UNLIMITED') {
             $applied[] = 'Gender targeting removed.';
         }
-        $tiktok['gender'] = 'GENDER_UNLIMITED';
         $applied[] = sprintf(
             'Declare the special ad category (%s) on the TikTok campaign where TikTok offers it; TikTok then limits the interests and behaviours available. Review them in TikTok Ads Manager.',
             implode(', ', array_map(static fn (SpecialAdCategory $c): string => $c->label(), $restricting)),
         );
 
-        $tiktok['restrictions_applied'] = array_values(array_unique(array_merge((array) $tiktok['restrictions_applied'], $applied)));
-
-        return $tiktok;
+        return $tiktok->with(
+            ageGroups: $all,
+            gender: 'GENDER_UNLIMITED',
+            restrictionsApplied: array_values(array_unique([...$tiktok->restrictionsApplied, ...$applied])),
+        );
     }
 
     /**
-     * @param  array<string, mixed>  $tiktok
      * @return array{lower: int|null, upper: int|null, status: string}
      */
-    public function checkAudience(Project $project, Persona $persona, array $tiktok, WarningBag $warnings): array
+    public function checkAudience(Project $project, Persona $persona, TikTokBlock $tiktok, WarningBag $warnings): array
     {
-        $size = $tiktok['locations'] === [] ? null : $this->targeting->audienceSize(self::toApiCriteria($tiktok));
+        $size = $tiktok->locations === [] ? null : $this->targeting->audienceSize(self::toApiCriteria($tiktok));
 
         if ($size === null) {
             $warnings->add(WarningCode::ReachUnavailable, WarningSeverity::Info, 'TikTok did not return an audience size for this audience. Check it in TikTok Ads Manager.', Platform::TikTok, $persona->public_id);
@@ -170,36 +168,32 @@ final class TikTokSpecBuilder
     /**
      * Audience size criteria for a spec TikTok block.
      *
-     * @param  array<string, mixed>  $tiktok
      * @return array{location_ids: list<string>, languages: list<string>, age_groups: list<string>, gender: string, interest_category_ids: list<string>, actions: list<array{scene: string, category_ids: list<string>, period_days: int, user_actions: list<string>}>}
      */
-    public static function toApiCriteria(array $tiktok): array
+    public static function toApiCriteria(TikTokBlock $tiktok): array
     {
-        $ids = static fn (mixed $items): array => array_values(array_unique(array_map(
-            static fn (array $o): string => (string) $o['id'],
-            array_values(array_filter((array) $items, 'is_array')),
-        )));
+        $ids = static fn (array $options): array => array_values(array_unique(array_column($options, 'id')));
 
         $actions = [];
+        $interactions = ['video_interaction' => $tiktok->videoInteractions, 'creator_interaction' => $tiktok->creatorInteractions];
         foreach (TikTokTargeting::SCENES as $type => $scene) {
-            $block = (array) ($tiktok[$type.'s'] ?? []);
-            $categories = $ids($block['categories'] ?? []);
-            if ($categories !== []) {
+            $block = $interactions[$type];
+            if ($block['categories'] !== []) {
                 $actions[] = [
                     'scene' => $scene,
-                    'category_ids' => $categories,
-                    'period_days' => (int) ($block['period_days'] ?? self::ACTION_PERIOD_DAYS),
-                    'user_actions' => array_values(array_map('strval', (array) ($block['user_actions'] ?? []))),
+                    'category_ids' => $ids($block['categories']),
+                    'period_days' => $block['period_days'],
+                    'user_actions' => $block['user_actions'],
                 ];
             }
         }
 
         return [
-            'location_ids' => $ids($tiktok['locations'] ?? []),
-            'languages' => $ids($tiktok['languages'] ?? []),
-            'age_groups' => array_values(array_map('strval', (array) ($tiktok['age_groups'] ?? []))),
-            'gender' => (string) ($tiktok['gender'] ?? 'GENDER_UNLIMITED'),
-            'interest_category_ids' => $ids($tiktok['interests'] ?? []),
+            'location_ids' => $ids($tiktok->locations),
+            'languages' => $ids($tiktok->languages),
+            'age_groups' => $tiktok->ageGroups,
+            'gender' => $tiktok->gender,
+            'interest_category_ids' => $ids($tiktok->interests),
             'actions' => $actions,
         ];
     }
@@ -225,7 +219,7 @@ final class TikTokSpecBuilder
 
     /**
      * @param  list<string>  $terms
-     * @return list<array<string, mixed>>
+     * @return list<ValidatedOption>
      */
     private function validated(array $terms, string $type, Persona $persona, WarningBag $warnings): array
     {
@@ -269,7 +263,7 @@ final class TikTokSpecBuilder
      * TikTok targets countries, provinces and cities; it has no radius targeting, and felt does not use
      * postal codes on TikTok.
      *
-     * @return array{0: list<array<string, mixed>>, 1: list<string>, 2: list<string>}
+     * @return array{0: list<ValidatedOption>, 1: list<string>, 2: list<string>}
      */
     private function locations(Project $project, Persona $persona, WarningBag $warnings): array
     {
@@ -355,7 +349,7 @@ final class TikTokSpecBuilder
     /**
      * The project language among TikTok's languages.
      *
-     * @return list<array<string, mixed>>
+     * @return list<ValidatedOption>
      */
     private function languages(string $language): array
     {

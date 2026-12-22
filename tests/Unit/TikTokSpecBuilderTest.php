@@ -65,19 +65,19 @@ final class TikTokSpecBuilderTest extends TestCase
 
         $tiktok = $this->builder()->build($project, $persona, $this->draft(), SpecBlocks::meta(), $warnings);
 
-        TikTokOptionValidator::assertAllValidated($tiktok);
-        $this->assertSame(['Wine', 'Drinks'], array_column($tiktok['interests'], 'name'));
-        $this->assertSame(['exact', 'replaced'], array_column($tiktok['interests'], 'match'));
-        $this->assertSame(['Food & Drink'], array_column($tiktok['video_interactions']['categories'], 'name'));
-        $this->assertSame(['video_interaction'], array_column($tiktok['video_interactions']['categories'], 'type'));
-        $this->assertSame(['Food & Drink', 'Nightlife & Parties'], array_column($tiktok['creator_interactions']['categories'], 'name'));
+        TikTokOptionValidator::assertAllValidated($tiktok->toArray());
+        $this->assertSame(['Wine', 'Drinks'], array_column($tiktok->interests, 'name'));
+        $this->assertSame(['exact', 'replaced'], array_column($tiktok->interests, 'match'));
+        $this->assertSame(['Food & Drink'], array_column($tiktok->videoInteractions['categories'], 'name'));
+        $this->assertSame(['video_interaction'], array_column($tiktok->videoInteractions['categories'], 'type'));
+        $this->assertSame(['Food & Drink', 'Nightlife & Parties'], array_column($tiktok->creatorInteractions['categories'], 'name'));
         // The same category name is a different option per scene.
-        $this->assertNotSame($tiktok['video_interactions']['categories'][0]['id'], $tiktok['creator_interactions']['categories'][0]['id']);
-        $this->assertSame(['AGE_25_34', 'AGE_35_44'], $tiktok['age_groups']);
-        $this->assertSame('GENDER_UNLIMITED', $tiktok['gender']);
-        $this->assertSame(['German'], array_column($tiktok['languages'], 'name'));
-        $this->assertSame([], $tiktok['excluded_custom_audiences']);
-        $this->assertSame(['lower' => null, 'upper' => null, 'status' => 'unavailable'], $tiktok['audience_size']);
+        $this->assertNotSame($tiktok->videoInteractions['categories'][0]['id'] ?? null, $tiktok->creatorInteractions['categories'][0]['id'] ?? null);
+        $this->assertSame(['AGE_25_34', 'AGE_35_44'], $tiktok->ageGroups);
+        $this->assertSame('GENDER_UNLIMITED', $tiktok->gender);
+        $this->assertSame(['German'], array_column($tiktok->languages, 'name'));
+        $this->assertSame([], $tiktok->excludedCustomAudiences);
+        $this->assertSame(['lower' => null, 'upper' => null, 'status' => 'unavailable'], $tiktok->audienceSize);
 
         $codes = $this->codes($warnings->all());
         $this->assertContains(WarningCode::TikTokOptionReplaced->value, $codes);
@@ -98,9 +98,9 @@ final class TikTokSpecBuilderTest extends TestCase
             new WarningBag,
         );
 
-        $this->assertSame('GENDER_FEMALE', $tiktok['gender']);
-        $this->assertCount(1, $tiktok['excluded_custom_audiences']);
-        $this->assertStringContainsString('all-customers', $tiktok['excluded_custom_audiences'][0]);
+        $this->assertSame('GENDER_FEMALE', $tiktok->gender);
+        $this->assertCount(1, $tiktok->excludedCustomAudiences);
+        $this->assertStringContainsString('all-customers', $tiktok->excludedCustomAudiences[0] ?? '');
     }
 
     public function test_a_radius_uses_the_city_and_unknown_places_or_postal_codes_fall_back_to_the_country(): void
@@ -109,9 +109,9 @@ final class TikTokSpecBuilderTest extends TestCase
 
         $warnings = new WarningBag;
         $tiktok = $this->builder()->build(Project::factory()->make(), $persona, $this->draft(), SpecBlocks::meta(), $warnings);
-        $this->assertSame(['München'], array_column($tiktok['locations'], 'name'));
-        $this->assertSame(['city'], array_column($tiktok['locations'], 'type'));
-        $this->assertStringContainsString('no radius targeting', $tiktok['restrictions_applied'][0]);
+        $this->assertSame(['München'], array_column($tiktok->locations, 'name'));
+        $this->assertSame(['city'], array_column($tiktok->locations, 'type'));
+        $this->assertStringContainsString('no radius targeting', $tiktok->restrictionsApplied[0] ?? '');
         $this->assertNotContains(WarningCode::TikTokLocationUnresolved->value, $this->codes($warnings->all()));
 
         $warnings = new WarningBag;
@@ -121,8 +121,8 @@ final class TikTokSpecBuilderTest extends TestCase
             ['type' => 'region', 'label' => 'Bayern', 'country' => 'DE'],
         ]]);
         $tiktok = $this->builder()->build($project, $persona, $this->draft(), SpecBlocks::meta(), $warnings);
-        $this->assertSame(['Germany', 'Bayern'], array_column($tiktok['locations'], 'name'));
-        $this->assertCount(2, $tiktok['unresolved_locations']);
+        $this->assertSame(['Germany', 'Bayern'], array_column($tiktok->locations, 'name'));
+        $this->assertCount(2, $tiktok->unresolvedLocations);
         $unresolved = array_values(array_filter($warnings->all(), static fn (array $w): bool => $w['code'] === WarningCode::TikTokLocationUnresolved));
         $this->assertCount(2, $unresolved);
         $this->assertStringContainsString('no postal code targeting', $unresolved[1]['message'].$unresolved[0]['message']);
@@ -167,9 +167,9 @@ final class TikTokSpecBuilderTest extends TestCase
 
         $tiktok = $builder->build($project, Persona::factory()->make(['public_id' => 'p']), $this->draft(), SpecBlocks::meta(), new WarningBag);
 
-        $this->assertSame(['2'], array_column($tiktok['locations'], 'id'));
-        $this->assertSame(['Frankfurt, DE'], $tiktok['unresolved_locations']);
-        $this->assertSame([], $tiktok['languages']);
+        $this->assertSame(['2'], array_column($tiktok->locations, 'id'));
+        $this->assertSame(['Frankfurt, DE'], $tiktok->unresolvedLocations);
+        $this->assertSame([], $tiktok->languages);
     }
 
     public function test_restricting_special_ad_categories_open_age_and_gender(): void
@@ -178,9 +178,9 @@ final class TikTokSpecBuilderTest extends TestCase
         $tiktok = $builder->build(Project::factory()->make(), Persona::factory()->make(['public_id' => 'p']), $this->draft(), SpecBlocks::meta()->with(genders: [1]), new WarningBag);
 
         $restricted = $builder->applyCategories($tiktok, [SpecialAdCategory::Housing]);
-        $this->assertSame(array_keys(TikTokSpecBuilder::AGE_GROUPS), $restricted['age_groups']);
-        $this->assertSame('GENDER_UNLIMITED', $restricted['gender']);
-        $notes = implode(' ', $restricted['restrictions_applied']);
+        $this->assertSame(array_keys(TikTokSpecBuilder::AGE_GROUPS), $restricted->ageGroups);
+        $this->assertSame('GENDER_UNLIMITED', $restricted->gender);
+        $notes = implode(' ', $restricted->restrictionsApplied);
         $this->assertStringContainsString('Age groups widened', $notes);
         $this->assertStringContainsString('Gender targeting removed', $notes);
         $this->assertStringContainsString('(Housing)', $notes);
@@ -210,7 +210,9 @@ final class TikTokSpecBuilderTest extends TestCase
 
         // No locations: no estimate.
         $warnings = new WarningBag;
-        $size = $builder->checkAudience(Project::factory()->make(), $persona, ['locations' => []] + $tiktok, $warnings);
+        $nowhere = $builder->build(Project::factory()->make(['regions' => []]), $persona, $this->draft(), SpecBlocks::meta(), new WarningBag);
+        $this->assertSame([], $nowhere->locations);
+        $size = $builder->checkAudience(Project::factory()->make(), $persona, $nowhere, $warnings);
         $this->assertSame('unavailable', $size['status']);
         $this->assertSame([WarningCode::ReachUnavailable->value], $this->codes($warnings->all()));
     }
@@ -224,7 +226,7 @@ final class TikTokSpecBuilderTest extends TestCase
         $this->assertSame(['990623'], $criteria['location_ids']);
         $this->assertSame(['de'], $criteria['languages']);
         $this->assertSame(['AGE_25_34', 'AGE_35_44'], $criteria['age_groups']);
-        $this->assertSame(array_column($tiktok['interests'], 'id'), $criteria['interest_category_ids']);
+        $this->assertSame(array_column($tiktok->interests, 'id'), $criteria['interest_category_ids']);
         $this->assertSame(['VIDEO_RELATED', 'CREATOR_RELATED'], array_column($criteria['actions'], 'scene'));
         $this->assertSame(['FOLLOWING', 'VIEW_HOMEPAGE'], $criteria['actions'][1]['user_actions']);
         $this->assertSame(15, $criteria['actions'][0]['period_days']);

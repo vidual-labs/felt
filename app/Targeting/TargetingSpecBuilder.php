@@ -22,6 +22,10 @@ use App\Models\TargetingSpec;
 use App\Personas\PersonaRefiner;
 use App\Support\Region;
 use App\Support\RuntimeMode;
+use App\Targeting\Blocks\GoogleBlock;
+use App\Targeting\Blocks\LinkedInBlock;
+use App\Targeting\Blocks\MetaBlock;
+use App\Targeting\Blocks\TikTokBlock;
 use App\Targeting\Drafts\TargetingDraft;
 use App\Targeting\Drafts\TikTokDraft;
 use Illuminate\Support\Str;
@@ -71,11 +75,12 @@ final class TargetingSpecBuilder
         $personas = $project->personas()->with('personaAttributes')->get();
 
         // All by persona id.
-        $specPersonas = [];
         $classifications = [];
         $metaBlocks = [];
         $googleBlocks = [];
         $linkedInBlocks = [];
+        $tikTokBlocks = [];
+        $ownContributions = [];
         $contributions = ['meta_interests' => [], 'meta_behaviors' => [], 'google_negative_keywords' => [], 'linkedin' => []];
         // Exclusions drawn from a briefing-enriched negative persona are confidential-derived, too.
         $contributionClassification = DataClassification::Public;
@@ -110,54 +115,52 @@ final class TargetingSpecBuilder
                     $contributionClassification = DataClassification::highest($contributionClassification, $classification);
                 }
 
-                $specPersonas[$persona->public_id] = $this->personaEntry($persona, $classification, null, null, null, null, null, [
+                $ownContributions[$persona->public_id] = [
                     'meta_interests' => $interests,
                     'meta_behaviors' => [],
                     'google_negative_keywords' => $negatives,
                     'linkedin' => $linkedInExclusions,
-                ]);
+                ];
 
                 continue;
             }
 
             $meta = $this->meta->build($project, $persona, $draft->meta, $warnings);
-            $google = $this->google->build($project, $persona, $draft->google, $warnings);
             $metaBlocks[$persona->public_id] = $meta;
-            $googleBlocks[$persona->public_id] = $google;
+            $googleBlocks[$persona->public_id] = $this->google->build($project, $persona, $draft->google, $warnings);
             if ($linkedInDraft !== null) {
                 $linkedInBlocks[$persona->public_id] = $this->linkedIn->build($project, $persona, $linkedInDraft, $warnings);
             }
-            $specPersonas[$persona->public_id] = $this->personaEntry(
-                $persona,
-                $classification,
-                $primary,
-                $meta->toArray(),
-                $google->toArray(),
-                null, // LinkedIn is added with its exclusions and audience count below
+            if ($withTikTok) {
                 // Without a TikTok draft the block still gets locations, language, age and gender (broad targeting).
-                $withTikTok ? $this->tikTok->build($project, $persona, $draft->tikTok ?? new TikTokDraft, $meta, $warnings) : null,
-                null,
-            );
+                $tikTokBlocks[$persona->public_id] = $this->tikTok->build($project, $persona, $draft->tikTok ?? new TikTokDraft, $meta, $warnings);
+            }
 
             if ($persona->isHypothesisHeavy()) {
                 $warnings->add(WarningCode::HypothesisHeavy, WarningSeverity::Info, sprintf('Most attributes of "%s" are hypotheses. Verify them with the client before scaling budget.', $persona->name), null, $persona->public_id);
             }
         }
 
+        $specPersonas = [];
         $targeted = [];
         foreach ($personas as $persona) {
             $id = $persona->public_id;
             if (! isset($metaBlocks[$id], $googleBlocks[$id])) {
-                continue; // the negative persona is not targeted
+                // The negative persona is not targeted; it only contributes exclusions.
+                $specPersonas[] = $this->personaEntry($persona, $classifications[$id], null, null, null, null, null, $ownContributions[$id] ?? null);
+
+                continue;
             }
-            $entry = $specPersonas[$id];
+
+            $linkedIn = null;
             if (isset($linkedInBlocks[$id])) {
                 $linkedIn = $linkedInBlocks[$id]->withExclusions($contributions['linkedin']);
-                $entry['linkedin'] = $linkedIn->withAudienceCount($this->linkedIn->checkAudience($project, $persona, $linkedIn, $warnings))->toArray();
+                $linkedIn = $linkedIn->withAudienceCount($this->linkedIn->checkAudience($project, $persona, $linkedIn, $warnings));
             }
-            if (is_array($entry['tiktok'])) {
-                $entry['tiktok'] = $this->tikTok->applyCategories($entry['tiktok'], $categories);
-                $entry['tiktok']['audience_size'] = $this->tikTok->checkAudience($project, $persona, $entry['tiktok'], $warnings);
+            $tikTok = null;
+            if (isset($tikTokBlocks[$id])) {
+                $tikTok = $this->tikTok->applyCategories($tikTokBlocks[$id], $categories);
+                $tikTok = $tikTok->with(audienceSize: $this->tikTok->checkAudience($project, $persona, $tikTok, $warnings));
             }
 
             $google = $googleBlocks[$id]->withNegativeKeywords($contributions['google_negative_keywords']);
@@ -173,10 +176,7 @@ final class TargetingSpecBuilder
                 }
             }
 
-            $entry['classification'] = $classification->value;
-            $entry['meta'] = $meta->toArray();
-            $entry['google'] = $google->toArray();
-            $specPersonas[$id] = $entry;
+            $specPersonas[] = $this->personaEntry($persona, $classification, $primary, $meta, $google, $linkedIn, $tikTok, null);
             $targeted[] = ['id' => $id, 'name' => $persona->name, 'meta' => $meta, 'google' => $google];
         }
 
@@ -197,8 +197,8 @@ final class TargetingSpecBuilder
                 'dimensions' => $project->dimensions(),
             ],
             'special_ad_categories' => array_map(static fn (SpecialAdCategory $c): string => $c->value, $categories),
-            'personas' => array_values($specPersonas),
-            'custom_audiences' => $this->audiences->specBlock($project, array_keys($specPersonas), $metaBlocks, $withLinkedIn, $withTikTok, $categories, $warnings),
+            'personas' => $specPersonas,
+            'custom_audiences' => $this->audiences->specBlock($project, array_keys($classifications), $metaBlocks, $withLinkedIn, $withTikTok, $categories, $warnings),
             'warnings' => [],
         ];
 
@@ -206,14 +206,10 @@ final class TargetingSpecBuilder
     }
 
     /**
-     * @param  array<string, mixed>|null  $meta
-     * @param  array<string, mixed>|null  $google
-     * @param  array<string, mixed>|null  $linkedin
-     * @param  array<string, mixed>|null  $tiktok
      * @param  array<string, mixed>|null  $contributions
      * @return array<string, mixed>
      */
-    private function personaEntry(Persona $persona, DataClassification $classification, ?Platform $primary, ?array $meta, ?array $google, ?array $linkedin, ?array $tiktok, ?array $contributions): array
+    private function personaEntry(Persona $persona, DataClassification $classification, ?Platform $primary, ?MetaBlock $meta, ?GoogleBlock $google, ?LinkedInBlock $linkedIn, ?TikTokBlock $tikTok, ?array $contributions): array
     {
         return [
             'id' => $persona->public_id,
@@ -225,10 +221,10 @@ final class TargetingSpecBuilder
             'primary_platform' => $primary?->value,
             'classification' => $classification->value,
             'evidence' => $persona->evidenceCounts(),
-            'meta' => $meta,
-            'google' => $google,
-            'linkedin' => $linkedin,
-            'tiktok' => $tiktok,
+            'meta' => $meta?->toArray(),
+            'google' => $google?->toArray(),
+            'linkedin' => $linkedIn?->toArray(),
+            'tiktok' => $tikTok?->toArray(),
             'exclusion_contributions' => $contributions,
         ];
     }
