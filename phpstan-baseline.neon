@@ -886,12 +886,6 @@ parameters:
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 1
-			path: app/Targeting/GoogleSpecBuilder.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
 			path: app/Targeting/LinkedInSpecBuilder.php
 
 		-
@@ -1123,12 +1117,6 @@ parameters:
 			path: app/Targeting/SpecialAdCategoryPolicy.php
 
 		-
-			message: '#^Binary operation "\." between '' '' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: app/Targeting/TargetingSpecBuilder.php
-
-		-
 			message: '#^Cannot access an offset on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -1141,21 +1129,9 @@ parameters:
 			path: app/Targeting/TargetingSpecBuilder.php
 
 		-
-			message: '#^Cannot access offset ''negative_keywords'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Targeting/TargetingSpecBuilder.php
-
-		-
 			message: '#^Cannot access offset ''seed_source'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
-			path: app/Targeting/TargetingSpecBuilder.php
-
-		-
-			message: '#^Cannot access offset ''text'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
 			path: app/Targeting/TargetingSpecBuilder.php
 
 		-
@@ -1177,25 +1153,13 @@ parameters:
 			path: app/Targeting/TargetingSpecBuilder.php
 
 		-
-			message: '#^Method App\\Targeting\\TargetingSpecBuilder\:\:mergeNegatives\(\) should return list\<array\{text\: string, match_type\: string\}\> but returns list\<mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Targeting/TargetingSpecBuilder.php
-
-		-
 			message: '#^Parameter \#1 \$array of function array_column expects array, mixed given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: app/Targeting/TargetingSpecBuilder.php
 
 		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\)\: non\-falsy\-string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Targeting/TargetingSpecBuilder.php
-
-		-
-			message: '#^Parameter \#1 \$google of method App\\Targeting\\TargetingSpecBuilder\:\:mergeNegatives\(\) expects array\<string, mixed\>, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Targeting/TargetingSpecBuilder.php
@@ -1227,7 +1191,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \.\.\.\$arrays of function array_merge expects array, mixed given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: app/Targeting/TargetingSpecBuilder.php
 
 		-
@@ -1245,12 +1209,6 @@ parameters:
 		-
 			message: '#^Parameter \#2 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
 			identifier: argument.type
-			count: 1
-			path: app/Targeting/TargetingSpecBuilder.php
-
-		-
-			message: '#^Possibly invalid array key type mixed\.$#'
-			identifier: offsetAccess.invalidOffset
 			count: 1
 			path: app/Targeting/TargetingSpecBuilder.php
 
@@ -1811,24 +1769,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: tests/Unit/CustomerDataTest.php
-
-		-
-			message: '#^Cannot access offset ''members'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Unit/GoogleSpecBuilderTest.php
-
-		-
-			message: '#^Cannot access offset 0 on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Unit/GoogleSpecBuilderTest.php
-
-		-
-			message: '#^Parameter \#1 \$array of function array_column expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 3
-			path: tests/Unit/GoogleSpecBuilderTest.php
 
 		-
 			message: '#^Cannot access offset 0 on mixed\.$#'
