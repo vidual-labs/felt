@@ -22,6 +22,8 @@ use App\Models\TargetingSpec;
 use App\Personas\PersonaRefiner;
 use App\Support\Region;
 use App\Support\RuntimeMode;
+use App\Targeting\Drafts\TargetingDraft;
+use App\Targeting\Drafts\TikTokDraft;
 use Illuminate\Support\Str;
 
 /**
@@ -79,7 +81,7 @@ final class TargetingSpecBuilder
             );
 
             // Personas enriched from the confidential briefing are drafted by the local model only.
-            $draft = $this->llm->generate('targeting_draft', [
+            $draft = TargetingDraft::fromArray($this->llm->generate('targeting_draft', [
                 'language' => $project->language,
                 'project' => $this->projectContext($project),
                 'persona' => $this->personaContext($persona),
@@ -87,12 +89,12 @@ final class TargetingSpecBuilder
                 'keyword_ideas' => array_slice($keywordIdeas, 0, 30),
                 'linkedin' => $withLinkedIn ? 'requested' : 'not requested for this project',
                 'tiktok' => $withTikTok ? 'requested' : 'not requested for this project',
-            ], $classification)->data;
-            $linkedInDraft = $withLinkedIn && is_array($draft['linkedin'] ?? null) ? (array) $draft['linkedin'] : null;
+            ], $classification)->data);
+            $linkedInDraft = $withLinkedIn ? $draft->linkedIn : null;
 
             if ($persona->isNegative()) {
-                $interests = $this->meta->validated(array_values((array) $draft['meta']['exclusion_terms']), 'interests', $persona, $warnings);
-                $negatives = $this->google->negatives((array) $draft['google']['negative_keywords']);
+                $interests = $this->meta->validated($draft->meta->exclusionTerms, 'interests', $persona, $warnings);
+                $negatives = $this->google->negatives($draft->google->negativeKeywords);
                 $linkedInExclusions = $linkedInDraft !== null ? $this->linkedIn->exclusionContributions($persona, $linkedInDraft, $warnings) : [];
                 $contributions['meta_interests'] = array_merge($contributions['meta_interests'], $interests);
                 $contributions['google_negative_keywords'] = array_merge($contributions['google_negative_keywords'], $negatives);
@@ -111,16 +113,16 @@ final class TargetingSpecBuilder
                 continue;
             }
 
-            $meta = $this->meta->build($project, $persona, (array) $draft['meta'], $warnings);
+            $meta = $this->meta->build($project, $persona, $draft->meta, $warnings);
             $specPersonas[] = $this->personaEntry(
                 $persona,
                 $classification,
                 $primary,
                 $meta,
-                $this->google->build($project, $persona, (array) $draft['google'], $warnings),
+                $this->google->build($project, $persona, $draft->google, $warnings),
                 $linkedInDraft !== null ? $this->linkedIn->build($project, $persona, $linkedInDraft, $warnings) : null,
                 // Without a TikTok draft the block still gets locations, language, age and gender (broad targeting).
-                $withTikTok ? $this->tikTok->build($project, $persona, is_array($draft['tiktok'] ?? null) ? (array) $draft['tiktok'] : [], $meta, $warnings) : null,
+                $withTikTok ? $this->tikTok->build($project, $persona, $draft->tikTok ?? new TikTokDraft, $meta, $warnings) : null,
                 null,
             );
 

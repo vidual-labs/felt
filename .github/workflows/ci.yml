@@ -31,7 +31,7 @@ jobs:
       - name: Pint (code style)
         run: vendor/bin/pint --test
 
-      - name: PHPStan (Larastan, level 8)
+      - name: PHPStan (Larastan, level 9)
         run: vendor/bin/phpstan analyse --no-progress --memory-limit=2G
 
   tests:

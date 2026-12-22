@@ -1,8 +1,10 @@
 includes:
     - vendor/larastan/larastan/extension.neon
+    # Errors from before the move to level 9. Only ever shrinks: new code must pass without an entry here.
+    - phpstan-baseline.neon
 
 parameters:
-    level: 8
+    level: 9
     paths:
         - app
         - config

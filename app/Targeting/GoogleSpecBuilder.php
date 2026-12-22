@@ -10,9 +10,12 @@ use App\Enums\WarningCode;
 use App\Enums\WarningSeverity;
 use App\Models\Persona;
 use App\Models\Project;
+use App\Targeting\Drafts\GoogleDraft;
 
 /**
  * Turns a model draft into a Google Ads block with keyword volumes and CPC ranges attached.
+ *
+ * @phpstan-import-type Keyword from GoogleDraft
  */
 final class GoogleSpecBuilder
 {
@@ -22,16 +25,15 @@ final class GoogleSpecBuilder
     ) {}
 
     /**
-     * @param  array<string, mixed>  $draft  the "google" part of the targeting draft
      * @return array<string, mixed>
      */
-    public function build(Project $project, Persona $persona, array $draft, WarningBag $warnings): array
+    public function build(Project $project, Persona $persona, GoogleDraft $draft, WarningBag $warnings): array
     {
         $keywords = [];
-        foreach ((array) $draft['keywords'] as $keyword) {
-            $text = trim(mb_strtolower((string) $keyword['text']));
+        foreach ($draft->keywords as $keyword) {
+            $text = trim(mb_strtolower($keyword['text']));
             if ($text !== '' && ! isset($keywords[$text]) && $this->allowed($text, 'Keyword', $persona, $warnings)) {
-                $keywords[$text] = ['text' => $text, 'match_type' => (string) $keyword['match_type']];
+                $keywords[$text] = ['text' => $text, 'match_type' => $keyword['match_type']];
             }
         }
 
@@ -68,28 +70,28 @@ final class GoogleSpecBuilder
         }
 
         $segments = [];
-        foreach (array_values((array) $draft['custom_segments']) as $segment) {
+        foreach ($draft->customSegments as $segment) {
             $members = array_values(array_filter(
-                array_map('strval', (array) $segment['members']),
+                $segment['members'],
                 fn (string $member): bool => $this->allowed($member, 'Custom segment term', $persona, $warnings),
             ));
             if ($members !== []) {
-                $segments[] = ['name' => (string) $segment['name'], 'type' => (string) $segment['type'], 'members' => $members];
+                $segments[] = ['name' => $segment['name'], 'type' => $segment['type'], 'members' => $members];
             }
         }
-        $audienceSegments = fn (string $key, string $kind): array => array_values(array_map(
+        $audienceSegments = fn (array $names, string $kind): array => array_values(array_map(
             static fn (string $name): array => ['name' => $name, 'validated' => false],
-            array_filter(array_map('strval', (array) $draft[$key]), fn (string $name): bool => $this->allowed($name, $kind, $persona, $warnings)),
+            array_filter($names, fn (string $name): bool => $this->allowed($name, $kind, $persona, $warnings)),
         ));
 
         return [
             'keywords' => $withMetrics,
-            'negative_keywords' => $this->negatives((array) $draft['negative_keywords']),
+            'negative_keywords' => $this->negatives($draft->negativeKeywords),
             'custom_segments' => $segments,
-            'in_market_segments' => $audienceSegments('in_market_segments', 'In-market segment'),
-            'affinity_segments' => $audienceSegments('affinity_segments', 'Affinity segment'),
+            'in_market_segments' => $audienceSegments($draft->inMarketSegments, 'In-market segment'),
+            'affinity_segments' => $audienceSegments($draft->affinitySegments, 'Affinity segment'),
             'demographics' => [
-                'age_ranges' => array_values(array_map('strval', (array) $draft['age_ranges'])),
+                'age_ranges' => $draft->ageRanges,
                 'genders' => [],
             ],
             'locations' => $this->locations($project),
@@ -97,9 +99,9 @@ final class GoogleSpecBuilder
                 'language_constant' => 'languageConstants/'.Locale::googleLanguageId($project->language),
                 'name' => Locale::languageName($project->language),
             ]],
-            'ad_schedule' => $this->schedule((array) $draft['ad_schedule']),
+            'ad_schedule' => $this->schedule($draft->adSchedule),
             'volume_summary' => ['total_monthly_searches' => $total, 'status' => $status, 'currency' => $this->planner->currency()],
-            'rationale' => (string) $draft['rationale'],
+            'rationale' => $draft->rationale,
         ];
     }
 
@@ -126,16 +128,16 @@ final class GoogleSpecBuilder
     }
 
     /**
-     * @param  array<int, mixed>  $negatives
-     * @return list<array{text: string, match_type: string}>
+     * @param  list<Keyword>  $negatives
+     * @return list<Keyword>
      */
     public function negatives(array $negatives): array
     {
         $result = [];
         foreach ($negatives as $negative) {
-            $text = trim(mb_strtolower((string) ($negative['text'] ?? '')));
+            $text = trim(mb_strtolower($negative['text']));
             if ($text !== '') {
-                $result[$text] = ['text' => $text, 'match_type' => (string) ($negative['match_type'] ?? 'BROAD')];
+                $result[$text] = ['text' => $text, 'match_type' => $negative['match_type']];
             }
         }
 
@@ -183,17 +185,17 @@ final class GoogleSpecBuilder
     }
 
     /**
-     * @param  array<int, mixed>  $schedule
+     * @param  list<array{days: list<string>, start_hour: int, end_hour: int}>  $schedule
      * @return list<array{day_of_week: string, start_hour: int, end_hour: int}>
      */
     private function schedule(array $schedule): array
     {
         $result = [];
         foreach ($schedule as $slot) {
-            $start = (int) $slot['start_hour'];
-            $end = max($start + 1, (int) $slot['end_hour']);
-            foreach ((array) $slot['days'] as $day) {
-                $result[] = ['day_of_week' => (string) $day, 'start_hour' => $start, 'end_hour' => min(24, $end)];
+            $start = $slot['start_hour'];
+            $end = max($start + 1, $slot['end_hour']);
+            foreach ($slot['days'] as $day) {
+                $result[] = ['day_of_week' => $day, 'start_hour' => $start, 'end_hour' => min(24, $end)];
             }
         }
 

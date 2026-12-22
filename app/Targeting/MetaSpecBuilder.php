@@ -14,9 +14,12 @@ use App\Enums\WarningSeverity;
 use App\Models\Persona;
 use App\Models\Project;
 use App\Support\Region;
+use App\Targeting\Drafts\MetaDraft;
 
 /**
  * Turns a model draft into a Meta block with validated interests, locations and locales.
+ *
+ * @phpstan-import-type LookalikeDraft from MetaDraft
  */
 final class MetaSpecBuilder
 {
@@ -33,43 +36,42 @@ final class MetaSpecBuilder
     ) {}
 
     /**
-     * @param  array<string, mixed>  $draft  the "meta" part of the targeting draft
      * @return array<string, mixed>
      */
-    public function build(Project $project, Persona $persona, array $draft, WarningBag $warnings): array
+    public function build(Project $project, Persona $persona, MetaDraft $draft, WarningBag $warnings): array
     {
-        $interests = $this->validated(self::strings($draft['interest_terms'] ?? []), 'interests', $persona, $warnings);
-        $behaviors = $this->validated(self::strings($draft['behavior_terms'] ?? []), 'behaviors', $persona, $warnings);
-        $excluded = $this->validated(self::strings($draft['exclusion_terms'] ?? []), 'interests', $persona, $warnings);
+        $interests = $this->validated($draft->interestTerms, 'interests', $persona, $warnings);
+        $behaviors = $this->validated($draft->behaviorTerms, 'behaviors', $persona, $warnings);
+        $excluded = $this->validated($draft->exclusionTerms, 'interests', $persona, $warnings);
 
-        $ageMin = max(18, min(65, (int) $draft['age_min']));
-        $ageMax = max($ageMin, min(65, (int) $draft['age_max']));
+        $ageMin = max(18, min(65, $draft->ageMin));
+        $ageMax = max($ageMin, min(65, $draft->ageMax));
 
         $genders = [];
-        if ((bool) $draft['gender_relevant']) {
-            foreach ((array) $draft['genders'] as $gender) {
+        if ($draft->genderRelevant) {
+            foreach ($draft->genders as $gender) {
                 $genders[] = $gender === 'male' ? 1 : 2;
             }
         }
 
         $lookalikes = [];
         $minSeed = (int) config('felt.lookalike_min_seed_size');
-        foreach ($this->lookalikeDrafts($project, $persona, array_values((array) $draft['lookalikes'])) as $lookalike) {
-            $tooSmall = (int) $lookalike['estimated_seed_size'] < $minSeed;
+        foreach ($this->lookalikeDrafts($project, $persona, $draft->lookalikes) as $lookalike) {
+            $tooSmall = $lookalike['estimated_seed_size'] < $minSeed;
             if ($tooSmall) {
                 $warnings->add(
                     WarningCode::LookalikeSeedTooSmall,
                     WarningSeverity::Warning,
-                    sprintf('Lookalike seed "%s" is estimated at %s people. Meta needs at least 100 from one country and works best with 1,000–50,000; consider a broader seed.', $lookalike['seed_source'], number_format((int) $lookalike['estimated_seed_size'])),
+                    sprintf('Lookalike seed "%s" is estimated at %s people. Meta needs at least 100 from one country and works best with 1,000–50,000; consider a broader seed.', $lookalike['seed_source'], number_format($lookalike['estimated_seed_size'])),
                     Platform::Meta,
                     $persona->public_id,
                 );
             }
             $lookalikes[] = [
-                'seed_source' => (string) $lookalike['seed_source'],
-                'percentage_tier' => (string) $lookalike['percentage_tier'],
-                'rationale' => (string) $lookalike['rationale'],
-                'estimated_seed_size' => (int) $lookalike['estimated_seed_size'],
+                'seed_source' => $lookalike['seed_source'],
+                'percentage_tier' => $lookalike['percentage_tier'],
+                'rationale' => $lookalike['rationale'],
+                'estimated_seed_size' => $lookalike['estimated_seed_size'],
                 'seed_size_warning' => $tooSmall,
             ];
         }
@@ -78,7 +80,7 @@ final class MetaSpecBuilder
             'age_min' => $ageMin,
             'age_max' => $ageMax,
             'genders' => array_values(array_unique($genders)),
-            'gender_rationale' => (string) $draft['gender_rationale'],
+            'gender_rationale' => $draft->genderRationale,
             'geo_locations' => $this->geoLocations($project),
             'locales' => $this->locales($project->language),
             'interests' => $interests,
@@ -88,20 +90,9 @@ final class MetaSpecBuilder
                 'behaviors' => [],
                 'custom_audiences' => $this->customAudienceExclusions($project, $persona),
             ],
-            'placements' => [
-                'mode' => (string) $draft['placements']['mode'],
-                'publisher_platforms' => array_values((array) $draft['placements']['publisher_platforms']),
-                'rationale' => (string) $draft['placements']['rationale'],
-            ],
-            'audience_strategy' => [
-                'recommendation' => (string) $draft['audience_strategy']['recommendation'],
-                'rationale' => (string) $draft['audience_strategy']['rationale'],
-            ],
-            'custom_audience_seeds' => array_map(static fn (array $s): array => [
-                'source' => (string) $s['source'],
-                'description' => (string) $s['description'],
-                'retention_days' => (int) $s['retention_days'],
-            ], array_values((array) $draft['custom_audience_seeds'])),
+            'placements' => $draft->placements,
+            'audience_strategy' => $draft->audienceStrategy,
+            'custom_audience_seeds' => $draft->customAudienceSeeds,
             'lookalikes' => $lookalikes,
             'reach_estimate' => ['lower' => null, 'upper' => null, 'status' => 'unavailable'],
             'restrictions_applied' => [],
@@ -113,18 +104,17 @@ final class MetaSpecBuilder
      * built on the customer list are replaced by one with the real count. Acquisition personas get it
      * even when the model did not suggest one.
      *
-     * @param  list<mixed>  $drafts
-     * @return list<array<string, mixed>>
+     * @param  list<LookalikeDraft>  $drafts
+     * @return list<LookalikeDraft>
      */
     private function lookalikeDrafts(Project $project, Persona $persona, array $drafts): array
     {
-        $drafts = array_values(array_filter($drafts, 'is_array'));
         $customers = $project->readyCustomerImport();
         if ($customers === null || $persona->type === PersonaType::Negative) {
             return $drafts;
         }
 
-        $customerSeeds = array_filter($drafts, static fn (array $d): bool => self::isCustomerSeed((string) ($d['seed_source'] ?? '')));
+        $customerSeeds = array_filter($drafts, static fn (array $d): bool => self::isCustomerSeed($d['seed_source']));
         $acquisition = in_array($project->campaign_goal, [CampaignGoal::Sales, CampaignGoal::Leads, CampaignGoal::AppInstalls], true);
         if ($customerSeeds === [] && ! $acquisition) {
             return $drafts;
@@ -143,9 +133,9 @@ final class MetaSpecBuilder
                 'rationale' => 'Built from the client\'s actual customers; upload the hashed list in Ads Manager. Size taken from the imported data.',
                 'estimated_seed_size' => (int) $customers->row_count,
             ];
-        $seed['percentage_tier'] = is_array($first) ? (string) $first['percentage_tier'] : '1%';
+        $seed['percentage_tier'] = is_array($first) ? $first['percentage_tier'] : '1%';
 
-        return [$seed, ...array_values(array_filter($drafts, static fn (array $d): bool => ! self::isCustomerSeed((string) ($d['seed_source'] ?? ''))))];
+        return [$seed, ...array_values(array_filter($drafts, static fn (array $d): bool => ! self::isCustomerSeed($d['seed_source'])))];
     }
 
     public static function isCustomerSeed(string $source): bool
@@ -179,7 +169,7 @@ final class MetaSpecBuilder
      */
     public function validated(array $terms, string $type, Persona $persona, WarningBag $warnings): array
     {
-        $result = $this->validator->validate(array_values(array_map('strval', $terms)), $type);
+        $result = $this->validator->validate($terms, $type);
 
         foreach ($result['events'] as $event) {
             match ($event['outcome']) {
@@ -262,16 +252,5 @@ final class MetaSpecBuilder
         $name = Locale::languageName($language);
 
         return array_slice($this->localeCache[$name] ??= $this->targeting->locales($name), 0, 2);
-    }
-
-    /**
-     * @return list<string>
-     */
-    private static function strings(mixed $value): array
-    {
-        return array_values(array_filter(
-            array_map(static fn (mixed $v): string => is_scalar($v) ? trim((string) $v) : '', is_array($value) ? $value : []),
-            static fn (string $v): bool => $v !== '',
-        ));
     }
 }

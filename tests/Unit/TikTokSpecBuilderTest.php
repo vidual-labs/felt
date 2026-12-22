@@ -13,6 +13,8 @@ use App\Enums\WarningCode;
 use App\Enums\WarningSeverity;
 use App\Models\Persona;
 use App\Models\Project;
+use App\Support\ArrayReader;
+use App\Targeting\Drafts\TikTokDraft;
 use App\Targeting\SensitiveAttributeGuard;
 use App\Targeting\TikTokOptionValidator;
 use App\Targeting\TikTokSpecBuilder;
@@ -33,17 +35,16 @@ final class TikTokSpecBuilderTest extends TestCase
 
     /**
      * @param  array<string, mixed>  $overrides
-     * @return array<string, mixed>
      */
-    private function draft(array $overrides = []): array
+    private function draft(array $overrides = []): TikTokDraft
     {
-        return array_merge([
+        return TikTokDraft::read(new ArrayReader(array_merge([
             'interest_terms' => ['Wine', 'Drink', 'Religion & Spirituality', 'Weinbar-Szene'],
             'video_interaction_terms' => ['Food & Drink'],
             'creator_interaction_terms' => ['Food & Drink', 'Nightlife & Parties'],
             'targeting_expansion' => ['enabled' => false, 'rationale' => 'Already broad.'],
             'rationale' => 'Wine lovers in Munich.',
-        ], $overrides);
+        ], $overrides)));
     }
 
     /**

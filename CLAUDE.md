@@ -30,7 +30,7 @@ php artisan serve & php artisan queue:work
 
 # Quality gates (CI runs all three)
 vendor/bin/pint --test                 # code style (Laravel preset); `vendor/bin/pint` to fix
-vendor/bin/phpstan analyse             # Larastan, level 8
+vendor/bin/phpstan analyse             # Larastan, level 9 with a shrinking baseline
 vendor/bin/phpunit                     # needs a PostgreSQL database `felt_test`
 ```
 
@@ -60,8 +60,9 @@ app/
   Targeting/       TargetingSpecBuilder, Meta/Google/LinkedIn/TikTokSpecBuilder, MetaInterestValidator,
                    LinkedInOptionValidator, TikTokOptionValidator, PlatformRecommender, SensitiveAttributeGuard,
                    SpecialAdCategory{Detector,Policy}, ReachChecker, PersonaOverlapAnalyzer, SpecSchemaValidator,
+                   Drafts/* (typed model draft per platform),
                    SpecDiffer (version comparison for the targeting tab and the diff API)
-  Support/         Region, Competitor, JsonSchemaValidator, RuntimeMode, SpecFormat
+  Support/         ArrayReader (typed reads from decoded JSON), Region, Competitor, JsonSchemaValidator, RuntimeMode, SpecFormat
 resources/prompts/ Prompt templates (system / `=== user ===` / user, `{{ var }}`)
 resources/schemas/ targeting-spec.v1/v2/v3.json, targeting-spec.v4.json (current), llm/*.json (structured output schemas)
 resources/views/   layouts, livewire/*, components/*, partials/head (favicons + theme bootstrap),
@@ -140,6 +141,7 @@ docs/PLAN.md       Architecture plan and decisions from phase 0
   `ConnectorServiceProvider`, test with `Http::fake()`.
 - New model call: prompt in `resources/prompts`, schema in `resources/schemas/llm`, responder in `FakeLlm`,
   call through `StructuredOutput` with the correct `DataClassification`.
+- Decoded JSON is read through `Support/ArrayReader` into a readonly DTO, not cast field by field.
 - Changing the spec format: bump `schema_version`, add a new schema file, keep old versions readable.
 - UI: Tailwind tokens in `resources/css/app.css` (paper/ink/felt-green, evidence colours). No external fonts.
   Dark mode re-points the same tokens under `html.dark`, so views use tokens, never raw colours (`text-white`
@@ -169,4 +171,6 @@ Out of scope for v0.5 (roadmap):
 - Creating audiences directly in ad accounts (including uploading the hashed lists through platform APIs)
 - Nextcloud export
 - Feedback loop from vigilo / Lodgely performance data
-- PHPStan level 9 (needs typed DTOs instead of spec arrays)
+- PHPStan level 9: in progress. New code must pass it; older errors sit in `phpstan-baseline.neon`, which only
+  shrinks (after fixing some: `vendor/bin/phpstan analyse --generate-baseline`). Model drafts are typed
+  (`Targeting/Drafts`); the platform blocks in the spec are next

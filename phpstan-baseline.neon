@@ -1,0 +1,2221 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Cannot access offset ''custom_audiences'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Audiences/CustomerAudiencePlanner.php
+
+		-
+			message: '#^Cannot access offset ''seed_source'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Audiences/CustomerAudiencePlanner.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 3
+			path: app/Audiences/CustomerAudiencePlanner.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 5
+			path: app/Audiences/CustomerAudiencePlanner.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: app/Audiences/HashedAudienceExporter.php
+
+		-
+			message: '#^Cannot access offset ''radius'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Connectors/Fake/FakeMetaTargeting.php
+
+		-
+			message: '#^Cannot access offset 0 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Connectors/Fake/FakeMetaTargeting.php
+
+		-
+			message: '#^Cannot cast mixed to float\.$#'
+			identifier: cast.double
+			count: 1
+			path: app/Connectors/Fake/FakeMetaTargeting.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: app/Connectors/Fake/FakeMetaTargeting.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: app/Connectors/Fake/FakeMetaTargeting.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 4
+			path: app/Connectors/Live/GoogleAdsKeywordPlanner.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 3
+			path: app/Connectors/Live/GoogleAdsKeywordPlanner.php
+
+		-
+			message: '#^Parameter \#2 \$metrics of method App\\Connectors\\Live\\GoogleAdsKeywordPlanner\:\:toIdea\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Connectors/Live/GoogleAdsKeywordPlanner.php
+
+		-
+			message: '#^Cannot access offset ''originalText'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Connectors/Live/GooglePlacesReviewsProvider.php
+
+		-
+			message: '#^Cannot access offset ''publishTime'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Connectors/Live/GooglePlacesReviewsProvider.php
+
+		-
+			message: '#^Cannot access offset ''rating'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Connectors/Live/GooglePlacesReviewsProvider.php
+
+		-
+			message: '#^Cannot access offset ''text'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 4
+			path: app/Connectors/Live/GooglePlacesReviewsProvider.php
+
+		-
+			message: '#^Cannot cast mixed to float\.$#'
+			identifier: cast.double
+			count: 1
+			path: app/Connectors/Live/GooglePlacesReviewsProvider.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: app/Connectors/Live/GooglePlacesReviewsProvider.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 2
+			path: app/Connectors/Live/GooglePlacesReviewsProvider.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 2
+			path: app/Connectors/Live/HttpWebsiteCrawler.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: app/Connectors/Live/LinkedInMarketingTargeting.php
+
+		-
+			message: '#^Cannot access offset ''ad_creative_bodies'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Connectors/Live/MetaAdLibrary.php
+
+		-
+			message: '#^Cannot access offset ''ad_creative_link_titles'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Connectors/Live/MetaAdLibrary.php
+
+		-
+			message: '#^Cannot access offset ''ad_delivery_start_time'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Connectors/Live/MetaAdLibrary.php
+
+		-
+			message: '#^Cannot access offset ''id'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Connectors/Live/MetaAdLibrary.php
+
+		-
+			message: '#^Cannot access offset ''page_name'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Connectors/Live/MetaAdLibrary.php
+
+		-
+			message: '#^Cannot access offset ''publisher_platforms'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Connectors/Live/MetaAdLibrary.php
+
+		-
+			message: '#^Cannot access offset 0 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: app/Connectors/Live/MetaAdLibrary.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 6
+			path: app/Connectors/Live/MetaAdLibrary.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''strval'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Connectors/Live/MetaAdLibrary.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 5
+			path: app/Connectors/Live/MetaMarketingTargeting.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 3
+			path: app/Connectors/Live/MetaMarketingTargeting.php
+
+		-
+			message: '#^Method App\\Connectors\\Live\\MetaMarketingTargeting\:\:get\(\) should return array\{data\: array\<int, array\<string, mixed\>\>\} but returns array\{data\: list\<mixed\>\}\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Connectors/Live/MetaMarketingTargeting.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''strval'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Connectors/Live/MetaMarketingTargeting.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: app/Connectors/Live/TikTokMarketingTargeting.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 3
+			path: app/Connectors/Live/TikTokMarketingTargeting.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 3
+			path: app/Console/Commands/CreateUser.php
+
+		-
+			message: '#^Cannot cast mixed to float\.$#'
+			identifier: cast.double
+			count: 5
+			path: app/Customers/CustomerAggregator.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: app/Customers/CustomerAggregator.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 4
+			path: app/Customers/CustomerAggregator.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\)\: non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Customers/CustomerAggregator.php
+
+		-
+			message: '#^Parameter \#1 \$field of static method App\\Customers\\CustomerAggregator\:\:describeField\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Customers/CustomerAggregator.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Customers/CustomerAggregator.php
+
+		-
+			message: '#^Cannot cast mixed to float\.$#'
+			identifier: cast.double
+			count: 2
+			path: app/Customers/SegmentModel.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''floatval'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Customers/SegmentModel.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''strval'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Customers/SegmentModel.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 7
+			path: app/Livewire/Projects/Form.php
+
+		-
+			message: '#^Parameter \#2 \$array of function implode expects array\<string\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Projects/Form.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: app/Livewire/Projects/Show.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: app/Livewire/Settings/ApiTokens.php
+
+		-
+			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Binary operation "\." between ''Customers like '' and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Binary operation "\." between ''Group of '' and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Binary operation "\." between ''Part of '' and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Binary operation "\." between ''Website addresses…'' and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Binary operation "\." between mixed and '' '' results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 4
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Binary operation "\." between non\-falsy\-string and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 6
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Cannot access offset ''description'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Cannot access offset ''headings'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Cannot access offset ''index'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 4
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Cannot access offset ''kind'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Cannot access offset ''name'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Cannot access offset ''share_of_customers'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Cannot access offset ''source_url'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Cannot access offset ''text'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Cannot access offset ''title'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Cannot access offset ''traits'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Cannot access offset ''type'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Cannot access offset ''url'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Cannot access offset int on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 14
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 24
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_slice expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(string\)\: array\{category\: ''demographics'', label\: ''Segment trait'', value\: string, rationale\: ''Aggregated customer segment\.'', source\: ''customer_data''\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Parameter \#1 \$value of function count expects array\|Countable, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Parameter \#2 \$array of function implode expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Parameter \#2 \$array of function implode expects array\<string\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Parameter \#2 \$array of function implode expects array\<string\>, list\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Parameter \#2 \$byKind of method App\\Llm\\Clients\\FakeLlm\:\:negativePersona\(\) expects array\<string, list\<array\<string, mixed\>\>\>, array\<string, list\<mixed\>\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function usort expects callable\(mixed, mixed\)\: int, Closure\(array, array\)\: int\<\-1, 1\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Parameter \#3 \$dimensions of method App\\Llm\\Clients\\FakeLlm\:\:negativePersona\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Parameter \#4 \$byKind of method App\\Llm\\Clients\\FakeLlm\:\:persona\(\) expects array\<string, list\<array\<string, mixed\>\>\>, array\<string, list\<mixed\>\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Parameter \$citations of class App\\Llm\\LlmResponse constructor expects list\<array\{url\: string, title\: string\}\>, list\<array\{url\: mixed, title\: mixed\}\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Llm/Clients/FakeLlm.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: app/Llm/Clients/LocalLlm.php
+
+		-
+			message: '#^Method App\\Llm\\StructuredOutput\:\:extractJson\(\) should return array\<string, mixed\>\|null but returns array\<mixed, mixed\>\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Llm/StructuredOutput.php
+
+		-
+			message: '#^Cannot access offset ''attributes'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Personas/PersonaGenerator.php
+
+		-
+			message: '#^Cannot access offset ''category'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Personas/PersonaGenerator.php
+
+		-
+			message: '#^Cannot access offset ''evidence_level'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Personas/PersonaGenerator.php
+
+		-
+			message: '#^Cannot access offset ''headline'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Personas/PersonaGenerator.php
+
+		-
+			message: '#^Cannot access offset ''label'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Personas/PersonaGenerator.php
+
+		-
+			message: '#^Cannot access offset ''name'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Personas/PersonaGenerator.php
+
+		-
+			message: '#^Cannot access offset ''rationale'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Personas/PersonaGenerator.php
+
+		-
+			message: '#^Cannot access offset ''signal_ids'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Personas/PersonaGenerator.php
+
+		-
+			message: '#^Cannot access offset ''summary'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Personas/PersonaGenerator.php
+
+		-
+			message: '#^Cannot access offset ''type'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Personas/PersonaGenerator.php
+
+		-
+			message: '#^Cannot access offset ''value'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Personas/PersonaGenerator.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 10
+			path: app/Personas/PersonaGenerator.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''intval'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Personas/PersonaGenerator.php
+
+		-
+			message: '#^Cannot access offset ''attributes'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Personas/PersonaRefiner.php
+
+		-
+			message: '#^Cannot access offset ''headline'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Personas/PersonaRefiner.php
+
+		-
+			message: '#^Cannot access offset ''name'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Personas/PersonaRefiner.php
+
+		-
+			message: '#^Cannot access offset ''persona_index'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: app/Personas/PersonaRefiner.php
+
+		-
+			message: '#^Cannot access offset ''segment_index'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: app/Personas/PersonaRefiner.php
+
+		-
+			message: '#^Cannot access offset ''source'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Personas/PersonaRefiner.php
+
+		-
+			message: '#^Cannot access offset ''summary'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Personas/PersonaRefiner.php
+
+		-
+			message: '#^Cannot access offset ''type'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Personas/PersonaRefiner.php
+
+		-
+			message: '#^Cannot cast mixed to float\.$#'
+			identifier: cast.double
+			count: 1
+			path: app/Personas/PersonaRefiner.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 6
+			path: app/Personas/PersonaRefiner.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 9
+			path: app/Personas/PersonaRefiner.php
+
+		-
+			message: '#^Parameter \#2 \$attribute of method App\\Personas\\PersonaRefiner\:\:addAttribute\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Personas/PersonaRefiner.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: app/Providers/ConnectorServiceProvider.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 22
+			path: app/Providers/ConnectorServiceProvider.php
+
+		-
+			message: '#^Cannot cast mixed to float\.$#'
+			identifier: cast.double
+			count: 1
+			path: app/Providers/LlmServiceProvider.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 5
+			path: app/Providers/LlmServiceProvider.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 7
+			path: app/Providers/LlmServiceProvider.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(bool\|float\|GMP\|int\|resource\|string\|null\)\: string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Research/Handlers/AdLibraryHandler.php
+
+		-
+			message: '#^Cannot access offset ''content'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Research/Handlers/WebResearchHandler.php
+
+		-
+			message: '#^Cannot access offset ''kind'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Research/Handlers/WebResearchHandler.php
+
+		-
+			message: '#^Cannot access offset ''source_url'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: app/Research/Handlers/WebResearchHandler.php
+
+		-
+			message: '#^Cannot access offset ''title'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Research/Handlers/WebResearchHandler.php
+
+		-
+			message: '#^Cannot access offset ''weight'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Research/Handlers/WebResearchHandler.php
+
+		-
+			message: '#^Cannot cast mixed to float\.$#'
+			identifier: cast.double
+			count: 1
+			path: app/Research/Handlers/WebResearchHandler.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: app/Research/Handlers/WebResearchHandler.php
+
+		-
+			message: '#^Parameter \#1 \$value of static method App\\Enums\\SignalKind\:\:from\(\) expects int\|string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Research/Handlers/WebResearchHandler.php
+
+		-
+			message: '#^Parameter \#3 \$title of method App\\Research\\SignalWriter\:\:write\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Research/Handlers/WebResearchHandler.php
+
+		-
+			message: '#^Parameter \#4 \$content of method App\\Research\\SignalWriter\:\:write\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Research/Handlers/WebResearchHandler.php
+
+		-
+			message: '#^Parameter \#5 \$sourceUrl of method App\\Research\\SignalWriter\:\:write\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Research/Handlers/WebResearchHandler.php
+
+		-
+			message: '#^Cannot access offset ''content'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Research/Handlers/WebsiteCrawlHandler.php
+
+		-
+			message: '#^Cannot access offset ''kind'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Research/Handlers/WebsiteCrawlHandler.php
+
+		-
+			message: '#^Cannot access offset ''source_url'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Research/Handlers/WebsiteCrawlHandler.php
+
+		-
+			message: '#^Cannot access offset ''title'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Research/Handlers/WebsiteCrawlHandler.php
+
+		-
+			message: '#^Cannot access offset ''weight'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Research/Handlers/WebsiteCrawlHandler.php
+
+		-
+			message: '#^Cannot cast mixed to float\.$#'
+			identifier: cast.double
+			count: 1
+			path: app/Research/Handlers/WebsiteCrawlHandler.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: app/Research/Handlers/WebsiteCrawlHandler.php
+
+		-
+			message: '#^Parameter \#1 \$value of static method App\\Enums\\SignalKind\:\:from\(\) expects int\|string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Research/Handlers/WebsiteCrawlHandler.php
+
+		-
+			message: '#^Parameter \#3 \$title of method App\\Research\\SignalWriter\:\:write\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Research/Handlers/WebsiteCrawlHandler.php
+
+		-
+			message: '#^Parameter \#4 \$content of method App\\Research\\SignalWriter\:\:write\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Research/Handlers/WebsiteCrawlHandler.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 2
+			path: app/Support/Competitor.php
+
+		-
+			message: '#^Parameter \#2 \$schema of method Opis\\JsonSchema\\Validator\:\:validate\(\) expects bool\|object\|string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Support/JsonSchemaValidator.php
+
+		-
+			message: '#^Cannot cast mixed to float\.$#'
+			identifier: cast.double
+			count: 2
+			path: app/Support/Region.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: app/Support/Region.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 3
+			path: app/Support/Region.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''strval'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Support/Region.php
+
+		-
+			message: '#^Binary operation "\." between mixed and ''–'' results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: app/Support/SpecFormat.php
+
+		-
+			message: '#^Binary operation "\." between non\-falsy\-string and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: app/Support/SpecFormat.php
+
+		-
+			message: '#^Parameter \#1 \$n of static method App\\Support\\SpecFormat\:\:people\(\) expects float\|int\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Support/SpecFormat.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: app/Targeting/GoogleSpecBuilder.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: app/Targeting/LinkedInSpecBuilder.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 2
+			path: app/Targeting/LinkedInSpecBuilder.php
+
+		-
+			message: '#^Cannot access offset ''behaviors'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Targeting/MetaInterestValidator.php
+
+		-
+			message: '#^Cannot access offset ''interests'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Targeting/MetaInterestValidator.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: app/Targeting/MetaSpecBuilder.php
+
+		-
+			message: '#^Binary operation "\-" between mixed and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 2
+			path: app/Targeting/PersonaOverlapAnalyzer.php
+
+		-
+			message: '#^Cannot access offset ''age_max'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 4
+			path: app/Targeting/PersonaOverlapAnalyzer.php
+
+		-
+			message: '#^Cannot access offset ''age_min'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 4
+			path: app/Targeting/PersonaOverlapAnalyzer.php
+
+		-
+			message: '#^Cannot cast mixed to float\.$#'
+			identifier: cast.double
+			count: 1
+			path: app/Targeting/PersonaOverlapAnalyzer.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: app/Targeting/PersonaOverlapAnalyzer.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''strval'' given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Targeting/PersonaOverlapAnalyzer.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Targeting/PersonaOverlapAnalyzer.php
+
+		-
+			message: '#^Parameter \#3 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Targeting/PersonaOverlapAnalyzer.php
+
+		-
+			message: '#^Cannot access offset ''behaviors'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Targeting/ReachChecker.php
+
+		-
+			message: '#^Cannot access offset ''countries'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Targeting/ReachChecker.php
+
+		-
+			message: '#^Cannot access offset ''custom_locations'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Targeting/ReachChecker.php
+
+		-
+			message: '#^Cannot access offset ''interests'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Targeting/ReachChecker.php
+
+		-
+			message: '#^Cannot access offset ''zips'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Targeting/ReachChecker.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\)\: array\{id\: mixed, name\: mixed\} given\.$#'
+			identifier: argument.type
+			count: 4
+			path: app/Targeting/ReachChecker.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\)\: array\{key\: mixed\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Targeting/ReachChecker.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\)\: array\{latitude\: mixed, longitude\: mixed, radius\: mixed, distance_unit\: mixed\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Targeting/ReachChecker.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\)\: int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Targeting/ReachChecker.php
+
+		-
+			message: '#^Parameter \#2 \$array of function array_map expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 7
+			path: app/Targeting/ReachChecker.php
+
+		-
+			message: '#^Parameter \#1 \$value of function count expects array\|Countable, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Targeting/SpecDiffer.php
+
+		-
+			message: '#^Parameter \#1 \$linkedin of static method App\\Targeting\\LinkedInOptionValidator\:\:assertAllValidated\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Targeting/SpecSchemaValidator.php
+
+		-
+			message: '#^Parameter \#1 \$meta of static method App\\Targeting\\MetaInterestValidator\:\:assertAllValidated\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Targeting/SpecSchemaValidator.php
+
+		-
+			message: '#^Parameter \#1 \$tiktok of static method App\\Targeting\\TikTokOptionValidator\:\:assertAllValidated\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Targeting/SpecSchemaValidator.php
+
+		-
+			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: app/Targeting/SpecialAdCategoryPolicy.php
+
+		-
+			message: '#^Cannot access offset ''behaviors'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: app/Targeting/SpecialAdCategoryPolicy.php
+
+		-
+			message: '#^Cannot access offset ''custom_locations'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Targeting/SpecialAdCategoryPolicy.php
+
+		-
+			message: '#^Cannot access offset ''interests'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: app/Targeting/SpecialAdCategoryPolicy.php
+
+		-
+			message: '#^Cannot access offset ''name'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Targeting/SpecialAdCategoryPolicy.php
+
+		-
+			message: '#^Cannot access offset ''radius'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: app/Targeting/SpecialAdCategoryPolicy.php
+
+		-
+			message: '#^Cannot access offset ''zips'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Targeting/SpecialAdCategoryPolicy.php
+
+		-
+			message: '#^Cannot access offset mixed on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Targeting/SpecialAdCategoryPolicy.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_unique expects an array of values castable to string, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Targeting/SpecialAdCategoryPolicy.php
+
+		-
+			message: '#^Parameter \#1 \.\.\.\$arrays of function array_merge expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Targeting/SpecialAdCategoryPolicy.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Targeting/SpecialAdCategoryPolicy.php
+
+		-
+			message: '#^Parameter \#3 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Targeting/SpecialAdCategoryPolicy.php
+
+		-
+			message: '#^Binary operation "\." between '' '' and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Cannot access an offset on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Cannot access offset ''interests'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Cannot access offset ''negative_keywords'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Cannot access offset ''seed_source'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Cannot access offset ''text'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Cannot cast mixed to float\.$#'
+			identifier: cast.double
+			count: 1
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 4
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Method App\\Targeting\\TargetingSpecBuilder\:\:mergeNegatives\(\) should return list\<array\{text\: string, match_type\: string\}\> but returns list\<mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_column expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\)\: non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Parameter \#1 \$google of method App\\Targeting\\TargetingSpecBuilder\:\:mergeNegatives\(\) expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Parameter \#1 \$linkedin of method App\\Targeting\\LinkedInSpecBuilder\:\:applyExclusions\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Parameter \#1 \$meta of method App\\Targeting\\TargetingSpecBuilder\:\:applyExclusions\(\) expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Parameter \#1 \$tiktok of method App\\Targeting\\TikTokSpecBuilder\:\:applyCategories\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Parameter \#1 \$value of static method App\\Enums\\DataClassification\:\:from\(\) expects int\|string, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Parameter \#1 \.\.\.\$arrays of function array_merge expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Parameter \#2 \$array of function implode expects array\<string\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$arrays of function array_merge expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Possibly invalid array key type mixed\.$#'
+			identifier: offsetAccess.invalidOffset
+			count: 1
+			path: app/Targeting/TargetingSpecBuilder.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: app/Targeting/TargetingSpecWriter.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: app/Targeting/TargetingSpecWriter.php
+
+		-
+			message: '#^Cannot access offset ''custom_audiences'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Targeting/TikTokSpecBuilder.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 3
+			path: app/Targeting/TikTokSpecBuilder.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: app/Targeting/TikTokSpecBuilder.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_unique expects an array of values castable to string, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Targeting/TikTokSpecBuilder.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''strval'' given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Targeting/TikTokSpecBuilder.php
+
+		-
+			message: '#^Cannot access offset ''dimensions'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Feature/ApiTest.php
+
+		-
+			message: '#^Cannot access offset ''ticket_size'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Feature/ApiTest.php
+
+		-
+			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: tests/Feature/ConfidentialDataTest.php
+
+		-
+			message: '#^Cannot access offset ''classification'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/ConfidentialDataTest.php
+
+		-
+			message: '#^Cannot access offset ''name'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/ConfidentialDataTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_column expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 3
+			path: tests/Feature/ConfidentialDataTest.php
+
+		-
+			message: '#^Parameter \#3 \$message of method PHPUnit\\Framework\\Assert\:\:assertSame\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/ConfidentialDataTest.php
+
+		-
+			message: '#^Cannot access offset ''below_minimum'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/CustomerImportTest.php
+
+		-
+			message: '#^Cannot access offset ''classification'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/CustomerImportTest.php
+
+		-
+			message: '#^Cannot access offset ''estimated_seed_size'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Feature/CustomerImportTest.php
+
+		-
+			message: '#^Cannot access offset ''lookalikes'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 4
+			path: tests/Feature/CustomerImportTest.php
+
+		-
+			message: '#^Cannot access offset ''min_size'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/CustomerImportTest.php
+
+		-
+			message: '#^Cannot access offset ''persona_ids'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/CustomerImportTest.php
+
+		-
+			message: '#^Cannot access offset ''seed_source'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/CustomerImportTest.php
+
+		-
+			message: '#^Cannot access offset 0 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 5
+			path: tests/Feature/CustomerImportTest.php
+
+		-
+			message: '#^Cannot access offset 2 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/CustomerImportTest.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: tests/Feature/CustomerImportTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_column expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 4
+			path: tests/Feature/CustomerImportTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertContains\(\) expects iterable, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/CustomerImportTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/CustomerImportTest.php
+
+		-
+			message: '#^Parameter \#1 \$expectedCount of method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects int, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: tests/Feature/CustomerListExportTest.php
+
+		-
+			message: '#^Binary operation "\." between ''felt '' and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Feature/LandingTest.php
+
+		-
+			message: '#^Binary operation "\." between ''href\="'' and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Feature/LandingTest.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: tests/Feature/LandingTest.php
+
+		-
+			message: '#^Parameter \#1 \$value of method Illuminate\\Testing\\TestResponse\<Symfony\\Component\\HttpFoundation\\Response\>\:\:assertSee\(\) expects list\<string\>\|string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/LandingTest.php
+
+		-
+			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 3
+			path: tests/Feature/LinkedInTargetingTest.php
+
+		-
+			message: '#^Cannot access offset ''exclusion_contributions'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/LinkedInTargetingTest.php
+
+		-
+			message: '#^Cannot access offset ''linkedin'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Feature/LinkedInTargetingTest.php
+
+		-
+			message: '#^Cannot access offset ''primary_platform'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Feature/LinkedInTargetingTest.php
+
+		-
+			message: '#^Cannot access offset ''total'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/LinkedInTargetingTest.php
+
+		-
+			message: '#^Cannot access offset ''urn'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/LinkedInTargetingTest.php
+
+		-
+			message: '#^Cannot access property \$value on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: tests/Feature/LinkedInTargetingTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_column expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 5
+			path: tests/Feature/LinkedInTargetingTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_filter expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 4
+			path: tests/Feature/LinkedInTargetingTest.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(mixed\)\: bool\)\|null, Closure\(array\)\: bool given\.$#'
+			identifier: argument.type
+			count: 4
+			path: tests/Feature/LinkedInTargetingTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/LinkedInTargetingTest.php
+
+		-
+			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 3
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Cannot access offset ''age_min'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Cannot access offset ''behaviors'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Cannot access offset ''custom_audiences'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Cannot access offset ''dimensions'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Cannot access offset ''exclusions'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Cannot access offset ''genders'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Cannot access offset ''id'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Cannot access offset ''interests'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Cannot access offset ''is_negative'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Cannot access offset ''lookalikes'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Cannot access offset ''meta'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Cannot access offset ''name'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Cannot access offset ''spec_version'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Cannot access offset ''ticket_size'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Cannot access offset ''type'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Cannot access offset ''uses_fakes'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Cannot access property \$value on mixed\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_column expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_filter expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Parameter \#1 \$meta of static method App\\Targeting\\MetaInterestValidator\:\:assertAllValidated\(\) expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Parameter \#1 \.\.\.\$arrays of function array_merge expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(mixed\)\: bool\)\|null, Closure\(array\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Parameter \#2 \$string of method PHPUnit\\Framework\\Assert\:\:assertStringStartsWith\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$arrays of function array_merge expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Parameter \#3 \$message of method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/ProjectFlowTest.php
+
+		-
+			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 3
+			path: tests/Feature/TikTokTargetingTest.php
+
+		-
+			message: '#^Cannot access offset ''categories'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Feature/TikTokTargetingTest.php
+
+		-
+			message: '#^Cannot access offset ''connectors'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/TikTokTargetingTest.php
+
+		-
+			message: '#^Cannot access offset ''enabled'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/TikTokTargetingTest.php
+
+		-
+			message: '#^Cannot access offset ''id'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/TikTokTargetingTest.php
+
+		-
+			message: '#^Cannot access offset ''status'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/TikTokTargetingTest.php
+
+		-
+			message: '#^Cannot access offset ''tiktok'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Feature/TikTokTargetingTest.php
+
+		-
+			message: '#^Cannot access offset ''tiktok_targeting'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/TikTokTargetingTest.php
+
+		-
+			message: '#^Cannot access offset ''upper'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/TikTokTargetingTest.php
+
+		-
+			message: '#^Cannot access offset ''user_actions'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/TikTokTargetingTest.php
+
+		-
+			message: '#^Cannot access property \$value on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: tests/Feature/TikTokTargetingTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_column expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 5
+			path: tests/Feature/TikTokTargetingTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_filter expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 3
+			path: tests/Feature/TikTokTargetingTest.php
+
+		-
+			message: '#^Parameter \#1 \.\.\.\$arrays of function array_merge expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/TikTokTargetingTest.php
+
+		-
+			message: '#^Parameter \#2 \$array of function implode expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: tests/Feature/TikTokTargetingTest.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(mixed\)\: bool\)\|null, Closure\(array\)\: bool given\.$#'
+			identifier: argument.type
+			count: 3
+			path: tests/Feature/TikTokTargetingTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertContains\(\) expects iterable, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/TikTokTargetingTest.php
+
+		-
+			message: '#^Parameter \#2 \$string of method PHPUnit\\Framework\\Assert\:\:assertStringStartsWith\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/TikTokTargetingTest.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$arrays of function array_merge expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/TikTokTargetingTest.php
+
+		-
+			message: '#^Parameter \#3 \.\.\.\$arrays of function array_merge expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/TikTokTargetingTest.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\Customers\\SegmentModel\:\:fromArray\(\) expects array\<mixed\>\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Unit/CustomerDataTest.php
+
+		-
+			message: '#^Parameter \#1 \.\.\.\$arrays of function array_merge expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Unit/CustomerDataTest.php
+
+		-
+			message: '#^Parameter \#2 \$array of function implode expects array\<string\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Unit/CustomerDataTest.php
+
+		-
+			message: '#^Cannot access offset ''members'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/GoogleSpecBuilderTest.php
+
+		-
+			message: '#^Cannot access offset 0 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/GoogleSpecBuilderTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_column expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 3
+			path: tests/Unit/GoogleSpecBuilderTest.php
+
+		-
+			message: '#^Cannot access offset 0 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/LinkedInSpecBuilderTest.php
+
+		-
+			message: '#^Cannot access property \$value on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: tests/Unit/LinkedInSpecBuilderTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_column expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 11
+			path: tests/Unit/LinkedInSpecBuilderTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Unit/LinkedInSpecBuilderTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Unit/LinkedInSpecBuilderTest.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: tests/Unit/MetaAdLibraryTest.php
+
+		-
+			message: '#^Cannot access an offset on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Unit/SpecDifferTest.php
+
+		-
+			message: '#^Cannot access offset ''age_min'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/SpecDifferTest.php
+
+		-
+			message: '#^Cannot access offset ''campaign_goal'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/SpecDifferTest.php
+
+		-
+			message: '#^Cannot access offset ''dimensions'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/SpecDifferTest.php
+
+		-
+			message: '#^Cannot access offset ''google'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Unit/SpecDifferTest.php
+
+		-
+			message: '#^Cannot access offset ''id'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Unit/SpecDifferTest.php
+
+		-
+			message: '#^Cannot access offset ''interests'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/SpecDifferTest.php
+
+		-
+			message: '#^Cannot access offset ''label'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/SpecDifferTest.php
+
+		-
+			message: '#^Cannot access offset ''linkedin'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Unit/SpecDifferTest.php
+
+		-
+			message: '#^Cannot access offset ''meta'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Unit/SpecDifferTest.php
+
+		-
+			message: '#^Cannot access offset ''name'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/SpecDifferTest.php
+
+		-
+			message: '#^Cannot access offset ''reach_estimate'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/SpecDifferTest.php
+
+		-
+			message: '#^Cannot access offset ''tiktok'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Unit/SpecDifferTest.php
+
+		-
+			message: '#^Cannot access offset 0 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 11
+			path: tests/Unit/SpecDifferTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_column expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 3
+			path: tests/Unit/SpecDifferTest.php
+
+		-
+			message: '#^Parameter \#1 \$changes of static method Tests\\Unit\\SpecDifferTest\:\:change\(\) expects list\<array\<string, mixed\>\>, mixed given\.$#'
+			identifier: argument.type
+			count: 17
+			path: tests/Unit/SpecDifferTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
+			identifier: argument.type
+			count: 3
+			path: tests/Unit/SpecDifferTest.php
+
+		-
+			message: '#^Cannot access an offset on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/SpecSchemaValidatorTest.php
+
+		-
+			message: '#^Cannot access offset ''age_groups'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/SpecSchemaValidatorTest.php
+
+		-
+			message: '#^Cannot access offset ''exclusions'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/SpecSchemaValidatorTest.php
+
+		-
+			message: '#^Cannot access offset ''id'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/SpecSchemaValidatorTest.php
+
+		-
+			message: '#^Cannot access offset ''interests'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Unit/SpecSchemaValidatorTest.php
+
+		-
+			message: '#^Cannot access offset ''is_negative'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/SpecSchemaValidatorTest.php
+
+		-
+			message: '#^Cannot access offset ''linkedin'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 4
+			path: tests/Unit/SpecSchemaValidatorTest.php
+
+		-
+			message: '#^Cannot access offset ''meta'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Unit/SpecSchemaValidatorTest.php
+
+		-
+			message: '#^Cannot access offset ''primary_platform'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Unit/SpecSchemaValidatorTest.php
+
+		-
+			message: '#^Cannot access offset ''tiktok'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Unit/SpecSchemaValidatorTest.php
+
+		-
+			message: '#^Cannot access offset ''type'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/SpecSchemaValidatorTest.php
+
+		-
+			message: '#^Cannot access offset ''validated'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/SpecSchemaValidatorTest.php
+
+		-
+			message: '#^Cannot access offset 0 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 13
+			path: tests/Unit/SpecSchemaValidatorTest.php
+
+		-
+			message: '#^Parameter \#1 \$meta of static method App\\Targeting\\MetaInterestValidator\:\:assertAllValidated\(\) expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: tests/Unit/SpecSchemaValidatorTest.php
+
+		-
+			message: '#^Cannot access offset ''age_max'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/SpecialAdCategoryTest.php
+
+		-
+			message: '#^Cannot access offset ''age_min'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/SpecialAdCategoryTest.php
+
+		-
+			message: '#^Cannot access offset ''custom_locations'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Unit/SpecialAdCategoryTest.php
+
+		-
+			message: '#^Cannot access offset ''exclusions'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/SpecialAdCategoryTest.php
+
+		-
+			message: '#^Cannot access offset ''genders'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/SpecialAdCategoryTest.php
+
+		-
+			message: '#^Cannot access offset ''geo_locations'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/SpecialAdCategoryTest.php
+
+		-
+			message: '#^Cannot access offset ''interests'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Unit/SpecialAdCategoryTest.php
+
+		-
+			message: '#^Cannot access offset ''lookalikes'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/SpecialAdCategoryTest.php
+
+		-
+			message: '#^Cannot access offset ''meta'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Unit/SpecialAdCategoryTest.php
+
+		-
+			message: '#^Cannot access offset ''radius'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/SpecialAdCategoryTest.php
+
+		-
+			message: '#^Cannot access offset ''zips'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Unit/SpecialAdCategoryTest.php
+
+		-
+			message: '#^Cannot access offset 0 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Unit/SpecialAdCategoryTest.php
+
+		-
+			message: '#^Parameter \#1 \$meta of method App\\Targeting\\SpecialAdCategoryPolicy\:\:apply\(\) expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: tests/Unit/SpecialAdCategoryTest.php
+
+		-
+			message: '#^Cannot access offset ''title'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Unit/StructuredOutputTest.php
+
+		-
+			message: '#^Cannot access offset 0 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Unit/StructuredOutputTest.php
+
+		-
+			message: '#^Cannot access offset ''action_period'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/TikTokMarketingTargetingTest.php
+
+		-
+			message: '#^Cannot access offset ''action_scene'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/TikTokMarketingTargetingTest.php
+
+		-
+			message: '#^Cannot access offset ''creator_user_actions'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Unit/TikTokMarketingTargetingTest.php
+
+		-
+			message: '#^Cannot access offset 0 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Unit/TikTokMarketingTargetingTest.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: tests/Unit/TikTokMarketingTargetingTest.php
+
+		-
+			message: '#^Cannot access offset ''categories'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 5
+			path: tests/Unit/TikTokSpecBuilderTest.php
+
+		-
+			message: '#^Cannot access offset ''id'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Unit/TikTokSpecBuilderTest.php
+
+		-
+			message: '#^Cannot access offset 0 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 4
+			path: tests/Unit/TikTokSpecBuilderTest.php
+
+		-
+			message: '#^Cannot access property \$value on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: tests/Unit/TikTokSpecBuilderTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_column expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 11
+			path: tests/Unit/TikTokSpecBuilderTest.php
+
+		-
+			message: '#^Parameter \#2 \$array of function implode expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Unit/TikTokSpecBuilderTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: tests/Unit/TikTokSpecBuilderTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: tests/Unit/TikTokSpecBuilderTest.php
