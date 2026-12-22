@@ -14,12 +14,15 @@ use App\Enums\WarningSeverity;
 use App\Models\Persona;
 use App\Models\Project;
 use App\Support\Region;
+use App\Targeting\Blocks\MetaBlock;
 use App\Targeting\Drafts\MetaDraft;
 
 /**
  * Turns a model draft into a Meta block with validated interests, locations and locales.
  *
  * @phpstan-import-type LookalikeDraft from MetaDraft
+ * @phpstan-import-type GeoLocations from MetaBlock
+ * @phpstan-import-type ValidatedOption from MetaInterestValidator
  */
 final class MetaSpecBuilder
 {
@@ -35,10 +38,7 @@ final class MetaSpecBuilder
         private readonly CustomerAudiencePlanner $audiences,
     ) {}
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function build(Project $project, Persona $persona, MetaDraft $draft, WarningBag $warnings): array
+    public function build(Project $project, Persona $persona, MetaDraft $draft, WarningBag $warnings): MetaBlock
     {
         $interests = $this->validated($draft->interestTerms, 'interests', $persona, $warnings);
         $behaviors = $this->validated($draft->behaviorTerms, 'behaviors', $persona, $warnings);
@@ -55,7 +55,7 @@ final class MetaSpecBuilder
         }
 
         $lookalikes = [];
-        $minSeed = (int) config('felt.lookalike_min_seed_size');
+        $minSeed = config()->integer('felt.lookalike_min_seed_size');
         foreach ($this->lookalikeDrafts($project, $persona, $draft->lookalikes) as $lookalike) {
             $tooSmall = $lookalike['estimated_seed_size'] < $minSeed;
             if ($tooSmall) {
@@ -76,27 +76,25 @@ final class MetaSpecBuilder
             ];
         }
 
-        return [
-            'age_min' => $ageMin,
-            'age_max' => $ageMax,
-            'genders' => array_values(array_unique($genders)),
-            'gender_rationale' => $draft->genderRationale,
-            'geo_locations' => $this->geoLocations($project),
-            'locales' => $this->locales($project->language),
-            'interests' => $interests,
-            'behaviors' => $behaviors,
-            'exclusions' => [
+        return new MetaBlock(
+            ageMin: $ageMin,
+            ageMax: $ageMax,
+            genders: array_values(array_unique($genders)),
+            genderRationale: $draft->genderRationale,
+            geoLocations: $this->geoLocations($project),
+            locales: $this->locales($project->language),
+            interests: $interests,
+            behaviors: $behaviors,
+            exclusions: [
                 'interests' => $excluded,
                 'behaviors' => [],
                 'custom_audiences' => $this->customAudienceExclusions($project, $persona),
             ],
-            'placements' => $draft->placements,
-            'audience_strategy' => $draft->audienceStrategy,
-            'custom_audience_seeds' => $draft->customAudienceSeeds,
-            'lookalikes' => $lookalikes,
-            'reach_estimate' => ['lower' => null, 'upper' => null, 'status' => 'unavailable'],
-            'restrictions_applied' => [],
-        ];
+            placements: $draft->placements,
+            audienceStrategy: $draft->audienceStrategy,
+            customAudienceSeeds: $draft->customAudienceSeeds,
+            lookalikes: $lookalikes,
+        );
     }
 
     /**
@@ -165,7 +163,7 @@ final class MetaSpecBuilder
      *
      * @param  list<string>  $terms
      * @param  'interests'|'behaviors'  $type
-     * @return list<array<string, mixed>>
+     * @return list<ValidatedOption>
      */
     public function validated(array $terms, string $type, Persona $persona, WarningBag $warnings): array
     {
@@ -205,7 +203,7 @@ final class MetaSpecBuilder
     }
 
     /**
-     * @return array{countries: list<string>, custom_locations: list<array<string, mixed>>, zips: list<array{key: string, name: string}>, unresolved: list<string>}
+     * @return GeoLocations
      */
     private function geoLocations(Project $project): array
     {

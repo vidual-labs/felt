@@ -245,7 +245,7 @@ Out of scope for v0.1, and where those items stand now:
 | LinkedIn | Done in v0.3 for B2B/B2G and recruiting (spec schema 2.0.0) |
 | Hashed custom audience upload | Done in v0.4 as hashed files to download for Meta, Google and LinkedIn (spec schema 3.0.0, `custom_audiences`); TikTok files since v0.5 |
 | TikTok targeting | Done in v0.5 for B2C, B2B2C, non-profit and recruiting, as a secondary platform (spec schema 4.0.0); live connector not yet verified against a live account |
-| PHPStan level 9 (needs typed DTOs instead of spec arrays) | **In progress**: enforced for new code, older errors in `phpstan-baseline.neon`; model drafts and the Google block are typed, the other platform blocks follow one by one |
+| PHPStan level 9 (needs typed DTOs instead of spec arrays) | **In progress**: enforced for new code, older errors in `phpstan-baseline.neon`; model drafts and the Meta and Google blocks are typed, LinkedIn and TikTok follow |
 | Creating audiences in ad accounts (including uploading the hashed lists through the platform APIs) | Open, not yet prioritised |
 | Nextcloud export | Open, not yet prioritised |
 | Feedback loop from vigilo / Lodgely performance data | Open, not yet prioritised |

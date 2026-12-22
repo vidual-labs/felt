@@ -70,8 +70,11 @@ final class TargetingSpecBuilder
         $primary = $this->platforms->primary($project, $withLinkedIn);
         $personas = $project->personas()->with('personaAttributes')->get();
 
+        // All by persona id.
         $specPersonas = [];
-        $googleBlocks = []; // by position in $specPersonas
+        $classifications = [];
+        $metaBlocks = [];
+        $googleBlocks = [];
         $contributions = ['meta_interests' => [], 'meta_behaviors' => [], 'google_negative_keywords' => [], 'linkedin' => []];
         // Exclusions drawn from a briefing-enriched negative persona are confidential-derived, too.
         $contributionClassification = DataClassification::Public;
@@ -80,6 +83,8 @@ final class TargetingSpecBuilder
             $classification = DataClassification::highest(
                 ...$persona->personaAttributes->map(static fn (PersonaAttribute $a): DataClassification => $a->classification)->all(),
             );
+
+            $classifications[$persona->public_id] = $classification;
 
             // Personas enriched from the confidential briefing are drafted by the local model only.
             $draft = TargetingDraft::fromArray($this->llm->generate('targeting_draft', [
@@ -104,7 +109,7 @@ final class TargetingSpecBuilder
                     $contributionClassification = DataClassification::highest($contributionClassification, $classification);
                 }
 
-                $specPersonas[] = $this->personaEntry($persona, $classification, null, null, null, null, null, [
+                $specPersonas[$persona->public_id] = $this->personaEntry($persona, $classification, null, null, null, null, null, [
                     'meta_interests' => $interests,
                     'meta_behaviors' => [],
                     'google_negative_keywords' => $negatives,
@@ -116,12 +121,13 @@ final class TargetingSpecBuilder
 
             $meta = $this->meta->build($project, $persona, $draft->meta, $warnings);
             $google = $this->google->build($project, $persona, $draft->google, $warnings);
-            $googleBlocks[count($specPersonas)] = $google;
-            $specPersonas[] = $this->personaEntry(
+            $metaBlocks[$persona->public_id] = $meta;
+            $googleBlocks[$persona->public_id] = $google;
+            $specPersonas[$persona->public_id] = $this->personaEntry(
                 $persona,
                 $classification,
                 $primary,
-                $meta,
+                $meta->toArray(),
                 $google->toArray(),
                 $linkedInDraft !== null ? $this->linkedIn->build($project, $persona, $linkedInDraft, $warnings) : null,
                 // Without a TikTok draft the block still gets locations, language, age and gender (broad targeting).
@@ -134,50 +140,43 @@ final class TargetingSpecBuilder
             }
         }
 
-        foreach ($specPersonas as $i => $entry) {
-            if ($entry['is_negative']) {
-                continue;
+        $targeted = [];
+        foreach ($personas as $persona) {
+            $id = $persona->public_id;
+            if (! isset($metaBlocks[$id], $googleBlocks[$id])) {
+                continue; // the negative persona is not targeted
             }
-            $persona = $personas->firstWhere('public_id', $entry['id']);
+            $entry = $specPersonas[$id];
             if (is_array($entry['linkedin'])) {
                 $entry['linkedin'] = $this->linkedIn->applyExclusions($entry['linkedin'], $contributions['linkedin']);
-                if ($contributions['linkedin'] !== []) {
-                    $entry['classification'] = DataClassification::highest(DataClassification::from($entry['classification']), $contributionClassification)->value;
-                }
-                if ($persona instanceof Persona) {
-                    $entry['linkedin']['audience_count'] = $this->linkedIn->checkAudience($project, $persona, $entry['linkedin'], $warnings);
-                }
+                $entry['linkedin']['audience_count'] = $this->linkedIn->checkAudience($project, $persona, $entry['linkedin'], $warnings);
             }
             if (is_array($entry['tiktok'])) {
                 $entry['tiktok'] = $this->tikTok->applyCategories($entry['tiktok'], $categories);
-                if ($persona instanceof Persona) {
-                    $entry['tiktok']['audience_size'] = $this->tikTok->checkAudience($project, $persona, $entry['tiktok'], $warnings);
-                }
+                $entry['tiktok']['audience_size'] = $this->tikTok->checkAudience($project, $persona, $entry['tiktok'], $warnings);
             }
-            $google = $googleBlocks[$i] ?? null;
-            if ($entry['meta'] === null || $google === null) {
-                $specPersonas[$i] = $entry;
 
-                continue;
-            }
-            $entry['meta'] = $this->applyExclusions($entry['meta'], $contributions['meta_interests']);
-            $entry['google'] = $google->withNegativeKeywords($contributions['google_negative_keywords'])->toArray();
-            $entry['meta'] = $this->policy->apply($entry['meta'], $categories);
-            $entry['classification'] = DataClassification::highest(DataClassification::from($entry['classification']), $contributionClassification)->value;
+            $google = $googleBlocks[$id]->withNegativeKeywords($contributions['google_negative_keywords']);
+            $meta = $this->policy->apply($metaBlocks[$id]->withExcludedInterests($contributions['meta_interests']), $categories);
+            $meta = $meta->with(reachEstimate: $this->reach->check($project, $persona, $meta, $warnings));
+            $metaBlocks[$id] = $meta;
+
+            $classification = DataClassification::highest($classifications[$id], $contributionClassification);
             // A lookalike seed sized from the imported customer data is confidential-derived as well.
-            foreach ((array) $entry['meta']['lookalikes'] as $lookalike) {
-                if (str_contains((string) $lookalike['seed_source'], 'imported customer data')) {
-                    $entry['classification'] = DataClassification::ClientConfidential->value;
+            foreach ($meta->lookalikes as $lookalike) {
+                if (str_contains($lookalike['seed_source'], 'imported customer data')) {
+                    $classification = DataClassification::ClientConfidential;
                 }
             }
 
-            if ($persona instanceof Persona) {
-                $entry['meta']['reach_estimate'] = $this->reach->check($project, $persona, $entry['meta'], $warnings);
-            }
-            $specPersonas[$i] = $entry;
+            $entry['classification'] = $classification->value;
+            $entry['meta'] = $meta->toArray();
+            $entry['google'] = $google->toArray();
+            $specPersonas[$id] = $entry;
+            $targeted[] = ['id' => $id, 'name' => $persona->name, 'meta' => $meta, 'google' => $google];
         }
 
-        $this->overlap->analyze($specPersonas, $warnings);
+        $this->overlap->analyze($targeted, $warnings);
 
         $spec = [
             'schema_version' => (string) config('felt.spec_schema_version'),
@@ -194,8 +193,8 @@ final class TargetingSpecBuilder
                 'dimensions' => $project->dimensions(),
             ],
             'special_ad_categories' => array_map(static fn (SpecialAdCategory $c): string => $c->value, $categories),
-            'personas' => $specPersonas,
-            'custom_audiences' => $this->audiences->specBlock($project, $specPersonas, $withLinkedIn, $withTikTok, $categories, $warnings),
+            'personas' => array_values($specPersonas),
+            'custom_audiences' => $this->audiences->specBlock($project, array_keys($specPersonas), $metaBlocks, $withLinkedIn, $withTikTok, $categories, $warnings),
             'warnings' => [],
         ];
 
@@ -228,28 +227,6 @@ final class TargetingSpecBuilder
             'tiktok' => $tiktok,
             'exclusion_contributions' => $contributions,
         ];
-    }
-
-    /**
-     * Add the negative persona's validated exclusions, never excluding what the persona targets.
-     *
-     * @param  array<string, mixed>  $meta
-     * @param  list<array<string, mixed>>  $exclusions
-     * @return array<string, mixed>
-     */
-    private function applyExclusions(array $meta, array $exclusions): array
-    {
-        $targeted = array_column(array_merge($meta['interests'], $meta['behaviors']), 'id');
-        $existing = array_column($meta['exclusions']['interests'], 'id');
-
-        foreach ($exclusions as $item) {
-            if (! in_array($item['id'], $targeted, true) && ! in_array($item['id'], $existing, true)) {
-                $meta['exclusions']['interests'][] = $item;
-                $existing[] = $item['id'];
-            }
-        }
-
-        return $meta;
     }
 
     /**
