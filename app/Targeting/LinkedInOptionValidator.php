@@ -14,6 +14,8 @@ use App\Connectors\Data\LinkedInEntity;
  * full list, searched facets (titles, skills) through typeahead. An exact name is kept, otherwise the closest
  * real entity above MetaInterestValidator::MIN_SIMILARITY replaces it, otherwise the term is dropped.
  * Sensitive entities ("Religious Institutions", "Political Organizations", …) are excluded even if they exist.
+ *
+ * @phpstan-type ValidatedEntity array{urn: string, name: string, facet: string, validated: true, source_term: string, match: string}
  */
 final class LinkedInOptionValidator
 {
@@ -27,7 +29,7 @@ final class LinkedInOptionValidator
 
     /**
      * @param  list<string>  $terms
-     * @return array{items: list<array<string, mixed>>, events: list<array{term: string, facet: string, outcome: string, replacement?: string, category?: string}>}
+     * @return array{items: list<ValidatedEntity>, events: list<array{term: string, facet: string, outcome: string, replacement?: string, category?: string}>}
      */
     public function validate(array $terms, string $facet): array
     {
@@ -80,7 +82,7 @@ final class LinkedInOptionValidator
 
     /**
      * @param  'exact'|'replaced'  $match
-     * @return array{urn: string, name: string, facet: string, validated: true, source_term: string, match: string}
+     * @return ValidatedEntity
      */
     public static function item(LinkedInEntity $entity, string $term, string $match): array
     {

@@ -60,7 +60,7 @@ app/
   Targeting/       TargetingSpecBuilder, Meta/Google/LinkedIn/TikTokSpecBuilder, MetaInterestValidator,
                    LinkedInOptionValidator, TikTokOptionValidator, PlatformRecommender, SensitiveAttributeGuard,
                    SpecialAdCategory{Detector,Policy}, ReachChecker, PersonaOverlapAnalyzer, SpecSchemaValidator,
-                   Drafts/* (typed model draft per platform), Blocks/* (typed spec block per platform; Meta and Google so far),
+                   Drafts/* (typed model draft per platform), Blocks/* (typed spec block per platform; TikTok still to come),
                    SpecDiffer (version comparison for the targeting tab and the diff API)
   Support/         ArrayReader (typed reads from decoded JSON), Region, Competitor, JsonSchemaValidator, RuntimeMode, SpecFormat
 resources/prompts/ Prompt templates (system / `=== user ===` / user, `{{ var }}`)
@@ -173,4 +173,4 @@ Out of scope for v0.5 (roadmap):
 - Feedback loop from vigilo / Lodgely performance data
 - PHPStan level 9: in progress. New code must pass it; older errors sit in `phpstan-baseline.neon`, which only
   shrinks (after fixing some: `vendor/bin/phpstan analyse --generate-baseline`). Model drafts are typed
-  (`Targeting/Drafts`); the Meta and Google blocks are typed (`Targeting/Blocks`), LinkedIn and TikTok follow
+  (`Targeting/Drafts`); so are the Meta, Google and LinkedIn blocks (`Targeting/Blocks`); TikTok follows

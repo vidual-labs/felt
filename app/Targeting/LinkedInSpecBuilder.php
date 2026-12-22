@@ -12,6 +12,7 @@ use App\Enums\WarningSeverity;
 use App\Models\Persona;
 use App\Models\Project;
 use App\Support\Region;
+use App\Targeting\Blocks\LinkedInBlock;
 use App\Targeting\Drafts\LinkedInDraft;
 
 /**
@@ -21,10 +22,12 @@ use App\Targeting\Drafts\LinkedInDraft;
  * How the block combines on LinkedIn (see toApiCriteria): entities of one facet are OR; job titles, skills
  * and job functions together form the role (OR); locations, profile language, role, seniority, industry and
  * company size are combined with AND. Age and gender are never targeted on LinkedIn.
+ *
+ * @phpstan-import-type ValidatedEntity from LinkedInOptionValidator
  */
 final class LinkedInSpecBuilder
 {
-    /** @var array<string, list<array<string, mixed>>> */
+    /** @var array<string, list<ValidatedEntity>> */
     private array $localeCache = [];
 
     /** @var array<string, LinkedInEntity|null> */
@@ -35,48 +38,40 @@ final class LinkedInSpecBuilder
         private readonly LinkedInTargeting $targeting,
     ) {}
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function build(Project $project, Persona $persona, LinkedInDraft $draft, WarningBag $warnings): array
+    public function build(Project $project, Persona $persona, LinkedInDraft $draft, WarningBag $warnings): LinkedInBlock
     {
-        $entities = [
-            'titles' => $this->validated($draft->jobTitleTerms, 'titles', $persona, $warnings),
-            'skills' => $this->validated($draft->skillTerms, 'skills', $persona, $warnings),
-            'jobFunctions' => $this->validated($draft->jobFunctionTerms, 'jobFunctions', $persona, $warnings),
-            'seniorities' => $this->validated($draft->seniorityTerms, 'seniorities', $persona, $warnings),
-            'industries' => $this->validated($draft->industryTerms, 'industries', $persona, $warnings),
-            'staffCountRanges' => $this->validated($draft->companySizeTerms, 'staffCountRanges', $persona, $warnings),
-        ];
-        $exclusions = $this->withoutTargeted(
-            $this->validated($draft->exclusionTitleTerms, 'titles', $persona, $warnings),
-            array_merge(...array_values($entities)),
-        );
-
+        $titles = $this->validated($draft->jobTitleTerms, 'titles', $persona, $warnings);
+        $skills = $this->validated($draft->skillTerms, 'skills', $persona, $warnings);
+        $functions = $this->validated($draft->jobFunctionTerms, 'jobFunctions', $persona, $warnings);
+        $seniorities = $this->validated($draft->seniorityTerms, 'seniorities', $persona, $warnings);
+        $industries = $this->validated($draft->industryTerms, 'industries', $persona, $warnings);
+        $companySizes = $this->validated($draft->companySizeTerms, 'staffCountRanges', $persona, $warnings);
+        $exclusions = $this->validated($draft->exclusionTitleTerms, 'titles', $persona, $warnings);
         [$locations, $unresolved, $restrictions] = $this->locations($project, $persona, $warnings);
 
-        return [
-            'locations' => $locations,
-            'unresolved_locations' => $unresolved,
-            'interface_locales' => $this->locales($project->language),
-            'job_titles' => $entities['titles'],
-            'skills' => $entities['skills'],
-            'job_functions' => $entities['jobFunctions'],
-            'seniorities' => $entities['seniorities'],
-            'industries' => $entities['industries'],
-            'company_sizes' => $entities['staffCountRanges'],
-            'exclusions' => $exclusions,
-            'audience_expansion' => $draft->audienceExpansion,
-            'rationale' => $draft->rationale,
-            'audience_count' => ['total' => null, 'status' => 'unavailable'],
-            'restrictions_applied' => $restrictions,
-        ];
+        $block = new LinkedInBlock(
+            locations: $locations,
+            unresolvedLocations: $unresolved,
+            interfaceLocales: $this->locales($project->language),
+            jobTitles: $titles,
+            skills: $skills,
+            jobFunctions: $functions,
+            seniorities: $seniorities,
+            industries: $industries,
+            companySizes: $companySizes,
+            exclusions: [],
+            audienceExpansion: $draft->audienceExpansion,
+            rationale: $draft->rationale,
+            restrictionsApplied: $restrictions,
+        );
+
+        return $block->withExclusions($exclusions);
     }
 
     /**
      * What a negative persona contributes to the other personas' LinkedIn exclusions: its job titles and industries.
      *
-     * @return list<array<string, mixed>>
+     * @return list<ValidatedEntity>
      */
     public function exclusionContributions(Persona $persona, LinkedInDraft $draft, WarningBag $warnings): array
     {
@@ -87,31 +82,11 @@ final class LinkedInSpecBuilder
     }
 
     /**
-     * Add contributed exclusions, never excluding what the persona targets or already excludes.
-     *
-     * @param  array<string, mixed>  $linkedin
-     * @param  list<array<string, mixed>>  $contributions
-     * @return array<string, mixed>
-     */
-    public function applyExclusions(array $linkedin, array $contributions): array
-    {
-        $targeted = array_merge(...array_map(
-            static fn (string $key): array => array_values((array) ($linkedin[$key] ?? [])),
-            ['job_titles', 'skills', 'job_functions', 'seniorities', 'industries', 'company_sizes'],
-        ));
-        $existing = array_values((array) $linkedin['exclusions']);
-        $linkedin['exclusions'] = array_merge($existing, $this->withoutTargeted($contributions, array_merge($targeted, $existing)));
-
-        return $linkedin;
-    }
-
-    /**
-     * @param  array<string, mixed>  $linkedin
      * @return array{total: int|null, status: string}
      */
-    public function checkAudience(Project $project, Persona $persona, array $linkedin, WarningBag $warnings): array
+    public function checkAudience(Project $project, Persona $persona, LinkedInBlock $linkedin, WarningBag $warnings): array
     {
-        $total = $linkedin['locations'] === [] ? null : $this->targeting->audienceCount(self::toApiCriteria($linkedin));
+        $total = $linkedin->locations === [] ? null : $this->targeting->audienceCount(self::toApiCriteria($linkedin));
 
         if ($total === null) {
             $warnings->add(WarningCode::ReachUnavailable, WarningSeverity::Info, 'LinkedIn did not return an audience count for this audience.', Platform::LinkedIn, $persona->public_id);
@@ -121,7 +96,7 @@ final class LinkedInSpecBuilder
 
         /** @var array{min: int, max: int} $thresholds */
         $thresholds = config('felt.linkedin_audience_thresholds.'.$project->reach->value);
-        $hardMin = (int) config('felt.linkedin_min_audience');
+        $hardMin = config()->integer('felt.linkedin_min_audience');
 
         if ($total < $hardMin) {
             $warnings->add(
@@ -168,23 +143,19 @@ final class LinkedInSpecBuilder
     /**
      * Audience count criteria for a spec LinkedIn block.
      *
-     * @param  array<string, mixed>  $linkedin
      * @return array{include: list<array<string, list<string>>>, exclude: array<string, list<string>>}
      */
-    public static function toApiCriteria(array $linkedin): array
+    public static function toApiCriteria(LinkedInBlock $linkedin): array
     {
-        $urns = static fn (string $key): array => array_values(array_map(
-            static fn (array $e): string => (string) $e['urn'],
-            array_filter((array) ($linkedin[$key] ?? []), 'is_array'),
-        ));
+        $urns = static fn (array $entities): array => array_column($entities, 'urn');
 
         $groups = [
-            ['locations' => $urns('locations')],
-            ['interfaceLocales' => $urns('interface_locales')],
-            ['titles' => $urns('job_titles'), 'skills' => $urns('skills'), 'jobFunctions' => $urns('job_functions')],
-            ['seniorities' => $urns('seniorities')],
-            ['industries' => $urns('industries')],
-            ['staffCountRanges' => $urns('company_sizes')],
+            ['locations' => $urns($linkedin->locations)],
+            ['interfaceLocales' => $urns($linkedin->interfaceLocales)],
+            ['titles' => $urns($linkedin->jobTitles), 'skills' => $urns($linkedin->skills), 'jobFunctions' => $urns($linkedin->jobFunctions)],
+            ['seniorities' => $urns($linkedin->seniorities)],
+            ['industries' => $urns($linkedin->industries)],
+            ['staffCountRanges' => $urns($linkedin->companySizes)],
         ];
         $include = [];
         foreach ($groups as $group) {
@@ -195,10 +166,8 @@ final class LinkedInSpecBuilder
         }
 
         $exclude = [];
-        foreach ((array) ($linkedin['exclusions'] ?? []) as $entity) {
-            if (is_array($entity)) {
-                $exclude[(string) $entity['facet']][] = (string) $entity['urn'];
-            }
+        foreach ($linkedin->exclusions as $entity) {
+            $exclude[$entity['facet']][] = $entity['urn'];
         }
 
         return ['include' => $include, 'exclude' => $exclude];
@@ -206,7 +175,7 @@ final class LinkedInSpecBuilder
 
     /**
      * @param  list<string>  $terms
-     * @return list<array<string, mixed>>
+     * @return list<ValidatedEntity>
      */
     private function validated(array $terms, string $facet, Persona $persona, WarningBag $warnings): array
     {
@@ -249,7 +218,7 @@ final class LinkedInSpecBuilder
     /**
      * LinkedIn targets countries, regions and cities; it has no radius or postal code targeting.
      *
-     * @return array{0: list<array<string, mixed>>, 1: list<string>, 2: list<string>}
+     * @return array{0: list<ValidatedEntity>, 1: list<string>, 2: list<string>}
      */
     private function locations(Project $project, Persona $persona, WarningBag $warnings): array
     {
@@ -330,7 +299,7 @@ final class LinkedInSpecBuilder
     /**
      * Profile language: the project language among LinkedIn's interface locales.
      *
-     * @return list<array<string, mixed>>
+     * @return list<ValidatedEntity>
      */
     private function locales(string $language): array
     {
@@ -346,25 +315,6 @@ final class LinkedInSpecBuilder
         }
 
         return $this->localeCache[$name];
-    }
-
-    /**
-     * @param  list<array<string, mixed>>  $entities
-     * @param  list<array<string, mixed>>  $targeted
-     * @return list<array<string, mixed>>
-     */
-    private function withoutTargeted(array $entities, array $targeted): array
-    {
-        $taken = array_column($targeted, 'urn');
-        $kept = [];
-        foreach ($entities as $entity) {
-            if (! in_array($entity['urn'], $taken, true)) {
-                $kept[] = $entity;
-                $taken[] = $entity['urn'];
-            }
-        }
-
-        return $kept;
     }
 
     public static function facetLabel(string $facet): string
