@@ -71,6 +71,7 @@ final class TargetingSpecBuilder
         $personas = $project->personas()->with('personaAttributes')->get();
 
         $specPersonas = [];
+        $googleBlocks = []; // by position in $specPersonas
         $contributions = ['meta_interests' => [], 'meta_behaviors' => [], 'google_negative_keywords' => [], 'linkedin' => []];
         // Exclusions drawn from a briefing-enriched negative persona are confidential-derived, too.
         $contributionClassification = DataClassification::Public;
@@ -114,12 +115,14 @@ final class TargetingSpecBuilder
             }
 
             $meta = $this->meta->build($project, $persona, $draft->meta, $warnings);
+            $google = $this->google->build($project, $persona, $draft->google, $warnings);
+            $googleBlocks[count($specPersonas)] = $google;
             $specPersonas[] = $this->personaEntry(
                 $persona,
                 $classification,
                 $primary,
                 $meta,
-                $this->google->build($project, $persona, $draft->google, $warnings),
+                $google->toArray(),
                 $linkedInDraft !== null ? $this->linkedIn->build($project, $persona, $linkedInDraft, $warnings) : null,
                 // Without a TikTok draft the block still gets locations, language, age and gender (broad targeting).
                 $withTikTok ? $this->tikTok->build($project, $persona, $draft->tikTok ?? new TikTokDraft, $meta, $warnings) : null,
@@ -151,13 +154,14 @@ final class TargetingSpecBuilder
                     $entry['tiktok']['audience_size'] = $this->tikTok->checkAudience($project, $persona, $entry['tiktok'], $warnings);
                 }
             }
-            if ($entry['meta'] === null || $entry['google'] === null) {
+            $google = $googleBlocks[$i] ?? null;
+            if ($entry['meta'] === null || $google === null) {
                 $specPersonas[$i] = $entry;
 
                 continue;
             }
             $entry['meta'] = $this->applyExclusions($entry['meta'], $contributions['meta_interests']);
-            $entry['google']['negative_keywords'] = $this->mergeNegatives($entry['google'], $contributions['google_negative_keywords']);
+            $entry['google'] = $google->withNegativeKeywords($contributions['google_negative_keywords'])->toArray();
             $entry['meta'] = $this->policy->apply($entry['meta'], $categories);
             $entry['classification'] = DataClassification::highest(DataClassification::from($entry['classification']), $contributionClassification)->value;
             // A lookalike seed sized from the imported customer data is confidential-derived as well.
@@ -246,32 +250,6 @@ final class TargetingSpecBuilder
         }
 
         return $meta;
-    }
-
-    /**
-     * @param  array<string, mixed>  $google
-     * @param  list<array{text: string, match_type: string}>  $negatives
-     * @return list<array{text: string, match_type: string}>
-     */
-    private function mergeNegatives(array $google, array $negatives): array
-    {
-        $keywords = array_column($google['keywords'], 'text');
-        $merged = [];
-        foreach (array_merge($google['negative_keywords'], $negatives) as $negative) {
-            // Never block a keyword the persona bids on.
-            $blocksOwnKeyword = false;
-            foreach ($keywords as $keyword) {
-                if (str_contains(' '.$keyword.' ', ' '.$negative['text'].' ')) {
-                    $blocksOwnKeyword = true;
-                    break;
-                }
-            }
-            if (! $blocksOwnKeyword) {
-                $merged[$negative['text']] = $negative;
-            }
-        }
-
-        return array_values($merged);
     }
 
     /**

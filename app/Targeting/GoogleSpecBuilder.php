@@ -10,12 +10,16 @@ use App\Enums\WarningCode;
 use App\Enums\WarningSeverity;
 use App\Models\Persona;
 use App\Models\Project;
+use App\Targeting\Blocks\GoogleBlock;
 use App\Targeting\Drafts\GoogleDraft;
 
 /**
  * Turns a model draft into a Google Ads block with keyword volumes and CPC ranges attached.
  *
  * @phpstan-import-type Keyword from GoogleDraft
+ * @phpstan-import-type AudienceSegment from GoogleBlock
+ * @phpstan-import-type Location from GoogleBlock
+ * @phpstan-import-type ScheduleSlot from GoogleBlock
  */
 final class GoogleSpecBuilder
 {
@@ -24,10 +28,7 @@ final class GoogleSpecBuilder
         private readonly SensitiveAttributeGuard $guard,
     ) {}
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function build(Project $project, Persona $persona, GoogleDraft $draft, WarningBag $warnings): array
+    public function build(Project $project, Persona $persona, GoogleDraft $draft, WarningBag $warnings): GoogleBlock
     {
         $keywords = [];
         foreach ($draft->keywords as $keyword) {
@@ -57,7 +58,7 @@ final class GoogleSpecBuilder
             ];
         }
 
-        $minVolume = (int) config('felt.min_monthly_search_volume');
+        $minVolume = config()->integer('felt.min_monthly_search_volume');
         $status = $total >= $minVolume ? 'ok' : 'low';
         if ($status === 'low' && $withMetrics !== []) {
             $warnings->add(
@@ -79,30 +80,41 @@ final class GoogleSpecBuilder
                 $segments[] = ['name' => $segment['name'], 'type' => $segment['type'], 'members' => $members];
             }
         }
-        $audienceSegments = fn (array $names, string $kind): array => array_values(array_map(
-            static fn (string $name): array => ['name' => $name, 'validated' => false],
-            array_filter($names, fn (string $name): bool => $this->allowed($name, $kind, $persona, $warnings)),
-        ));
 
-        return [
-            'keywords' => $withMetrics,
-            'negative_keywords' => $this->negatives($draft->negativeKeywords),
-            'custom_segments' => $segments,
-            'in_market_segments' => $audienceSegments($draft->inMarketSegments, 'In-market segment'),
-            'affinity_segments' => $audienceSegments($draft->affinitySegments, 'Affinity segment'),
-            'demographics' => [
-                'age_ranges' => $draft->ageRanges,
-                'genders' => [],
-            ],
-            'locations' => $this->locations($project),
-            'languages' => [[
+        return new GoogleBlock(
+            keywords: $withMetrics,
+            negativeKeywords: $this->negatives($draft->negativeKeywords),
+            customSegments: $segments,
+            inMarketSegments: $this->audienceSegments($draft->inMarketSegments, 'In-market segment', $persona, $warnings),
+            affinitySegments: $this->audienceSegments($draft->affinitySegments, 'Affinity segment', $persona, $warnings),
+            ageRanges: $draft->ageRanges,
+            locations: $this->locations($project),
+            languages: [[
                 'language_constant' => 'languageConstants/'.Locale::googleLanguageId($project->language),
                 'name' => Locale::languageName($project->language),
             ]],
-            'ad_schedule' => $this->schedule($draft->adSchedule),
-            'volume_summary' => ['total_monthly_searches' => $total, 'status' => $status, 'currency' => $this->planner->currency()],
-            'rationale' => $draft->rationale,
-        ];
+            adSchedule: $this->schedule($draft->adSchedule),
+            volumeSummary: ['total_monthly_searches' => $total, 'status' => $status, 'currency' => $this->planner->currency()],
+            rationale: $draft->rationale,
+        );
+    }
+
+    /**
+     * Segment names are suggestions: Google has no lookup felt could check them with.
+     *
+     * @param  list<string>  $names
+     * @return list<AudienceSegment>
+     */
+    private function audienceSegments(array $names, string $kind, Persona $persona, WarningBag $warnings): array
+    {
+        $segments = [];
+        foreach ($names as $name) {
+            if ($this->allowed($name, $kind, $persona, $warnings)) {
+                $segments[] = ['name' => $name, 'validated' => false];
+            }
+        }
+
+        return $segments;
     }
 
     /**
@@ -145,7 +157,7 @@ final class GoogleSpecBuilder
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * @return list<Location>
      */
     private function locations(Project $project): array
     {
@@ -186,7 +198,7 @@ final class GoogleSpecBuilder
 
     /**
      * @param  list<array{days: list<string>, start_hour: int, end_hour: int}>  $schedule
-     * @return list<array{day_of_week: string, start_hour: int, end_hour: int}>
+     * @return list<ScheduleSlot>
      */
     private function schedule(array $schedule): array
     {
