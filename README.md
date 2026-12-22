@@ -248,7 +248,7 @@ Quality gates, the same ones CI runs:
 
 ```bash
 vendor/bin/pint --test          # code style
-vendor/bin/phpstan analyse      # Larastan, level 8
+vendor/bin/phpstan analyse      # Larastan, level 9
 vendor/bin/phpunit              # needs a PostgreSQL database "felt_test"
 ```
 

@@ -12,6 +12,7 @@ use App\Enums\WarningSeverity;
 use App\Models\Persona;
 use App\Models\Project;
 use App\Support\Region;
+use App\Targeting\Drafts\LinkedInDraft;
 
 /**
  * Turns the "linkedin" part of a targeting draft into a LinkedIn block with validated entities, locations,
@@ -23,16 +24,6 @@ use App\Support\Region;
  */
 final class LinkedInSpecBuilder
 {
-    /** Draft key => LinkedIn facet. */
-    private const FACETS = [
-        'job_title_terms' => 'titles',
-        'skill_terms' => 'skills',
-        'job_function_terms' => 'jobFunctions',
-        'seniority_terms' => 'seniorities',
-        'industry_terms' => 'industries',
-        'company_size_terms' => 'staffCountRanges',
-    ];
-
     /** @var array<string, list<array<string, mixed>>> */
     private array $localeCache = [];
 
@@ -45,22 +36,24 @@ final class LinkedInSpecBuilder
     ) {}
 
     /**
-     * @param  array<string, mixed>  $draft  the "linkedin" part of the targeting draft
      * @return array<string, mixed>
      */
-    public function build(Project $project, Persona $persona, array $draft, WarningBag $warnings): array
+    public function build(Project $project, Persona $persona, LinkedInDraft $draft, WarningBag $warnings): array
     {
-        $entities = [];
-        foreach (self::FACETS as $key => $facet) {
-            $entities[$facet] = $this->validated(self::strings($draft[$key] ?? []), $facet, $persona, $warnings);
-        }
+        $entities = [
+            'titles' => $this->validated($draft->jobTitleTerms, 'titles', $persona, $warnings),
+            'skills' => $this->validated($draft->skillTerms, 'skills', $persona, $warnings),
+            'jobFunctions' => $this->validated($draft->jobFunctionTerms, 'jobFunctions', $persona, $warnings),
+            'seniorities' => $this->validated($draft->seniorityTerms, 'seniorities', $persona, $warnings),
+            'industries' => $this->validated($draft->industryTerms, 'industries', $persona, $warnings),
+            'staffCountRanges' => $this->validated($draft->companySizeTerms, 'staffCountRanges', $persona, $warnings),
+        ];
         $exclusions = $this->withoutTargeted(
-            $this->validated(self::strings($draft['exclusion_title_terms'] ?? []), 'titles', $persona, $warnings),
+            $this->validated($draft->exclusionTitleTerms, 'titles', $persona, $warnings),
             array_merge(...array_values($entities)),
         );
 
         [$locations, $unresolved, $restrictions] = $this->locations($project, $persona, $warnings);
-        $expansion = is_array($draft['audience_expansion'] ?? null) ? $draft['audience_expansion'] : [];
 
         return [
             'locations' => $locations,
@@ -73,11 +66,8 @@ final class LinkedInSpecBuilder
             'industries' => $entities['industries'],
             'company_sizes' => $entities['staffCountRanges'],
             'exclusions' => $exclusions,
-            'audience_expansion' => [
-                'enabled' => (bool) ($expansion['enabled'] ?? false),
-                'rationale' => (string) ($expansion['rationale'] ?? ''),
-            ],
-            'rationale' => (string) ($draft['rationale'] ?? ''),
+            'audience_expansion' => $draft->audienceExpansion,
+            'rationale' => $draft->rationale,
             'audience_count' => ['total' => null, 'status' => 'unavailable'],
             'restrictions_applied' => $restrictions,
         ];
@@ -86,14 +76,13 @@ final class LinkedInSpecBuilder
     /**
      * What a negative persona contributes to the other personas' LinkedIn exclusions: its job titles and industries.
      *
-     * @param  array<string, mixed>  $draft
      * @return list<array<string, mixed>>
      */
-    public function exclusionContributions(Persona $persona, array $draft, WarningBag $warnings): array
+    public function exclusionContributions(Persona $persona, LinkedInDraft $draft, WarningBag $warnings): array
     {
         return array_merge(
-            $this->validated(array_merge(self::strings($draft['job_title_terms'] ?? []), self::strings($draft['exclusion_title_terms'] ?? [])), 'titles', $persona, $warnings),
-            $this->validated(self::strings($draft['industry_terms'] ?? []), 'industries', $persona, $warnings),
+            $this->validated(array_merge($draft->jobTitleTerms, $draft->exclusionTitleTerms), 'titles', $persona, $warnings),
+            $this->validated($draft->industryTerms, 'industries', $persona, $warnings),
         );
     }
 
@@ -390,16 +379,5 @@ final class LinkedInSpecBuilder
             'locations' => 'location',
             default => 'targeting option',
         };
-    }
-
-    /**
-     * @return list<string>
-     */
-    private static function strings(mixed $value): array
-    {
-        return array_values(array_filter(
-            array_map(static fn (mixed $v): string => is_scalar($v) ? trim((string) $v) : '', is_array($value) ? $value : []),
-            static fn (string $v): bool => $v !== '',
-        ));
     }
 }

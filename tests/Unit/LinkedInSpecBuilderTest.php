@@ -12,6 +12,8 @@ use App\Enums\WarningCode;
 use App\Enums\WarningSeverity;
 use App\Models\Persona;
 use App\Models\Project;
+use App\Support\ArrayReader;
+use App\Targeting\Drafts\LinkedInDraft;
 use App\Targeting\LinkedInOptionValidator;
 use App\Targeting\LinkedInSpecBuilder;
 use App\Targeting\SensitiveAttributeGuard;
@@ -31,11 +33,10 @@ final class LinkedInSpecBuilderTest extends TestCase
 
     /**
      * @param  array<string, mixed>  $overrides
-     * @return array<string, mixed>
      */
-    private function draft(array $overrides = []): array
+    private function draft(array $overrides = []): LinkedInDraft
     {
-        return array_merge([
+        return LinkedInDraft::read(new ArrayReader(array_merge([
             'job_title_terms' => ['Head of Logistics', 'Logistics Director', 'Intralogistik-Verantwortlicher'],
             'skill_terms' => ['Warehouse Management'],
             'industry_terms' => ['Machinery Manufacturing', 'Religious Institutions'],
@@ -45,7 +46,7 @@ final class LinkedInSpecBuilderTest extends TestCase
             'exclusion_title_terms' => ['Student', 'Head of Logistics'],
             'audience_expansion' => ['enabled' => false, 'rationale' => 'Narrow B2B audience.'],
             'rationale' => 'Logistics decision makers.',
-        ], $overrides);
+        ], $overrides)));
     }
 
     /**
@@ -140,11 +141,11 @@ final class LinkedInSpecBuilderTest extends TestCase
         $warnings = new WarningBag;
 
         $linkedin = $this->builder()->build($project, $persona, $this->draft(['exclusion_title_terms' => []]), $warnings);
-        $contributions = $this->builder()->exclusionContributions($negative, [
+        $contributions = $this->builder()->exclusionContributions($negative, $this->draft([
             'job_title_terms' => ['Intern', 'Head of Logistics'],
             'exclusion_title_terms' => ['Student'],
             'industry_terms' => ['Higher Education'],
-        ], $warnings);
+        ]), $warnings);
 
         $merged = $this->builder()->applyExclusions($linkedin, $contributions);
 

@@ -7,6 +7,8 @@ namespace Tests\Unit;
 use App\Enums\WarningCode;
 use App\Models\Persona;
 use App\Models\Project;
+use App\Support\ArrayReader;
+use App\Targeting\Drafts\GoogleDraft;
 use App\Targeting\GoogleSpecBuilder;
 use App\Targeting\WarningBag;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,7 +24,7 @@ final class GoogleSpecBuilderTest extends TestCase
         $persona = Persona::factory()->make(['public_id' => 'persona-1']);
         $warnings = new WarningBag;
 
-        $google = $this->app->make(GoogleSpecBuilder::class)->build($project, $persona, [
+        $google = $this->app->make(GoogleSpecBuilder::class)->build($project, $persona, GoogleDraft::read(new ArrayReader([
             'keywords' => [
                 ['text' => 'natural wine bar', 'match_type' => 'PHRASE'],
                 ['text' => 'christian singles', 'match_type' => 'BROAD'],
@@ -34,7 +36,7 @@ final class GoogleSpecBuilderTest extends TestCase
             'age_ranges' => [],
             'ad_schedule' => [],
             'rationale' => 'test',
-        ], $warnings);
+        ])), $warnings);
 
         $this->assertSame(['natural wine bar'], array_column($google['keywords'], 'text'));
         $this->assertSame(['wine tasting'], $google['custom_segments'][0]['members']);

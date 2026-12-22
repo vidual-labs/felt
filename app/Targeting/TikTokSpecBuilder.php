@@ -14,6 +14,7 @@ use App\Enums\WarningSeverity;
 use App\Models\Persona;
 use App\Models\Project;
 use App\Support\Region;
+use App\Targeting\Drafts\TikTokDraft;
 
 /**
  * Turns the "tiktok" part of a targeting draft into a TikTok block with validated interests, behaviours,
@@ -49,14 +50,12 @@ final class TikTokSpecBuilder
     ) {}
 
     /**
-     * @param  array<string, mixed>  $draft  the "tiktok" part of the targeting draft
      * @param  array<string, mixed>  $meta  the persona's finished Meta block (age, gender, customer list exclusion)
      * @return array<string, mixed>
      */
-    public function build(Project $project, Persona $persona, array $draft, array $meta, WarningBag $warnings): array
+    public function build(Project $project, Persona $persona, TikTokDraft $draft, array $meta, WarningBag $warnings): array
     {
         [$locations, $unresolved, $restrictions] = $this->locations($project, $persona, $warnings);
-        $expansion = is_array($draft['targeting_expansion'] ?? null) ? $draft['targeting_expansion'] : [];
         $genders = array_values((array) ($meta['genders'] ?? []));
 
         return [
@@ -69,25 +68,22 @@ final class TikTokSpecBuilder
                 [2] => 'GENDER_FEMALE',
                 default => 'GENDER_UNLIMITED',
             },
-            'interests' => $this->validated(self::strings($draft['interest_terms'] ?? []), 'interest', $persona, $warnings),
+            'interests' => $this->validated($draft->interestTerms, 'interest', $persona, $warnings),
             'video_interactions' => [
-                'categories' => $this->validated(self::strings($draft['video_interaction_terms'] ?? []), 'video_interaction', $persona, $warnings),
+                'categories' => $this->validated($draft->videoInteractionTerms, 'video_interaction', $persona, $warnings),
                 'user_actions' => self::VIDEO_ACTIONS,
                 'period_days' => self::ACTION_PERIOD_DAYS,
             ],
             'creator_interactions' => [
-                'categories' => $this->validated(self::strings($draft['creator_interaction_terms'] ?? []), 'creator_interaction', $persona, $warnings),
+                'categories' => $this->validated($draft->creatorInteractionTerms, 'creator_interaction', $persona, $warnings),
                 'user_actions' => self::CREATOR_ACTIONS,
                 'period_days' => self::ACTION_PERIOD_DAYS,
             ],
             'excluded_custom_audiences' => ((array) ($meta['exclusions']['custom_audiences'] ?? [])) === []
                 ? []
                 : [sprintf('Customer list of existing customers (list "%s", customer file in TikTok Ads Manager)', CustomerAudiencePlanner::ALL)],
-            'targeting_expansion' => [
-                'enabled' => (bool) ($expansion['enabled'] ?? false),
-                'rationale' => (string) ($expansion['rationale'] ?? ''),
-            ],
-            'rationale' => (string) ($draft['rationale'] ?? ''),
+            'targeting_expansion' => $draft->targetingExpansion,
+            'rationale' => $draft->rationale,
             'audience_size' => ['lower' => null, 'upper' => null, 'status' => 'unavailable'],
             'restrictions_applied' => $restrictions,
         ];
@@ -385,16 +381,5 @@ final class TikTokSpecBuilder
             'creator_interaction' => 'creator interaction category',
             default => 'targeting option',
         };
-    }
-
-    /**
-     * @return list<string>
-     */
-    private static function strings(mixed $value): array
-    {
-        return array_values(array_filter(
-            array_map(static fn (mixed $v): string => is_scalar($v) ? trim((string) $v) : '', is_array($value) ? $value : []),
-            static fn (string $v): bool => $v !== '',
-        ));
     }
 }
