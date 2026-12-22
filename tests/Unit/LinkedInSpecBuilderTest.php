@@ -20,6 +20,7 @@ use App\Targeting\SensitiveAttributeGuard;
 use App\Targeting\WarningBag;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\SpecBlocks;
 use Tests\TestCase;
 
 final class LinkedInSpecBuilderTest extends TestCase
@@ -66,18 +67,18 @@ final class LinkedInSpecBuilderTest extends TestCase
 
         $linkedin = $this->builder()->build($project, $persona, $this->draft(), $warnings);
 
-        LinkedInOptionValidator::assertAllValidated($linkedin);
-        $this->assertContains('Head of Logistics', array_column($linkedin['job_titles'], 'name'));
-        $this->assertNotContains('Intralogistik-Verantwortlicher', array_column($linkedin['job_titles'], 'name'));
-        $this->assertSame(['Machinery Manufacturing'], array_column($linkedin['industries'], 'name'));
-        $this->assertSame(['Germany', 'Austria', 'Switzerland'], array_column($linkedin['locations'], 'name'));
-        $this->assertSame(['German'], array_column($linkedin['interface_locales'], 'name'));
-        $this->assertSame(['51-200 employees'], array_column($linkedin['company_sizes'], 'name'));
-        $this->assertSame(['audience_expansion' => ['enabled' => false, 'rationale' => 'Narrow B2B audience.']], array_intersect_key($linkedin, ['audience_expansion' => true]));
-        $this->assertSame(['total' => null, 'status' => 'unavailable'], $linkedin['audience_count']);
+        LinkedInOptionValidator::assertAllValidated($linkedin->toArray());
+        $this->assertContains('Head of Logistics', array_column($linkedin->jobTitles, 'name'));
+        $this->assertNotContains('Intralogistik-Verantwortlicher', array_column($linkedin->jobTitles, 'name'));
+        $this->assertSame(['Machinery Manufacturing'], array_column($linkedin->industries, 'name'));
+        $this->assertSame(['Germany', 'Austria', 'Switzerland'], array_column($linkedin->locations, 'name'));
+        $this->assertSame(['German'], array_column($linkedin->interfaceLocales, 'name'));
+        $this->assertSame(['51-200 employees'], array_column($linkedin->companySizes, 'name'));
+        $this->assertSame(['enabled' => false, 'rationale' => 'Narrow B2B audience.'], $linkedin->audienceExpansion);
+        $this->assertSame(['total' => null, 'status' => 'unavailable'], $linkedin->audienceCount);
 
         // A title the persona targets is never also excluded.
-        $this->assertSame(['Student'], array_column($linkedin['exclusions'], 'name'));
+        $this->assertSame(['Student'], array_column($linkedin->exclusions, 'name'));
 
         $codes = $this->codes($warnings->all());
         $this->assertContains(WarningCode::LinkedInOptionDropped->value, $codes);
@@ -95,9 +96,9 @@ final class LinkedInSpecBuilderTest extends TestCase
 
         $linkedin = $this->builder()->build($project, $persona, $this->draft(), $warnings);
 
-        $this->assertSame(['Munich, Bavaria, Germany'], array_column($linkedin['locations'], 'name'));
-        $this->assertSame([], $linkedin['unresolved_locations']);
-        $this->assertStringContainsString('no radius targeting', $linkedin['restrictions_applied'][0]);
+        $this->assertSame(['Munich, Bavaria, Germany'], array_column($linkedin->locations, 'name'));
+        $this->assertSame([], $linkedin->unresolvedLocations);
+        $this->assertStringContainsString('no radius targeting', $linkedin->restrictionsApplied[0] ?? '');
         $this->assertNotContains(WarningCode::LinkedInLocationUnresolved->value, $this->codes($warnings->all()));
     }
 
@@ -112,8 +113,8 @@ final class LinkedInSpecBuilderTest extends TestCase
 
         $linkedin = $this->builder()->build($project, $persona, $this->draft(), $warnings);
 
-        $this->assertSame(['Germany'], array_column($linkedin['locations'], 'name'));
-        $this->assertCount(2, $linkedin['unresolved_locations']);
+        $this->assertSame(['Germany'], array_column($linkedin->locations, 'name'));
+        $this->assertCount(2, $linkedin->unresolvedLocations);
         $unresolved = array_filter($warnings->all(), static fn (array $w): bool => $w['code'] === WarningCode::LinkedInLocationUnresolved);
         $this->assertCount(2, $unresolved);
     }
@@ -129,8 +130,8 @@ final class LinkedInSpecBuilderTest extends TestCase
 
         $linkedin = $this->builderWith($targeting)->build($project, Persona::factory()->make(['public_id' => 'p']), $this->draft(), $warnings);
 
-        $this->assertSame(['urn:li:geo:2'], array_column($linkedin['locations'], 'urn'));
-        $this->assertSame(['Frankfurt, DE'], $linkedin['unresolved_locations']);
+        $this->assertSame(['urn:li:geo:2'], array_column($linkedin->locations, 'urn'));
+        $this->assertSame(['Frankfurt, DE'], $linkedin->unresolvedLocations);
     }
 
     public function test_exclusions_from_the_negative_persona_never_remove_targeted_entities(): void
@@ -147,30 +148,25 @@ final class LinkedInSpecBuilderTest extends TestCase
             'industry_terms' => ['Higher Education'],
         ]), $warnings);
 
-        $merged = $this->builder()->applyExclusions($linkedin, $contributions);
+        $merged = $linkedin->withExclusions($contributions);
 
-        $names = array_column($merged['exclusions'], 'name');
+        $names = array_column($merged->exclusions, 'name');
         $this->assertContains('Intern', $names);
         $this->assertContains('Student', $names);
         $this->assertNotContains('Head of Logistics', $names);
-        LinkedInOptionValidator::assertAllValidated($merged);
+        LinkedInOptionValidator::assertAllValidated($merged->toArray());
     }
 
     public function test_api_criteria_combine_the_role_facets_and_narrow_with_the_others(): void
     {
-        $entity = static fn (string $urn, string $facet): array => ['urn' => $urn, 'name' => $urn, 'facet' => $facet, 'validated' => true];
-
-        $criteria = LinkedInSpecBuilder::toApiCriteria([
-            'locations' => [$entity('urn:li:geo:1', 'locations')],
-            'interface_locales' => [],
-            'job_titles' => [$entity('urn:li:title:1', 'titles')],
-            'skills' => [$entity('urn:li:skill:1', 'skills')],
-            'job_functions' => [],
-            'seniorities' => [$entity('urn:li:seniority:7', 'seniorities')],
-            'industries' => [],
-            'company_sizes' => [$entity('urn:li:staffCountRange:(51,200)', 'staffCountRanges')],
-            'exclusions' => [$entity('urn:li:title:9', 'titles'), $entity('urn:li:industry:3', 'industries')],
-        ]);
+        $criteria = LinkedInSpecBuilder::toApiCriteria(SpecBlocks::linkedIn(
+            locations: [SpecBlocks::linkedInEntity('urn:li:geo:1', 'locations')],
+            jobTitles: [SpecBlocks::linkedInEntity('urn:li:title:1', 'titles')],
+            skills: [SpecBlocks::linkedInEntity('urn:li:skill:1', 'skills')],
+            seniorities: [SpecBlocks::linkedInEntity('urn:li:seniority:7', 'seniorities')],
+            companySizes: [SpecBlocks::linkedInEntity('urn:li:staffCountRange:(51,200)', 'staffCountRanges')],
+            exclusions: [SpecBlocks::linkedInEntity('urn:li:title:9', 'titles'), SpecBlocks::linkedInEntity('urn:li:industry:3', 'industries')],
+        ));
 
         $this->assertSame([
             ['locations' => ['urn:li:geo:1']],
@@ -198,7 +194,7 @@ final class LinkedInSpecBuilderTest extends TestCase
     {
         $project = Project::factory()->b2bComplex()->make(['reach' => Reach::Dach]);
         $warnings = new WarningBag;
-        $linkedin = ['locations' => [['urn' => 'urn:li:geo:1', 'name' => 'Germany', 'facet' => 'locations', 'validated' => true]], 'exclusions' => []];
+        $linkedin = SpecBlocks::linkedIn(locations: [SpecBlocks::linkedInEntity('urn:li:geo:1', 'locations')]);
 
         $result = $this->builderWith($this->stub($count))->checkAudience($project, Persona::factory()->make(['public_id' => 'p']), $linkedin, $warnings);
 

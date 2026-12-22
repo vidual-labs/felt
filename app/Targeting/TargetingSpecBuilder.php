@@ -75,6 +75,7 @@ final class TargetingSpecBuilder
         $classifications = [];
         $metaBlocks = [];
         $googleBlocks = [];
+        $linkedInBlocks = [];
         $contributions = ['meta_interests' => [], 'meta_behaviors' => [], 'google_negative_keywords' => [], 'linkedin' => []];
         // Exclusions drawn from a briefing-enriched negative persona are confidential-derived, too.
         $contributionClassification = DataClassification::Public;
@@ -123,13 +124,16 @@ final class TargetingSpecBuilder
             $google = $this->google->build($project, $persona, $draft->google, $warnings);
             $metaBlocks[$persona->public_id] = $meta;
             $googleBlocks[$persona->public_id] = $google;
+            if ($linkedInDraft !== null) {
+                $linkedInBlocks[$persona->public_id] = $this->linkedIn->build($project, $persona, $linkedInDraft, $warnings);
+            }
             $specPersonas[$persona->public_id] = $this->personaEntry(
                 $persona,
                 $classification,
                 $primary,
                 $meta->toArray(),
                 $google->toArray(),
-                $linkedInDraft !== null ? $this->linkedIn->build($project, $persona, $linkedInDraft, $warnings) : null,
+                null, // LinkedIn is added with its exclusions and audience count below
                 // Without a TikTok draft the block still gets locations, language, age and gender (broad targeting).
                 $withTikTok ? $this->tikTok->build($project, $persona, $draft->tikTok ?? new TikTokDraft, $meta, $warnings) : null,
                 null,
@@ -147,9 +151,9 @@ final class TargetingSpecBuilder
                 continue; // the negative persona is not targeted
             }
             $entry = $specPersonas[$id];
-            if (is_array($entry['linkedin'])) {
-                $entry['linkedin'] = $this->linkedIn->applyExclusions($entry['linkedin'], $contributions['linkedin']);
-                $entry['linkedin']['audience_count'] = $this->linkedIn->checkAudience($project, $persona, $entry['linkedin'], $warnings);
+            if (isset($linkedInBlocks[$id])) {
+                $linkedIn = $linkedInBlocks[$id]->withExclusions($contributions['linkedin']);
+                $entry['linkedin'] = $linkedIn->withAudienceCount($this->linkedIn->checkAudience($project, $persona, $linkedIn, $warnings))->toArray();
             }
             if (is_array($entry['tiktok'])) {
                 $entry['tiktok'] = $this->tikTok->applyCategories($entry['tiktok'], $categories);
