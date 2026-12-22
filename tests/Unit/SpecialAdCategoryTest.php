@@ -8,7 +8,7 @@ use App\Enums\SpecialAdCategory;
 use App\Models\Project;
 use App\Targeting\SpecialAdCategoryDetector;
 use App\Targeting\SpecialAdCategoryPolicy;
-use Database\Factories\TargetingSpecFactory;
+use Tests\Support\SpecBlocks;
 use Tests\TestCase;
 
 final class SpecialAdCategoryTest extends TestCase
@@ -56,30 +56,36 @@ final class SpecialAdCategoryTest extends TestCase
 
     public function test_the_policy_removes_restricted_options(): void
     {
-        $meta = TargetingSpecFactory::minimalSpec()['personas'][0]['meta'];
-        $meta['age_min'] = 25;
-        $meta['age_max'] = 40;
-        $meta['genders'] = [2];
-        $meta['geo_locations']['zips'] = [['key' => 'DE:80331', 'name' => '80331']];
-        $meta['geo_locations']['custom_locations'] = [['name' => 'Munich', 'latitude' => 48.1, 'longitude' => 11.5, 'radius' => 5, 'distance_unit' => 'kilometer']];
-        $meta['exclusions']['interests'] = [['id' => '1', 'name' => 'X', 'validated' => true]];
-        $meta['lookalikes'] = [['seed_source' => 'customers', 'percentage_tier' => '1%', 'rationale' => '', 'estimated_seed_size' => 5000, 'seed_size_warning' => false]];
+        $meta = SpecBlocks::meta()->with(
+            ageMin: 25,
+            ageMax: 40,
+            genders: [2],
+            geoLocations: [
+                'countries' => [],
+                'custom_locations' => [['name' => 'Munich', 'latitude' => 48.1, 'longitude' => 11.5, 'radius' => 5, 'distance_unit' => 'kilometer']],
+                'zips' => [['key' => 'DE:80331', 'name' => '80331']],
+                'unresolved' => [],
+            ],
+            exclusions: ['interests' => [SpecBlocks::metaOption('1', 'X')], 'behaviors' => [], 'custom_audiences' => ['Existing customers']],
+            lookalikes: [['seed_source' => 'customers', 'percentage_tier' => '1%', 'rationale' => '', 'estimated_seed_size' => 5000, 'seed_size_warning' => false]],
+        );
 
         $result = (new SpecialAdCategoryPolicy)->apply($meta, [SpecialAdCategory::Employment]);
 
-        $this->assertSame([18, 65], [$result['age_min'], $result['age_max']]);
-        $this->assertSame([], $result['genders']);
-        $this->assertSame([], $result['geo_locations']['zips']);
-        $this->assertSame(SpecialAdCategoryPolicy::MIN_RADIUS_KM, $result['geo_locations']['custom_locations'][0]['radius']);
-        $this->assertSame([], $result['exclusions']['interests']);
-        $this->assertSame([], $result['lookalikes']);
-        $this->assertNotEmpty($result['restrictions_applied']);
+        $this->assertSame([18, 65], [$result->ageMin, $result->ageMax]);
+        $this->assertSame([], $result->genders);
+        $this->assertSame([], $result->geoLocations['zips']);
+        $this->assertSame(SpecialAdCategoryPolicy::MIN_RADIUS_KM, $result->geoLocations['custom_locations'][0]['radius'] ?? null);
+        $this->assertSame([], $result->exclusions['interests']);
+        $this->assertSame(['Existing customers'], $result->exclusions['custom_audiences']);
+        $this->assertSame([], $result->lookalikes);
+        $this->assertCount(7, $result->restrictionsApplied);
     }
 
     public function test_without_categories_nothing_changes(): void
     {
-        $meta = TargetingSpecFactory::minimalSpec()['personas'][0]['meta'];
+        $meta = SpecBlocks::meta();
 
-        $this->assertSame($meta, (new SpecialAdCategoryPolicy)->apply($meta, []));
+        $this->assertEquals($meta, (new SpecialAdCategoryPolicy)->apply($meta, []));
     }
 }

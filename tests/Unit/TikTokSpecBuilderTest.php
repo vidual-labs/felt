@@ -22,6 +22,7 @@ use App\Targeting\UnvalidatedInterestException;
 use App\Targeting\WarningBag;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\SpecBlocks;
 use Tests\TestCase;
 
 final class TikTokSpecBuilderTest extends TestCase
@@ -48,15 +49,6 @@ final class TikTokSpecBuilderTest extends TestCase
     }
 
     /**
-     * @param  array<string, mixed>  $overrides
-     * @return array<string, mixed>
-     */
-    private function meta(array $overrides = []): array
-    {
-        return array_merge(['age_min' => 25, 'age_max' => 44, 'genders' => [], 'exclusions' => ['custom_audiences' => []]], $overrides);
-    }
-
-    /**
      * @param  list<array<string, mixed>>  $warnings
      * @return list<string>
      */
@@ -71,7 +63,7 @@ final class TikTokSpecBuilderTest extends TestCase
         $persona = Persona::factory()->make(['public_id' => 'persona-1']);
         $warnings = new WarningBag;
 
-        $tiktok = $this->builder()->build($project, $persona, $this->draft(), $this->meta(), $warnings);
+        $tiktok = $this->builder()->build($project, $persona, $this->draft(), SpecBlocks::meta(), $warnings);
 
         TikTokOptionValidator::assertAllValidated($tiktok);
         $this->assertSame(['Wine', 'Drinks'], array_column($tiktok['interests'], 'name'));
@@ -102,7 +94,7 @@ final class TikTokSpecBuilderTest extends TestCase
             Project::factory()->make(),
             Persona::factory()->make(['public_id' => 'p']),
             $this->draft(),
-            $this->meta(['genders' => [2], 'exclusions' => ['custom_audiences' => ['Customer list of existing customers']]]),
+            SpecBlocks::meta()->with(genders: [2], exclusions: ['interests' => [], 'behaviors' => [], 'custom_audiences' => ['Customer list of existing customers']]),
             new WarningBag,
         );
 
@@ -116,7 +108,7 @@ final class TikTokSpecBuilderTest extends TestCase
         $persona = Persona::factory()->make(['public_id' => 'p']);
 
         $warnings = new WarningBag;
-        $tiktok = $this->builder()->build(Project::factory()->make(), $persona, $this->draft(), $this->meta(), $warnings);
+        $tiktok = $this->builder()->build(Project::factory()->make(), $persona, $this->draft(), SpecBlocks::meta(), $warnings);
         $this->assertSame(['München'], array_column($tiktok['locations'], 'name'));
         $this->assertSame(['city'], array_column($tiktok['locations'], 'type'));
         $this->assertStringContainsString('no radius targeting', $tiktok['restrictions_applied'][0]);
@@ -128,7 +120,7 @@ final class TikTokSpecBuilderTest extends TestCase
             ['type' => 'postal_codes', 'label' => 'Postal codes 80331–80339', 'country' => 'DE', 'postal_codes' => ['80331', '80339']],
             ['type' => 'region', 'label' => 'Bayern', 'country' => 'DE'],
         ]]);
-        $tiktok = $this->builder()->build($project, $persona, $this->draft(), $this->meta(), $warnings);
+        $tiktok = $this->builder()->build($project, $persona, $this->draft(), SpecBlocks::meta(), $warnings);
         $this->assertSame(['Germany', 'Bayern'], array_column($tiktok['locations'], 'name'));
         $this->assertCount(2, $tiktok['unresolved_locations']);
         $unresolved = array_values(array_filter($warnings->all(), static fn (array $w): bool => $w['code'] === WarningCode::TikTokLocationUnresolved));
@@ -173,7 +165,7 @@ final class TikTokSpecBuilderTest extends TestCase
         $builder = new TikTokSpecBuilder(new TikTokOptionValidator($targeting, new SensitiveAttributeGuard), $targeting);
         $project = Project::factory()->make(['regions' => [['type' => 'city', 'label' => 'Frankfurt', 'country' => 'DE']]]);
 
-        $tiktok = $builder->build($project, Persona::factory()->make(['public_id' => 'p']), $this->draft(), $this->meta(), new WarningBag);
+        $tiktok = $builder->build($project, Persona::factory()->make(['public_id' => 'p']), $this->draft(), SpecBlocks::meta(), new WarningBag);
 
         $this->assertSame(['2'], array_column($tiktok['locations'], 'id'));
         $this->assertSame(['Frankfurt, DE'], $tiktok['unresolved_locations']);
@@ -183,7 +175,7 @@ final class TikTokSpecBuilderTest extends TestCase
     public function test_restricting_special_ad_categories_open_age_and_gender(): void
     {
         $builder = $this->builder();
-        $tiktok = $builder->build(Project::factory()->make(), Persona::factory()->make(['public_id' => 'p']), $this->draft(), $this->meta(['genders' => [1]]), new WarningBag);
+        $tiktok = $builder->build(Project::factory()->make(), Persona::factory()->make(['public_id' => 'p']), $this->draft(), SpecBlocks::meta()->with(genders: [1]), new WarningBag);
 
         $restricted = $builder->applyCategories($tiktok, [SpecialAdCategory::Housing]);
         $this->assertSame(array_keys(TikTokSpecBuilder::AGE_GROUPS), $restricted['age_groups']);
@@ -201,7 +193,7 @@ final class TikTokSpecBuilderTest extends TestCase
     {
         $persona = Persona::factory()->make(['public_id' => 'p']);
         $builder = $this->builder();
-        $tiktok = $builder->build(Project::factory()->make(), $persona, $this->draft(), $this->meta(), new WarningBag);
+        $tiktok = $builder->build(Project::factory()->make(), $persona, $this->draft(), SpecBlocks::meta(), new WarningBag);
 
         // Munich (fake: 600,000 users) narrowed by age and categories: a fine hyperlocal audience.
         $warnings = new WarningBag;
@@ -225,7 +217,7 @@ final class TikTokSpecBuilderTest extends TestCase
 
     public function test_api_criteria_combine_the_block(): void
     {
-        $tiktok = $this->builder()->build(Project::factory()->make(), Persona::factory()->make(['public_id' => 'p']), $this->draft(), $this->meta(), new WarningBag);
+        $tiktok = $this->builder()->build(Project::factory()->make(), Persona::factory()->make(['public_id' => 'p']), $this->draft(), SpecBlocks::meta(), new WarningBag);
 
         $criteria = TikTokSpecBuilder::toApiCriteria($tiktok);
 

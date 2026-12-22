@@ -13,6 +13,8 @@ use App\Connectors\Data\TargetingOption;
  * Each suggested term is looked up with the targeting search. An exact name match is kept,
  * otherwise the closest real option above a similarity threshold replaces it, otherwise the
  * term is dropped. Sensitive options are excluded even if they exist.
+ *
+ * @phpstan-type ValidatedOption array{id: string, name: string, validated: true, source_term: string, match: string, path: list<string>, audience_size_lower_bound: int|null, audience_size_upper_bound: int|null}
  */
 final class MetaInterestValidator
 {
@@ -29,7 +31,7 @@ final class MetaInterestValidator
     /**
      * @param  list<string>  $terms
      * @param  'interests'|'behaviors'  $type
-     * @return array{items: list<array<string, mixed>>, events: list<array{term: string, outcome: string, replacement?: string, category?: string}>}
+     * @return array{items: list<ValidatedOption>, events: list<array{term: string, outcome: string, replacement?: string, category?: string}>}
      */
     public function validate(array $terms, string $type): array
     {
@@ -90,7 +92,7 @@ final class MetaInterestValidator
 
     /**
      * @param  'interests'|'behaviors'  $type
-     * @return array{0: TargetingOption|null, 1: 'exact'|'replaced'|null}
+     * @return array{0: TargetingOption, 1: 'exact'|'replaced'}|array{0: null, 1: null}
      */
     private function bestMatch(string $term, string $type): array
     {

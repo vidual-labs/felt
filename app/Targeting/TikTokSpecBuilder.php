@@ -14,6 +14,7 @@ use App\Enums\WarningSeverity;
 use App\Models\Persona;
 use App\Models\Project;
 use App\Support\Region;
+use App\Targeting\Blocks\MetaBlock;
 use App\Targeting\Drafts\TikTokDraft;
 
 /**
@@ -50,20 +51,19 @@ final class TikTokSpecBuilder
     ) {}
 
     /**
-     * @param  array<string, mixed>  $meta  the persona's finished Meta block (age, gender, customer list exclusion)
+     * @param  MetaBlock  $meta  the persona's finished Meta block (age, gender, customer list exclusion)
      * @return array<string, mixed>
      */
-    public function build(Project $project, Persona $persona, TikTokDraft $draft, array $meta, WarningBag $warnings): array
+    public function build(Project $project, Persona $persona, TikTokDraft $draft, MetaBlock $meta, WarningBag $warnings): array
     {
         [$locations, $unresolved, $restrictions] = $this->locations($project, $persona, $warnings);
-        $genders = array_values((array) ($meta['genders'] ?? []));
 
         return [
             'locations' => $locations,
             'unresolved_locations' => $unresolved,
             'languages' => $this->languages($project->language),
-            'age_groups' => self::ageGroups((int) ($meta['age_min'] ?? 18), (int) ($meta['age_max'] ?? 65)),
-            'gender' => match ($genders) {
+            'age_groups' => self::ageGroups($meta->ageMin, $meta->ageMax),
+            'gender' => match ($meta->genders) {
                 [1] => 'GENDER_MALE',
                 [2] => 'GENDER_FEMALE',
                 default => 'GENDER_UNLIMITED',
@@ -79,7 +79,7 @@ final class TikTokSpecBuilder
                 'user_actions' => self::CREATOR_ACTIONS,
                 'period_days' => self::ACTION_PERIOD_DAYS,
             ],
-            'excluded_custom_audiences' => ((array) ($meta['exclusions']['custom_audiences'] ?? [])) === []
+            'excluded_custom_audiences' => $meta->exclusions['custom_audiences'] === []
                 ? []
                 : [sprintf('Customer list of existing customers (list "%s", customer file in TikTok Ads Manager)', CustomerAudiencePlanner::ALL)],
             'targeting_expansion' => $draft->targetingExpansion,

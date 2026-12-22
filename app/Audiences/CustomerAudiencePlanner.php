@@ -11,6 +11,7 @@ use App\Enums\WarningSeverity;
 use App\Models\CustomerImport;
 use App\Models\Persona;
 use App\Models\Project;
+use App\Targeting\Blocks\MetaBlock;
 use App\Targeting\MetaSpecBuilder;
 use App\Targeting\WarningBag;
 use Illuminate\Support\Str;
@@ -79,11 +80,12 @@ final class CustomerAudiencePlanner
      * The spec's custom_audiences block, or null without ready customer data. Uses are read from the
      * finished persona blocks, so the block and the personas never disagree.
      *
-     * @param  list<array<string, mixed>>  $specPersonas
+     * @param  list<string>  $personaIds  all personas in the spec
+     * @param  array<string, MetaBlock>  $metaBlocks  finished Meta blocks by persona id
      * @param  list<SpecialAdCategory>  $categories
      * @return array<string, mixed>|null
      */
-    public function specBlock(Project $project, array $specPersonas, bool $withLinkedIn, bool $withTikTok, array $categories, WarningBag $warnings): ?array
+    public function specBlock(Project $project, array $personaIds, array $metaBlocks, bool $withLinkedIn, bool $withTikTok, array $categories, WarningBag $warnings): ?array
     {
         $import = $project->readyCustomerImport();
         if ($import === null) {
@@ -92,16 +94,13 @@ final class CustomerAudiencePlanner
 
         $excludedBy = [];
         $seedFor = [];
-        foreach ($specPersonas as $persona) {
-            if (($persona['is_negative'] ?? false) === true || ! is_array($persona['meta'] ?? null)) {
-                continue;
+        foreach ($metaBlocks as $personaId => $meta) {
+            if ($meta->exclusions['custom_audiences'] !== []) {
+                $excludedBy[] = $personaId;
             }
-            if (((array) ($persona['meta']['exclusions']['custom_audiences'] ?? [])) !== []) {
-                $excludedBy[] = (string) $persona['id'];
-            }
-            foreach ((array) $persona['meta']['lookalikes'] as $lookalike) {
-                if (str_starts_with((string) ($lookalike['seed_source'] ?? ''), MetaSpecBuilder::ALL_CUSTOMERS_SEED)) {
-                    $seedFor[] = (string) $persona['id'];
+            foreach ($meta->lookalikes as $lookalike) {
+                if (str_starts_with($lookalike['seed_source'], MetaSpecBuilder::ALL_CUSTOMERS_SEED)) {
+                    $seedFor[] = $personaId;
                 }
             }
         }
@@ -109,7 +108,6 @@ final class CustomerAudiencePlanner
         $restricting = array_filter($categories, static fn (SpecialAdCategory $c): bool => $c->restrictsDetailedTargeting()) !== [];
         $minimums = (array) config('felt.customer_list_min_sizes');
         $platforms = self::platforms($withLinkedIn, $withTikTok);
-        $personaIds = array_column($specPersonas, 'id');
 
         $lists = [];
         foreach ($this->lists($import) as $list) {

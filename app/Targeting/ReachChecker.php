@@ -10,6 +10,7 @@ use App\Enums\WarningCode;
 use App\Enums\WarningSeverity;
 use App\Models\Persona;
 use App\Models\Project;
+use App\Targeting\Blocks\MetaBlock;
 
 /**
  * Fetches a Meta reach estimate per persona and warns on audiences that are too small or too broad.
@@ -19,10 +20,9 @@ final class ReachChecker
     public function __construct(private readonly MetaTargeting $targeting) {}
 
     /**
-     * @param  array<string, mixed>  $meta
      * @return array{lower: int|null, upper: int|null, status: string}
      */
-    public function check(Project $project, Persona $persona, array $meta, WarningBag $warnings): array
+    public function check(Project $project, Persona $persona, MetaBlock $meta, WarningBag $warnings): array
     {
         $estimate = $this->targeting->reachEstimate(self::toApiSpec($meta));
 
@@ -64,41 +64,40 @@ final class ReachChecker
     /**
      * Convert a spec Meta block into a Marketing API targeting spec.
      *
-     * @param  array<string, mixed>  $meta
      * @return array<string, mixed>
      */
-    public static function toApiSpec(array $meta): array
+    public static function toApiSpec(MetaBlock $meta): array
     {
         $option = static fn (array $item): array => ['id' => $item['id'], 'name' => $item['name']];
         $geo = array_filter([
-            'countries' => $meta['geo_locations']['countries'],
+            'countries' => $meta->geoLocations['countries'],
             'custom_locations' => array_map(static fn (array $l): array => [
                 'latitude' => $l['latitude'],
                 'longitude' => $l['longitude'],
                 'radius' => $l['radius'],
                 'distance_unit' => $l['distance_unit'],
-            ], $meta['geo_locations']['custom_locations']),
-            'zips' => array_map(static fn (array $z): array => ['key' => $z['key']], $meta['geo_locations']['zips']),
+            ], $meta->geoLocations['custom_locations']),
+            'zips' => array_map(static fn (array $z): array => ['key' => $z['key']], $meta->geoLocations['zips']),
         ]);
 
         $flexible = array_filter([
-            'interests' => array_map($option, $meta['interests']),
-            'behaviors' => array_map($option, $meta['behaviors']),
+            'interests' => array_map($option, $meta->interests),
+            'behaviors' => array_map($option, $meta->behaviors),
         ]);
 
         $exclusions = array_filter([
-            'interests' => array_map($option, $meta['exclusions']['interests']),
-            'behaviors' => array_map($option, $meta['exclusions']['behaviors']),
+            'interests' => array_map($option, $meta->exclusions['interests']),
+            'behaviors' => array_map($option, $meta->exclusions['behaviors']),
         ]);
 
         return array_filter([
             'geo_locations' => $geo,
-            'age_min' => $meta['age_min'],
-            'age_max' => $meta['age_max'],
-            'genders' => $meta['genders'],
-            'locales' => array_map(static fn (array $l): int => $l['key'], $meta['locales']),
+            'age_min' => $meta->ageMin,
+            'age_max' => $meta->ageMax,
+            'genders' => $meta->genders,
+            'locales' => array_map(static fn (array $l): int => $l['key'], $meta->locales),
             'flexible_spec' => $flexible !== [] ? [$flexible] : [],
             'exclusions' => $exclusions,
-        ], static fn (mixed $v): bool => $v !== [] && $v !== null);
+        ], static fn (mixed $v): bool => $v !== []);
     }
 }
