@@ -8,6 +8,10 @@ namespace App\Customers;
  * Finds groups of similar customers with k-means, locally and deterministically. Segments are described
  * only by what sets them apart, with every described value backed by at least
  * {@see CustomerAggregator::MIN_GROUP} customers. Segments that are too small are left out.
+ *
+ * persona_id and coverage (matched, new_persona or not_covered) are filled in by the PersonaRefiner.
+ *
+ * @phpstan-type Segment array{index: int, name: string, size: int, share: int|float, traits: list<string>, profile: list<array<string, string|int|float>>, persona_id: string|null, coverage: string|null}
  */
 final class CustomerSegmenter
 {
@@ -26,7 +30,7 @@ final class CustomerSegmenter
 
     /**
      * @param  list<array<string, string|int|float|null>>  $records
-     * @return list<array<string, mixed>>
+     * @return list<Segment>
      */
     public function segment(array $records): array
     {
@@ -38,7 +42,7 @@ final class CustomerSegmenter
      * per kept segment, each the mean of at least {@see CustomerAggregator::MIN_GROUP} * 2 customers.
      *
      * @param  list<array<string, string|int|float|null>>  $records
-     * @return array{segments: list<array<string, mixed>>, model: SegmentModel|null}
+     * @return array{segments: list<Segment>, model: SegmentModel|null}
      */
     public function analyse(array $records): array
     {
@@ -319,7 +323,7 @@ final class CustomerSegmenter
      * @param  list<array<string, string|int|float|null>>  $members
      * @param  list<array<string, string|int|float|null>>  $all
      * @param  array{numeric: list<string>, categorical: array<string, list<string>>}  $features
-     * @return array<string, mixed>
+     * @return Segment
      */
     private function describe(array $members, array $all, array $features, int $position): array
     {

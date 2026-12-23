@@ -11,12 +11,14 @@ use App\Enums\DataClassification;
 use App\Enums\PersonaType;
 use App\Enums\ProjectStatus;
 use App\Enums\SignalKind;
+use App\Enums\WarningCode;
 use App\Livewire\Projects\Show;
 use App\Llm\Clients\FakeLlm;
 use App\Llm\LlmRouter;
 use App\Models\CustomerImport;
 use App\Models\Project;
 use App\Models\User;
+use App\Projects\ProjectRunner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -230,6 +232,23 @@ final class CustomerImportTest extends TestCase
         $segmentB = $lists->firstWhere('id', 'segment-b') ?? [];
         $this->assertSame([['use' => 'persona_seed', 'persona_ids' => [$fromSegment->public_id]]], $segmentB['uses']);
         $this->assertSame('client_confidential', $spec['custom_audiences']['classification']);
+    }
+
+    public function test_a_segment_no_persona_covers_is_reported_in_the_spec(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $project = Project::factory()->create();
+        $import = $this->importReady($project);
+        app(ProjectRunner::class)->runAll($project);
+
+        $segments = $import->refresh()->segmentList();
+        $this->assertCount(2, $segments);
+        $segments[1] = ['persona_id' => null, 'coverage' => 'not_covered'] + $segments[1];
+        $import->update(['segments' => $segments]);
+        app(ProjectRunner::class)->buildSpec($project->refresh());
+
+        $warning = $project->refresh()->latestSpec?->warnings()->where('code', WarningCode::CustomerSegmentNotCovered)->sole();
+        $this->assertStringContainsString(sprintf('Segment B (%d%% of customers', (int) round($segments[1]['share'] * 100)), (string) $warning?->message);
     }
 
     public function test_without_a_local_model_customer_data_is_used_as_statistics_only(): void

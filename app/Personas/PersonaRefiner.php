@@ -16,6 +16,8 @@ use App\Models\CustomerImport;
 use App\Models\Persona;
 use App\Models\Project;
 use App\Models\Signal;
+use App\Personas\Drafts\RefinedAttributeDraft;
+use App\Personas\Drafts\RefinementDraft;
 use Illuminate\Support\Str;
 
 /**
@@ -110,23 +112,26 @@ final class PersonaRefiner
             'segments' => array_map(static fn (array $s): array => [
                 'index' => $s['index'],
                 'name' => $s['name'],
-                'share_of_customers' => sprintf('%d%%', (int) round((float) $s['share'] * 100)),
+                'share_of_customers' => sprintf('%d%%', (int) round($s['share'] * 100)),
                 'traits' => $s['traits'],
             ], $segments),
             'new_persona_slots' => $segments === [] ? 0 : $room,
         ], DataClassification::ClientConfidential);
 
+        $draft = RefinementDraft::fromArray($result->data);
+
         $count = 0;
-        foreach ((array) $result->data['attributes'] as $attribute) {
-            $persona = $personas[(int) $attribute['persona_index']] ?? null;
-            $signal = $signals[(string) ($attribute['source'] ?? 'briefing')] ?? null;
-            if ($persona !== null && $signal !== null && $this->addAttribute($persona, (array) $attribute, $signal)) {
+        foreach ($draft->attributes as ['persona' => $index, 'attribute' => $attribute]) {
+            $persona = $personas[$index] ?? null;
+            $signal = $signals[$attribute->source] ?? null;
+            if ($persona !== null && $signal !== null) {
+                $this->addAttribute($persona, $attribute, $signal);
                 $count++;
             }
         }
 
         if ($customers !== null && $segments !== [] && isset($signals['customer_data'])) {
-            $count += $this->applySegments($project, $customers, $personas, (array) ($result->data['segment_matches'] ?? []), (array) ($result->data['new_personas'] ?? []), $room, $signals['customer_data'], $result->response->driver);
+            $count += $this->applySegments($project, $customers, $personas, $draft, $room, $signals['customer_data'], $result->response->driver);
         }
 
         return $count;
@@ -134,20 +139,18 @@ final class PersonaRefiner
 
     /**
      * @param  list<Persona>  $personas
-     * @param  array<int|string, mixed>  $matches
-     * @param  array<int|string, mixed>  $newPersonas
      */
-    private function applySegments(Project $project, CustomerImport $customers, array $personas, array $matches, array $newPersonas, int $room, Signal $signal, string $driver): int
+    private function applySegments(Project $project, CustomerImport $customers, array $personas, RefinementDraft $draft, int $room, Signal $signal, string $driver): int
     {
         $segments = $customers->segmentList();
         $byIndex = [];
         foreach ($segments as $position => $segment) {
-            $byIndex[(int) $segment['index']] = $position;
+            $byIndex[$segment['index']] = $position;
         }
 
-        foreach ($matches as $match) {
-            $position = $byIndex[(int) ($match['segment_index'] ?? -1)] ?? null;
-            $persona = isset($match['persona_index']) ? ($personas[(int) $match['persona_index']] ?? null) : null;
+        foreach ($draft->segmentMatches as $match) {
+            $position = $byIndex[$match['segment']] ?? null;
+            $persona = $match['persona'] !== null ? ($personas[$match['persona']] ?? null) : null;
             if ($position === null || $persona === null || $persona->type === PersonaType::Negative) {
                 continue;
             }
@@ -158,28 +161,25 @@ final class PersonaRefiner
         $added = 0;
         $negative = collect($personas)->first(static fn (Persona $p): bool => $p->type === PersonaType::Negative);
         $nextPosition = $negative !== null ? $negative->position : count($personas);
-        foreach ($newPersonas as $data) {
-            $position = $byIndex[(int) ($data['segment_index'] ?? -1)] ?? null;
+        foreach ($draft->newPersonas as $new) {
+            $position = $byIndex[$new->segmentIndex] ?? null;
             if ($position === null || $added >= $room || $segments[$position]['coverage'] !== null) {
                 continue;
             }
-            $type = PersonaType::tryFrom((string) ($data['type'] ?? '')) ?? PersonaType::Buyer;
-            if ($type === PersonaType::Negative) {
-                $type = PersonaType::Buyer;
-            }
 
             $persona = new Persona([
-                'type' => $type,
-                'name' => Str::limit((string) ($data['name'] ?? $segments[$position]['name']), 250, ''),
-                'headline' => Str::limit((string) ($data['headline'] ?? ''), 250, ''),
-                'summary' => (string) ($data['summary'] ?? ''),
+                // There is exactly one negative persona, and it never comes from a segment.
+                'type' => $new->type === PersonaType::Negative ? PersonaType::Buyer : $new->type,
+                'name' => Str::limit($new->name, 250, ''),
+                'headline' => Str::limit($new->headline, 250, ''),
+                'summary' => $new->summary,
                 'position' => $nextPosition + $added,
-                'customer_segment' => (int) $segments[$position]['index'],
+                'customer_segment' => $segments[$position]['index'],
                 'generated_by' => $driver,
             ]);
             $project->personas()->save($persona);
-            foreach ((array) ($data['attributes'] ?? []) as $attribute) {
-                $this->addAttribute($persona, (array) $attribute, $signal);
+            foreach ($new->attributes as $attribute) {
+                $this->addAttribute($persona, $attribute, $signal);
             }
 
             $segments[$position]['persona_id'] = $persona->public_id;
@@ -199,25 +199,17 @@ final class PersonaRefiner
         return $added;
     }
 
-    /**
-     * @param  array<string, mixed>  $attribute
-     */
-    private function addAttribute(Persona $persona, array $attribute, Signal $signal): bool
+    private function addAttribute(Persona $persona, RefinedAttributeDraft $attribute, Signal $signal): void
     {
-        if (! isset($attribute['category'], $attribute['label'], $attribute['value'])) {
-            return false;
-        }
         $model = $persona->personaAttributes()->create([
-            'category' => (string) $attribute['category'],
-            'label' => Str::limit((string) $attribute['label'], 250, ''),
-            'value' => (string) $attribute['value'],
+            'category' => $attribute->category,
+            'label' => Str::limit($attribute->label, 250, ''),
+            'value' => $attribute->value,
             'evidence_level' => EvidenceLevel::Sourced,
-            'rationale' => (string) ($attribute['rationale'] ?? ''),
+            'rationale' => $attribute->rationale,
             'classification' => DataClassification::ClientConfidential,
         ]);
         $model->signals()->sync([$signal->id]);
-
-        return true;
     }
 
     /** Coverage is recomputed on every refinement; without a model step it stays unknown. */

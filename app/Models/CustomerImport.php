@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Customers\CustomerSegmenter;
 use App\Customers\SegmentModel;
 use App\Enums\CustomerImportStatus;
 use App\Support\Redact;
@@ -17,6 +18,8 @@ use Illuminate\Support\Facades\Storage;
  * Customer data of one project. Only aggregates and segments are kept, encrypted; the uploaded file is
  * stored encrypted under raw_path until it has been aggregated and is then deleted.
  *
+ * @phpstan-import-type Segment from CustomerSegmenter
+ *
  * @property int $id
  * @property int $project_id
  * @property CustomerImportStatus $status
@@ -26,7 +29,7 @@ use Illuminate\Support\Facades\Storage;
  * @property array<int|string, string>|null $mapping column index => field value
  * @property int|null $row_count
  * @property array{rows: int, fields: list<array<string, mixed>>, highlights: list<string>}|null $aggregates
- * @property list<array<string, mixed>>|null $segments
+ * @property list<Segment>|null $segments
  * @property array<string, mixed>|null $segment_model see {@see SegmentModel}
  * @property string|null $error
  * @property Carbon|null $processed_at
@@ -90,7 +93,7 @@ class CustomerImport extends Model
         return $this->status === CustomerImportStatus::Ready && $this->aggregates !== null;
     }
 
-    /** @return list<array<string, mixed>> */
+    /** @return list<Segment> */
     public function segmentList(): array
     {
         return array_values($this->segments ?? []);

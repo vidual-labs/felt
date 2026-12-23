@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Personas;
 
 use App\Enums\DataClassification;
-use App\Enums\EvidenceLevel;
 use App\Enums\PersonaType;
 use App\Llm\StructuredOutput;
 use App\Models\Persona;
 use App\Models\Project;
 use App\Models\Signal;
+use App\Personas\Drafts\PersonaDraft;
 use App\Support\Region;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -36,7 +36,7 @@ final class PersonaGenerator
      */
     public static function checkPersonaSet(array $data): array
     {
-        $types = array_map(static fn (mixed $p): string => is_array($p) ? (string) ($p['type'] ?? '') : '', (array) ($data['personas'] ?? []));
+        $types = array_map(static fn (mixed $p): mixed => is_array($p) ? ($p['type'] ?? null) : null, (array) ($data['personas'] ?? []));
         $count = count($types);
         $negatives = count(array_keys($types, PersonaType::Negative->value, true));
 
@@ -87,36 +87,32 @@ final class PersonaGenerator
         /** @var array<int, true> $allowed */
         $allowed = $signals->mapWithKeys(static fn (Signal $s): array => [$s->id => true])->all();
 
-        return DB::transaction(function () use ($project, $result, $allowed, $plan): array {
+        $drafts = array_slice(PersonaDraft::listFromArray($result->data), 0, PersonaTypePlanner::MAX);
+
+        return DB::transaction(function () use ($project, $result, $drafts, $allowed): array {
             $project->personas()->delete();
 
             $personas = [];
-            foreach (array_slice((array) $result->data['personas'], 0, PersonaTypePlanner::MAX) as $position => $data) {
-                $type = PersonaType::tryFrom((string) $data['type']) ?? ($plan[$position]['type'] ?? PersonaType::Buyer);
-
+            foreach ($drafts as $position => $draft) {
                 $persona = new Persona([
-                    'type' => $type,
-                    'name' => Str::limit((string) $data['name'], 250, ''),
-                    'headline' => Str::limit((string) $data['headline'], 250, ''),
-                    'summary' => (string) $data['summary'],
+                    'type' => $draft->type,
+                    'name' => Str::limit($draft->name, 250, ''),
+                    'headline' => Str::limit($draft->headline, 250, ''),
+                    'summary' => $draft->summary,
                     'position' => $position,
                     'generated_by' => $result->response->driver,
                 ]);
                 $project->personas()->save($persona);
 
-                foreach ((array) $data['attributes'] as $attribute) {
-                    $resolved = $this->evidence->resolve(
-                        EvidenceLevel::from((string) $attribute['evidence_level']),
-                        array_values(array_map('intval', (array) $attribute['signal_ids'])),
-                        $allowed,
-                    );
+                foreach ($draft->attributes as $attribute) {
+                    $resolved = $this->evidence->resolve($attribute->evidenceLevel, $attribute->signalIds, $allowed);
 
                     $model = $persona->personaAttributes()->create([
-                        'category' => (string) $attribute['category'],
-                        'label' => Str::limit((string) $attribute['label'], 250, ''),
-                        'value' => (string) $attribute['value'],
+                        'category' => $attribute->category,
+                        'label' => Str::limit($attribute->label, 250, ''),
+                        'value' => $attribute->value,
                         'evidence_level' => $resolved['level'],
-                        'rationale' => trim(((string) ($attribute['rationale'] ?? '')).($resolved['downgraded'] ? ' (Downgraded: claimed evidence was not backed by enough linked signals.)' : '')),
+                        'rationale' => trim($attribute->rationale.($resolved['downgraded'] ? ' (Downgraded: claimed evidence was not backed by enough linked signals.)' : '')),
                         'classification' => DataClassification::Public,
                     ]);
                     $model->signals()->sync($resolved['signal_ids']);
