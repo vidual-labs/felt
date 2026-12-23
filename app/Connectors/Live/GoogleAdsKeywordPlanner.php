@@ -6,6 +6,7 @@ namespace App\Connectors\Live;
 
 use App\Connectors\Contracts\KeywordPlanner;
 use App\Connectors\Data\KeywordIdea;
+use App\Support\ResponseReader;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use RuntimeException;
@@ -55,10 +56,7 @@ final class GoogleAdsKeywordPlanner implements KeywordPlanner
 
         $results = $this->post('generateKeywordIdeas', $body);
 
-        return array_values(array_map(
-            fn (array $row): KeywordIdea => $this->toIdea((string) $row['text'], (array) ($row['keywordIdeaMetrics'] ?? [])),
-            $results,
-        ));
+        return array_map(fn (ResponseReader $row): KeywordIdea => $this->toIdea($row, 'keywordIdeaMetrics'), $results);
     }
 
     public function metrics(array $keywords, array $geoTargetIds, int $languageId): array
@@ -73,7 +71,7 @@ final class GoogleAdsKeywordPlanner implements KeywordPlanner
 
         $metrics = [];
         foreach ($results as $row) {
-            $idea = $this->toIdea((string) $row['text'], (array) ($row['keywordMetrics'] ?? []));
+            $idea = $this->toIdea($row, 'keywordMetrics');
             $metrics[mb_strtolower($idea->text)] = $idea;
         }
 
@@ -93,25 +91,25 @@ final class GoogleAdsKeywordPlanner implements KeywordPlanner
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $metrics
-     */
-    private function toIdea(string $text, array $metrics): KeywordIdea
+    private function toIdea(ResponseReader $row, string $metricsKey): KeywordIdea
     {
-        $competition = (string) ($metrics['competition'] ?? 'UNSPECIFIED');
+        $metrics = $row->object($metricsKey);
+        $competition = $metrics->text('competition');
+        $cpcLow = $metrics->int('lowTopOfPageBidMicros');
+        $cpcHigh = $metrics->int('highTopOfPageBidMicros');
 
         return new KeywordIdea(
-            text: $text,
-            avgMonthlySearches: (int) ($metrics['avgMonthlySearches'] ?? 0),
+            text: $row->text('text') ?? '',
+            avgMonthlySearches: $metrics->int('avgMonthlySearches') ?? 0,
             competition: in_array($competition, ['LOW', 'MEDIUM', 'HIGH'], true) ? $competition : 'UNSPECIFIED',
-            cpcLow: isset($metrics['lowTopOfPageBidMicros']) ? round(((int) $metrics['lowTopOfPageBidMicros']) / 1_000_000, 2) : null,
-            cpcHigh: isset($metrics['highTopOfPageBidMicros']) ? round(((int) $metrics['highTopOfPageBidMicros']) / 1_000_000, 2) : null,
+            cpcLow: $cpcLow !== null ? round($cpcLow / 1_000_000, 2) : null,
+            cpcHigh: $cpcHigh !== null ? round($cpcHigh / 1_000_000, 2) : null,
         );
     }
 
     /**
      * @param  array<string, mixed>  $body
-     * @return list<array<string, mixed>>
+     * @return list<ResponseReader>
      */
     private function post(string $method, array $body): array
     {
@@ -131,13 +129,10 @@ final class GoogleAdsKeywordPlanner implements KeywordPlanner
         $response->throw();
 
         // Rows without keyword text are of no use and would break the mapping.
-        /** @var list<array<string, mixed>> $results */
-        $results = array_values(array_filter(
-            (array) $response->json('results', []),
-            static fn (mixed $row): bool => is_array($row) && isset($row['text']) && is_string($row['text']) && $row['text'] !== '',
+        return array_values(array_filter(
+            ResponseReader::of($response->json())->objects('results'),
+            static fn (ResponseReader $row): bool => $row->text('text') !== null,
         ));
-
-        return $results;
     }
 
     private const TOKEN_CACHE_KEY = 'felt:google-ads:access-token';
@@ -164,7 +159,7 @@ final class GoogleAdsKeywordPlanner implements KeywordPlanner
         }
 
         // Cache a little shorter than Google's lifetime so a token never expires mid-request.
-        $ttl = max(60, (int) ($response->json('expires_in') ?? 3600) - 300);
+        $ttl = max(60, (ResponseReader::of($response->json())->int('expires_in') ?? 3600) - 300);
         $this->cache->put(self::TOKEN_CACHE_KEY, $token, $ttl);
 
         return $token;

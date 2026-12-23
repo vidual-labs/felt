@@ -6,6 +6,7 @@ namespace App\Connectors\Live;
 
 use App\Connectors\Contracts\LinkedInTargeting;
 use App\Connectors\Data\LinkedInEntity;
+use App\Support\ResponseReader;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Client\RequestException;
@@ -205,7 +206,7 @@ final class LinkedInMarketingTargeting implements LinkedInTargeting
         }
 
         // Cache a little shorter than LinkedIn's lifetime so a token never expires mid-request.
-        $ttl = max(60, (int) ($response->json('expires_in') ?? 3600) - 300);
+        $ttl = max(60, (ResponseReader::of($response->json())->int('expires_in') ?? 3600) - 300);
         $this->cache->put(self::TOKEN_CACHE_KEY, $token, $ttl);
 
         return $token;
