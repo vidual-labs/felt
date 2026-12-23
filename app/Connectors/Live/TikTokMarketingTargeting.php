@@ -6,6 +6,7 @@ namespace App\Connectors\Live;
 
 use App\Connectors\Contracts\TikTokTargeting;
 use App\Connectors\Data\TikTokOption;
+use App\Support\ResponseReader;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Client\Response;
@@ -66,8 +67,7 @@ final class TikTokMarketingTargeting implements TikTokTargeting
         return $this->cached('actions:'.$type, function () use ($scene, $type): array {
             $options = [];
             foreach ($this->rows($this->get('/tool/action_category/', [])) as $row) {
-                $rowScene = $row['action_scene'] ?? null;
-                if (is_string($rowScene) && $rowScene !== $scene) {
+                if (($row->text('action_scene') ?? $scene) !== $scene) {
                     continue;
                 }
                 $option = self::option($row, ['action_category_id', 'id'], ['action_category_name', 'name'], $type);
@@ -89,13 +89,13 @@ final class TikTokMarketingTargeting implements TikTokTargeting
                 'objective_type' => 'REACH',
             ]));
             foreach ($rows as $row) {
-                $type = match (strtoupper((string) ($row['region_level'] ?? $row['level'] ?? ''))) {
+                $type = match (strtoupper($row->text('region_level', 'level') ?? '')) {
                     'COUNTRY' => 'country',
                     'PROVINCE', 'STATE' => 'province',
                     'CITY' => 'city',
                     default => null,
                 };
-                $code = (string) ($row['region_code'] ?? $row['country_code'] ?? '');
+                $code = $row->text('region_code', 'country_code') ?? '';
                 $option = $type === null ? null : self::option($row, ['location_id', 'id'], ['name', 'location_name'], $type);
                 if ($option !== null) {
                     $options[] = new TikTokOption($option->id, $option->name, $type, strlen($code) >= 2 ? strtoupper(substr($code, 0, 2)) : null);
@@ -131,7 +131,7 @@ final class TikTokMarketingTargeting implements TikTokTargeting
         ], $criteria['actions']);
 
         try {
-            $data = $this->post('/ad/audience_size/estimate/', array_filter([
+            $data = ResponseReader::of($this->post('/ad/audience_size/estimate/', array_filter([
                 'advertiser_id' => $this->advertiserId,
                 'objective_type' => 'REACH',
                 'placement_type' => 'PLACEMENT_TYPE_NORMAL',
@@ -142,58 +142,43 @@ final class TikTokMarketingTargeting implements TikTokTargeting
                 'gender' => $criteria['gender'],
                 'interest_category_ids' => $criteria['interest_category_ids'],
                 'actions' => $actions,
-            ], static fn (mixed $v): bool => $v !== []));
+            ], static fn (mixed $v): bool => $v !== [])));
         } catch (Throwable) {
             return null;
         }
 
-        $count = is_array($data['user_count'] ?? null) ? $data['user_count'] : $data;
-        $lower = $count['lower_end'] ?? $count['lower'] ?? null;
-        $upper = $count['upper_end'] ?? $count['upper'] ?? null;
+        // The range sits in "user_count" or directly in "data".
+        $count = $data->object('user_count');
+        $lower = $count->int('lower_end', 'lower') ?? $data->int('lower_end', 'lower');
+        $upper = $count->int('upper_end', 'upper') ?? $data->int('upper_end', 'upper');
 
-        return is_numeric($lower) && is_numeric($upper) ? ['lower' => (int) $lower, 'upper' => (int) $upper] : null;
+        return $lower !== null && $upper !== null ? ['lower' => $lower, 'upper' => $upper] : null;
     }
 
     /**
      * @param  list<string>  $idKeys
      * @param  list<string>  $nameKeys
-     * @param  array<string, mixed>  $row
      */
-    private static function option(array $row, array $idKeys, array $nameKeys, string $type): ?TikTokOption
+    private static function option(ResponseReader $row, array $idKeys, array $nameKeys, string $type): ?TikTokOption
     {
-        $id = null;
-        foreach ($idKeys as $key) {
-            if (isset($row[$key]) && is_scalar($row[$key]) && (string) $row[$key] !== '') {
-                $id = (string) $row[$key];
-                break;
-            }
-        }
-        $name = null;
-        foreach ($nameKeys as $key) {
-            if (isset($row[$key]) && is_string($row[$key]) && trim($row[$key]) !== '') {
-                $name = trim($row[$key]);
-                break;
-            }
-        }
+        $id = $row->text(...$idKeys);
+        $name = trim($row->text(...$nameKeys) ?? '');
 
-        return $id !== null && $name !== null ? new TikTokOption($id, $name, $type) : null;
+        return $id !== null && $name !== '' ? new TikTokOption($id, $name, $type) : null;
     }
 
     /**
      * The first list of objects inside "data" ("list", "interest_categories", "region_info", …), or data itself.
      *
      * @param  array<string, mixed>  $data
-     * @return list<array<string, mixed>>
+     * @return list<ResponseReader>
      */
     private function rows(array $data): array
     {
         $candidates = array_is_list($data) ? [$data] : array_values(array_filter($data, 'is_array'));
         foreach ($candidates as $candidate) {
             if (array_is_list($candidate) && $candidate !== [] && is_array($candidate[0])) {
-                /** @var list<array<string, mixed>> $rows */
-                $rows = array_values(array_filter($candidate, 'is_array'));
-
-                return $rows;
+                return array_map(ResponseReader::of(...), array_values(array_filter($candidate, 'is_array')));
             }
         }
 
@@ -212,8 +197,9 @@ final class TikTokMarketingTargeting implements TikTokTargeting
         if (is_array($cached)) {
             $options = [];
             foreach ($cached as $row) {
-                if (is_array($row) && isset($row[0], $row[1], $row[2])) {
-                    $options[] = new TikTokOption((string) $row[0], (string) $row[1], (string) $row[2], isset($row[3]) ? (string) $row[3] : null);
+                [$id, $name, $type, $countryCode] = is_array($row) ? array_pad(array_values($row), 4, null) : [null, null, null, null];
+                if (is_string($id) && is_string($name) && is_string($type)) {
+                    $options[] = new TikTokOption($id, $name, $type, is_string($countryCode) ? $countryCode : null);
                 }
             }
 
@@ -258,9 +244,10 @@ final class TikTokMarketingTargeting implements TikTokTargeting
     private function data(Response $response): array
     {
         $response->throw();
-        $code = $response->json('code');
-        if ($code !== null && (int) $code !== 0) {
-            throw new RuntimeException(sprintf('TikTok API error %d: %s', (int) $code, (string) $response->json('message', 'unknown error')));
+        $envelope = ResponseReader::of($response->json());
+        $code = $envelope->int('code') ?? 0;
+        if ($code !== 0) {
+            throw new RuntimeException(sprintf('TikTok API error %d: %s', $code, $envelope->text('message') ?? 'unknown error'));
         }
 
         $data = $response->json('data');
