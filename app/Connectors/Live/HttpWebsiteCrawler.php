@@ -179,8 +179,8 @@ final class HttpWebsiteCrawler implements WebsiteCrawler
         libxml_use_internal_errors($previous);
         $xpath = new DOMXPath($dom);
 
-        $title = trim((string) $xpath->evaluate('string(//title)'));
-        $description = trim((string) $xpath->evaluate('string(//meta[@name="description"]/@content)'));
+        $title = self::evaluate($xpath, 'string(//title)');
+        $description = self::evaluate($xpath, 'string(//meta[@name="description"]/@content)');
 
         $headings = [];
         foreach ($xpath->query('//h1|//h2|//h3') ?: [] as $node) {
@@ -300,5 +300,13 @@ final class HttpWebsiteCrawler implements WebsiteCrawler
     private function clean(string $text): string
     {
         return trim((string) preg_replace('/\s+/u', ' ', $text));
+    }
+
+    /** The trimmed result of an XPath string() expression. */
+    private static function evaluate(DOMXPath $xpath, string $expression): string
+    {
+        $value = $xpath->evaluate($expression);
+
+        return is_string($value) ? trim($value) : '';
     }
 }

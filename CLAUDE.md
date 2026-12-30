@@ -63,7 +63,8 @@ app/
                    SpecialAdCategory{Detector,Policy}, ReachChecker, PersonaOverlapAnalyzer, SpecSchemaValidator,
                    Drafts/* (typed model draft per platform), Blocks/* (typed spec block per platform),
                    SpecDiffer (version comparison for the targeting tab and the diff API)
-  Support/         ArrayReader (typed reads from decoded JSON), Region, Competitor, JsonSchemaValidator, RuntimeMode, SpecFormat
+  Support/         ArrayReader (strict typed reads from model output), ResponseReader (lenient reads from API responses),
+                   Region, Competitor, JsonSchemaValidator, RuntimeMode, SpecFormat
 resources/prompts/ Prompt templates (system / `=== user ===` / user, `{{ var }}`)
 resources/schemas/ targeting-spec.v1/v2/v3.json, targeting-spec.v4.json (current), llm/*.json (structured output schemas)
 resources/views/   layouts, livewire/*, components/*, partials/head (favicons + theme bootstrap),
@@ -142,7 +143,8 @@ docs/PLAN.md       Architecture plan and decisions from phase 0
   `ConnectorServiceProvider`, test with `Http::fake()`.
 - New model call: prompt in `resources/prompts`, schema in `resources/schemas/llm`, responder in `FakeLlm`,
   call through `StructuredOutput` with the correct `DataClassification`.
-- Decoded JSON is read through `Support/ArrayReader` into a readonly DTO, not cast field by field.
+- Decoded JSON is read into a readonly DTO, not cast field by field: model output through the strict
+  `Support/ArrayReader`, responses of external APIs through the lenient `Support/ResponseReader`.
 - Changing the spec format: bump `schema_version`, add a new schema file, keep old versions readable.
 - UI: Tailwind tokens in `resources/css/app.css` (paper/ink/felt-green, evidence colours). No external fonts.
   Dark mode re-points the same tokens under `html.dark`, so views use tokens, never raw colours (`text-white`
@@ -174,5 +176,5 @@ Out of scope for v0.5 (roadmap):
 - Feedback loop from vigilo / Lodgely performance data
 - PHPStan level 9: in progress. New code must pass it; older errors sit in `phpstan-baseline.neon`, which only
   shrinks (after fixing some: `vendor/bin/phpstan analyse --generate-baseline`). Model drafts
-  (`Targeting/Drafts`, `Personas/Drafts`) and platform blocks (`Targeting/Blocks`) are typed; connectors, customer
-  data, `FakeLlm` and the tests are left
+  (`Targeting/Drafts`, `Personas/Drafts`) and platform blocks (`Targeting/Blocks`) and connector responses
+  are typed; customer data, `FakeLlm` and the tests are left

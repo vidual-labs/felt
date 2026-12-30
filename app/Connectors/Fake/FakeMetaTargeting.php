@@ -8,6 +8,7 @@ use App\Connectors\Contracts\MetaTargeting;
 use App\Connectors\Data\ReachEstimate;
 use App\Connectors\Data\TargetingOption;
 use App\Fakes\FakeCatalog;
+use App\Support\ResponseReader;
 
 /**
  * Searches the fixed fake catalog. Matching mimics the Marketing API: exact and partial name
@@ -63,33 +64,30 @@ final class FakeMetaTargeting implements MetaTargeting
 
     public function reachEstimate(array $targetingSpec): ?ReachEstimate
     {
-        $geo = (array) ($targetingSpec['geo_locations'] ?? []);
+        $spec = ResponseReader::of($targetingSpec);
+        $geo = $spec->object('geo_locations');
         $people = 0;
 
-        foreach ((array) ($geo['countries'] ?? []) as $country) {
-            $people += FakeCatalog::POPULATION[(string) $country] ?? 5_000_000;
+        foreach ($geo->texts('countries') as $country) {
+            $people += FakeCatalog::POPULATION[$country] ?? 5_000_000;
         }
-        foreach ((array) ($geo['custom_locations'] ?? []) as $location) {
-            $radius = (float) ($location['radius'] ?? 10);
+        foreach ($geo->objects('custom_locations') as $location) {
+            $radius = $location->float('radius') ?? 10.0;
             $people += (int) min(3_000_000, M_PI * $radius * $radius * 450);
         }
-        foreach ((array) ($geo['regions'] ?? []) as $region) {
-            $people += 2_500_000;
-        }
-        foreach ((array) ($geo['zips'] ?? []) as $zip) {
-            $people += 15_000;
-        }
+        $people += 2_500_000 * count($geo->objects('regions'));
+        $people += 15_000 * count($geo->objects('zips'));
         if ($people === 0) {
             return null;
         }
 
         // Meta users share of the population, age span and interest narrowing.
-        $ageMin = (int) ($targetingSpec['age_min'] ?? 18);
-        $ageMax = (int) ($targetingSpec['age_max'] ?? 65);
+        $ageMin = $spec->int('age_min') ?? 18;
+        $ageMax = $spec->int('age_max') ?? 65;
         $ageShare = max(0.05, min(1.0, ($ageMax - $ageMin) / 47));
 
-        $flexible = (array) ($targetingSpec['flexible_spec'][0] ?? []);
-        $interestCount = count((array) ($flexible['interests'] ?? [])) + count((array) ($flexible['behaviors'] ?? []));
+        $flexible = $spec->objects('flexible_spec')[0] ?? null;
+        $interestCount = count($flexible?->objects('interests') ?? []) + count($flexible?->objects('behaviors') ?? []);
         $interestShare = $interestCount === 0 ? 1.0 : min(0.6, 0.06 * $interestCount + 0.04);
 
         $upper = (int) round($people * 0.72 * $ageShare * $interestShare);

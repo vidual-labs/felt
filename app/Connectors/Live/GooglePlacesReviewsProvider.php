@@ -7,6 +7,7 @@ namespace App\Connectors\Live;
 use App\Connectors\Contracts\ReviewsProvider;
 use App\Connectors\Data\PlaceReviews;
 use App\Connectors\Data\Review;
+use App\Support\ResponseReader;
 use Illuminate\Http\Client\Factory as HttpFactory;
 
 /**
@@ -42,24 +43,24 @@ final class GooglePlacesReviewsProvider implements ReviewsProvider
             ]))
             ->throw();
 
-        $place = $response->json('places.0');
-        if (! is_array($place)) {
+        $place = ResponseReader::of($response->json())->objects('places')[0] ?? null;
+        if ($place === null) {
             return null;
         }
 
         $reviews = [];
-        foreach ((array) ($place['reviews'] ?? []) as $review) {
-            $text = $review['text']['text'] ?? $review['originalText']['text'] ?? '';
-            if (is_string($text) && trim($text) !== '') {
-                $reviews[] = new Review((int) ($review['rating'] ?? 0), trim($text), isset($review['publishTime']) && is_string($review['publishTime']) ? $review['publishTime'] : null);
+        foreach ($place->objects('reviews') as $review) {
+            $text = trim($review->object('text')->text('text') ?? $review->object('originalText')->text('text') ?? '');
+            if ($text !== '') {
+                $reviews[] = new Review($review->int('rating') ?? 0, $text, $review->text('publishTime'));
             }
         }
 
         return new PlaceReviews(
-            placeName: (string) ($place['displayName']['text'] ?? $query),
-            url: (string) ($place['googleMapsUri'] ?? 'https://maps.google.com/?q='.rawurlencode($query)),
-            rating: isset($place['rating']) ? (float) $place['rating'] : null,
-            totalRatings: isset($place['userRatingCount']) ? (int) $place['userRatingCount'] : null,
+            placeName: $place->object('displayName')->text('text') ?? $query,
+            url: $place->text('googleMapsUri') ?? 'https://maps.google.com/?q='.rawurlencode($query),
+            rating: $place->float('rating'),
+            totalRatings: $place->int('userRatingCount'),
             reviews: $reviews,
         );
     }

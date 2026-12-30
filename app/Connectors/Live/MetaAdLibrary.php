@@ -6,6 +6,7 @@ namespace App\Connectors\Live;
 
 use App\Connectors\Contracts\AdLibrary;
 use App\Connectors\Data\LibraryAd;
+use App\Support\ResponseReader;
 use Illuminate\Http\Client\Factory as HttpFactory;
 
 /**
@@ -40,20 +41,21 @@ final class MetaAdLibrary implements AdLibrary
             ->throw();
 
         $ads = [];
-        foreach ((array) $response->json('data', []) as $row) {
-            $body = trim((string) (($row['ad_creative_bodies'] ?? [])[0] ?? ''));
-            if ($body === '' || ! isset($row['id'])) {
+        foreach (ResponseReader::of($response->json())->objects('data') as $row) {
+            $id = $row->text('id');
+            $body = trim($row->texts('ad_creative_bodies')[0] ?? '');
+            if ($body === '' || $id === null) {
                 continue;
             }
             $ads[] = new LibraryAd(
-                id: (string) $row['id'],
-                pageName: (string) ($row['page_name'] ?? ''),
+                id: $id,
+                pageName: $row->text('page_name') ?? '',
                 body: $body,
-                title: isset($row['ad_creative_link_titles'][0]) ? (string) $row['ad_creative_link_titles'][0] : null,
+                title: $row->texts('ad_creative_link_titles')[0] ?? null,
                 // ad_snapshot_url carries an access_token; link to the public Ad Library page instead.
-                snapshotUrl: 'https://www.facebook.com/ads/library/?id='.rawurlencode((string) $row['id']),
-                startedAt: isset($row['ad_delivery_start_time']) ? (string) $row['ad_delivery_start_time'] : null,
-                platforms: array_values(array_map('strval', (array) ($row['publisher_platforms'] ?? []))),
+                snapshotUrl: 'https://www.facebook.com/ads/library/?id='.rawurlencode($id),
+                startedAt: $row->text('ad_delivery_start_time'),
+                platforms: $row->texts('publisher_platforms'),
             );
         }
 
